@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Téléphone posé – Minuteur</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<style>
+:root { color-scheme: dark; --font: "SF Pro Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; --fg: #eceef2; --muted: #7d8593; --line: #262b33; --accent: #9dbbd8; --warn: #e5484d; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: var(--fg); font: 16px/1.5 var(--font); -webkit-text-size-adjust: 100%; }
+main { min-height: 100%; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); text-align: center; }
+.top { position: fixed; top: max(16px, env(safe-area-inset-top)); left: 0; right: 0; display: flex; justify-content: center; font-size: 13px; color: var(--muted); }
+.dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--muted); vertical-align: 1px; }
+.on .dot { background: var(--accent); }
+.off .dot { background: var(--warn); }
+.time { font-size: clamp(64px, 24vw, 120px); font-weight: 300; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.paused .time { color: var(--muted); }
+.done .time { color: var(--accent); }
+.lab { min-height: 1.5em; color: var(--muted); font-size: 17px; }
+.msg { max-width: 22em; margin: 0; color: var(--muted); }
+.count { margin: 0; font-size: 13px; color: var(--muted); }
+.note { max-width: 24em; margin: 0; font-size: 13px; color: var(--muted); }
+.btn { margin-top: 10px; padding: 12px 24px; font: 500 15px var(--font); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="top" id="top"><span><i class="dot"></i><span id="net">Connexion…</span></span></div>
+<main id="app">
+  <div class="time" id="time" role="timer">--:--</div>
+  <div class="lab" id="lab"></div>
+  <p class="msg" id="msg">Posez votre téléphone et ne quittez pas cette page.</p>
+  <p class="count" id="count" hidden></p>
+  <p class="note" id="note" hidden></p>
+  <button class="btn" id="end" type="button">Terminer</button>
+</main>
+<main id="nocode" hidden>
+  <p class="msg">Ouvrez cette page en scannant le code affiché sur le minuteur, dans « Téléphone » du menu.</p>
+  <a href="../index.html">Aller au minuteur</a>
+</main>
+<script src="../assets/link.js"></script>
+<script src="../assets/focus.js"></script>
+</body>
+</html>

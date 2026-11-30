@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon suivi – Minuteur</title>
+<meta name="description" content="Votre suivi du temps de travail avec le minuteur, enregistré uniquement sur votre appareil.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://leminuteur.fr/suivi/">
+<meta name="theme-color" content="#0e1013">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Minuteur">
+<meta property="og:title" content="Mon suivi – Minuteur">
+<meta property="og:description" content="Votre suivi du temps de travail avec le minuteur.">
+<meta property="og:url" content="https://leminuteur.fr/suivi/">
+<meta property="og:image" content="https://leminuteur.fr/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Minuteur en ligne : un cadran sombre et sobre">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../assets/pages.css">
+<script src="../assets/theme.js"></script>
+<script src="../assets/suivi.js" defer></script>
+</head>
+<body class="page">
+<header class="top wide"><a class="home" href="../index.html">← Retour au minuteur</a></header>
+<main class="doc wide">
+<h1>Mon suivi</h1>
+<p class="lead">Le temps passé à travailler avec le minuteur. Chaque minuteur mené jusqu'au bout s'ajoute ici.</p>
+
+<section class="hero" aria-label="Total">
+  <div class="big" id="bigTotal">0 min</div>
+  <div class="big-l" id="bigLabel">de travail au total</div>
+</section>
+<p class="cheer" id="cheer"></p>
+
+<div class="cards" id="cards"></div>
+
+<h2>Les 26 dernières semaines</h2>
+<div class="heat" id="heat" role="group" aria-label="Calendrier du temps travaillé"></div>
+<div class="heat-foot">
+  <p class="dayinfo" id="dayInfo" role="status">Touchez un jour pour voir le détail.</p>
+  <div class="legend" aria-hidden="true"><span>Moins</span><i class="c l0"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><i class="c l4"></i><span>Plus</span></div>
+</div>
+
+<h2>Cette semaine</h2>
+<div class="bars" id="bars"></div>
+
+<div id="byTitleBox" hidden>
+  <h2>Par titre</h2>
+  <ul class="rank" id="byTitle"></ul>
+</div>
+
+<div id="recentBox" hidden>
+  <h2>Dernières sessions</h2>
+  <ul class="recent" id="recent"></ul>
+</div>
+
+<h2>Mes données</h2>
+<p>Votre suivi est enregistré uniquement dans ce navigateur, sur cet appareil : personne d'autre ne le voit. Pour le garder ou le déplacer sur un autre appareil, exportez-le puis importez-le là-bas.</p>
+<div class="actions">
+  <button class="act" id="expBtn" type="button">Exporter</button>
+  <button class="act" id="impBtn" type="button">Importer</button>
+  <button class="act danger" id="clrBtn" type="button">Effacer mon suivi</button>
+  <span class="confirm" id="clrConfirm" hidden>Tout effacer ? <button class="act danger" id="clrYes" type="button">Oui, effacer</button> <button class="act" id="clrNo" type="button">Annuler</button></span>
+</div>
+<input type="file" id="impFile" accept="application/json,.json" hidden>
+<p class="msg" id="msg" role="status"></p>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <nav aria-label="Informations sur le site">
+      <a href="../index.html">Minuteur</a>
+      <a href="../a-propos/index.html">À propos</a>
+      <a href="../confidentialite/index.html">Confidentialité</a>
+      <a href="../mentions-legales/index.html">Mentions légales</a>
+      <a href="../contact/index.html">Contact</a>
+    </nav>
+    <p>© 2026 Minuteur</p>
+  </div>
+</footer>
+</body>
+</html>

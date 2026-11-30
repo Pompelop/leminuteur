@@ -1,2 +1,61 @@
-# leminuteur
-Mon minuteur en ligne
+# Minuteur (leminuteur.fr)
+
+Minuteur en ligne sobre, gratuit et sans publicité. Site statique : HTML, CSS et JavaScript sans dépendance ni étape de construction. Il suffit de servir le dossier tel quel.
+
+## Fonctions
+
+- **Minuteur** : durée en minutes (virgule pour les secondes), préréglages, 4 styles (anneau, traits, horloge avec heure de fin, chiffres), plein écran, fonds (couleurs, dessins, image importée), son de fin, titre.
+- **Mode avancé** : enchaînement d'étapes (Pomodoro, boxe, respiration…), répétitions, sons, notifications, séquences enregistrées, lien de partage.
+- **Chronomètre** avec tours.
+- **Fenêtre flottante** : Picture-in-Picture de document sur ordinateur, petite vidéo flottante en repli sur téléphone.
+- **Mon suivi** (`/suivi/`) : temps travaillé, calendrier sur 26 semaines, séries, export/import. Tout reste dans le navigateur.
+- **Poser mon téléphone** (`/focus/`) : le téléphone scanne un QR code et garde une page ouverte ; s'il la quitte, le minuteur se met en pause.
+- Pages par durée (`/minuteurs/…`), pages d'information et légales, SEO (sitemaps, données structurées).
+
+## Structure
+
+| Chemin | Rôle |
+| --- | --- |
+| `index.html` | Accueil : le minuteur puis le texte explicatif |
+| `assets/app.js` | Tout le minuteur (une seule fonction englobante) : moteur, mode avancé, chronomètre, fenêtre flottante, suivi, liaison téléphone |
+| `assets/app.css`, `assets/pages.css` | Style du minuteur ; style des pages de contenu (suivi, légales…) |
+| `assets/theme.js` | Les pages de contenu reprennent le ton clair ou sombre du fond choisi |
+| `assets/qr.js` | Générateur de QR code (sans dépendance) |
+| `assets/link.js`, `assets/focus.js`, `focus/` | Liaison ordinateur ↔ téléphone via ntfy.sh |
+| `assets/suivi.js`, `suivi/` | Page « Mon suivi » |
+| `minuteurs/` | Une page par durée + page d'ensemble |
+| `a-propos/`, `contact/`, `confidentialite/`, `mentions-legales/` | Pages d'information |
+| `_headers` | En-têtes de sécurité (Netlify) |
+| `404.html`, `robots.txt`, `sitemap*.xml`, `site.webmanifest` | Erreur, référencement, installation sur téléphone |
+
+## Données enregistrées dans le navigateur (localStorage)
+
+`minuteur-duree`, `minuteur-titre`, `minuteur-style`, `minuteur-fond`, `minuteur-avance`, `minuteur-sequences`, `minuteur-suivi` (historique des sessions : `[date, secondes, titre]`). Le code de liaison du téléphone est dans `sessionStorage` (`minuteur-focus`). Toute nouvelle donnée doit être ajoutée à la politique de confidentialité.
+
+## Mise en ligne
+
+Netlify, depuis ce dépôt : *Add new site → Import from Git*, branche `main`, pas de commande de construction, dossier à publier : la racine (`.`). Chaque envoi sur `main` met le site à jour.
+
+Domaine : `leminuteur.fr` (à acheter chez un registraire), puis *Domain management* dans Netlify. Une fois en ligne, envoyer `sitemap.xml` et `sitemap-durees.xml` à Google Search Console.
+
+La politique de sécurité (`_headers`) n'autorise que `'self'` et `https://ntfy.sh` (liaison du téléphone). Toute publicité ou mesure d'audience demanderait de la modifier, d'ajouter un bandeau de consentement et de mettre à jour la page de confidentialité.
+
+## Mentions légales
+
+L'éditeur est une personne physique non professionnelle qui reste anonyme (LCEN, art. 6, III, 2) et a communiqué son identité à l'hébergeur. Hébergeur indiqué : Netlify, Inc., 101 2nd Street, San Francisco, CA 94105, États-Unis (la loi demande aussi un numéro de téléphone, que Netlify ne publie pas). Si le site rapporte de l'argent, d'autres mentions s'ajoutent.
+
+## Retirer les pages par durée
+
+1. Supprimer `minuteurs/` et `sitemap-durees.xml`.
+2. Dans `robots.txt`, supprimer les lignes entre `# DUREES:DEBUT` et `# DUREES:FIN`.
+3. Dans `index.html`, supprimer le bloc entre `<!-- DUREES:DEBUT -->` et `<!-- DUREES:FIN -->`.
+4. Facultatif : dans `assets/pages.css`, supprimer le bloc `DUREES:DEBUT` … `DUREES:FIN`.
+
+Rien d'autre ne dépend de ces pages.
+
+## Limites connues
+
+- Les sons, les notifications et le vrai plein écran n'ont pas été vérifiés à l'oreille ou à l'œil, seulement simulés.
+- La liaison du téléphone dépend du service public ntfy.sh. Un téléphone verrouillé avec le bouton de verrouillage est vu comme une sortie de la page. Elle n'a pas encore été essayée sur un vrai téléphone.
+- Le suivi reste sur l'appareil et le navigateur utilisés (export/import possibles).
+- Le générateur de QR gère les versions 1 à 10 ; les liens de liaison utilisent la version 4.

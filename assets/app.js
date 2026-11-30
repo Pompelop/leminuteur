@@ -1,0 +1,1785 @@
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var APP_SRC = (document.currentScript && document.currentScript.src) || "";
+  var focus = { topic: "", listener: null, phone: "none", auto: false, lastT: 0, lastSeen: 0, key: "", net: false, timer: 0, ui: null, line: null };
+  var stage = $("stage"), digits = $("digits"), ringFg = $("ringFg");
+  var CIRC = 2 * Math.PI * 92;
+  var pip = { win: null, video: null, canvas: null, timer: 0, ui: null, n: 0, lastKey: "" };
+
+  /* Icône de l'onglet : un petit anneau qui se vide avec le minuteur. */
+  var iconEl = $("favicon"), iconCanvas = document.createElement("canvas"), lastIconKey = "";
+  iconCanvas.width = iconCanvas.height = 64;
+  function drawIcon(ratio) {
+    var key = Math.round(ratio * 100) + "-" + state;
+    if (key === lastIconKey) return;
+    lastIconKey = key;
+    try {
+      var c = iconCanvas.getContext("2d");
+      if (!c) return;
+      c.clearRect(0, 0, 64, 64);
+      c.fillStyle = "#0e1013";
+      c.beginPath();
+      if (c.roundRect) c.roundRect(0, 0, 64, 64, 14); else c.rect(0, 0, 64, 64);
+      c.fill();
+      var on = state === "paused" ? "#7d8593" : "#9dbbd8";
+      c.fillStyle = on;
+      c.beginPath();
+      if (c.roundRect) c.roundRect(27, 5, 10, 6, 2); else c.rect(27, 5, 10, 6);
+      c.fill();
+      c.lineWidth = 6; c.lineCap = "round";
+      c.strokeStyle = "#2b313a";
+      c.beginPath(); c.arc(32, 36, 20, 0, Math.PI * 2); c.stroke();
+      if (ratio > 0.002) {
+        c.strokeStyle = on;
+        c.beginPath(); c.arc(32, 36, 20, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2); c.stroke();
+      }
+      c.lineWidth = 4; c.strokeStyle = "#c9d3de";
+      c.beginPath(); c.moveTo(32, 36); c.lineTo(32, 24); c.moveTo(32, 36); c.lineTo(40, 41); c.stroke();
+      iconEl.type = "image/png";
+      iconEl.href = iconCanvas.toDataURL("image/png");
+    } catch (e) {}
+  }
+  var durEl = $("dur"), tip = $("tip"), startBtn = $("startBtn"), resetBtn = $("resetBtn"), titleEl = $("titleEl");
+  var fsBtn = $("fsBtn") || document.createElement("button"), presets = $("presets");
+
+  var state = "idle";   // idle | running | paused | done
+  var interacted = false;   // avant toute action, l'onglet garde son titre et son icône d'origine
+  var total = 300000, remaining = total, endAt = 0, tick = null, audio = null, wake = null;
+  var DEFAULT_TIP = "";
+
+  /* ===== Mode avancé : moteur d'enchaînement d'étapes (la fenêtre de réglage est plus bas) ===== */
+  var KEY_ADV = "minuteur-avance";
+  var SOUNDS = [["soft", "Douce"], ["bell", "Cloche"], ["bip", "Bips"], ["none", "Aucun"]];
+  function defaultAdv() {
+    return { on: false, steps: [{ n: "Travail", d: "10", snd: "soft", wait: false }, { n: "Pause", d: "10", snd: "bell", wait: false }],
+      cycles: 1, loop: false, auto: true, prep: 0, warn: 0, over: false, notif: false, vol: 0.6, mute: false };
+  }
+  function cleanAdv(o) {
+    var d = defaultAdv();
+    if (!o || typeof o !== "object") return d;
+    if (Array.isArray(o.steps)) {
+      d.steps = o.steps.slice(0, 30).map(function (s) {
+        s = s || {};
+        var snd = String(s.snd || "soft");
+        return { n: String(s.n == null ? "" : s.n).slice(0, 24), d: String(s.d == null ? "" : s.d).slice(0, 8),
+          snd: SOUNDS.some(function (x) { return x[0] === snd; }) ? snd : "soft", wait: !!s.wait };
+      });
+    }
+    var c = parseInt(o.cycles, 10); d.cycles = c >= 1 && c <= 99 ? c : 1;
+    d.loop = !!o.loop; d.auto = o.auto !== false; d.over = !!o.over; d.notif = !!o.notif; d.mute = !!o.mute; d.on = !!o.on;
+    d.prep = [0, 3, 5, 10].indexOf(+o.prep) >= 0 ? +o.prep : 0;
+    d.warn = [0, 10, 60].indexOf(+o.warn) >= 0 ? +o.warn : 0;
+    var v = parseFloat(o.vol); d.vol = v >= 0 && v <= 1 ? v : 0.6;
+    return d;
+  }
+  var adv;
+  try { adv = cleanAdv(JSON.parse(load(KEY_ADV) || "null")); } catch (e) { adv = defaultAdv(); }
+  // Une page « minuteur N minutes » reste un simple minuteur de N minutes.
+  if (document.body.hasAttribute("data-default-min")) adv.on = false;
+  function advCore() { return { steps: adv.steps, cycles: adv.cycles, loop: adv.loop, auto: adv.auto, prep: adv.prep, warn: adv.warn, over: adv.over }; }
+
+  // Séquence reçue par un lien de partage (#seq=...) : elle est chargée et activée.
+  (function () {
+    var m = /^#seq=([A-Za-z0-9_\-]+)$/.exec(location.hash);
+    if (!m) return;
+    try {
+      var o = cleanAdv(JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))))));
+      o.on = true; o.notif = adv.notif; o.vol = adv.vol; o.mute = adv.mute;
+      adv = o;
+      store(KEY_ADV, JSON.stringify(adv));
+    } catch (e) {}
+  })();
+
+  var seq = [], seqIdx = 0, phase = "step", overAt = 0, warned = false, lastSec = -1, lastLabel = "";
+  var stepLabelEl = document.createElement("div");
+  stepLabelEl.className = "step-label"; stepLabelEl.hidden = true;
+  titleEl.parentNode.appendChild(stepLabelEl);
+  var advBtnEl = $("advBtn");
+
+  // Durée d'une étape : « 25 », « 2,30 » (minutes) ou « 15h30 » (jusqu'à cette heure, aujourd'hui ou demain).
+  function untilMs(t) {
+    var m = /^(\d{1,2})\s*h\s*(\d{1,2})?$/i.exec(String(t).trim());
+    if (!m) return null;
+    var h = +m[1], mi = m[2] ? +m[2] : 0;
+    if (h > 23 || mi > 59) return null;
+    var n = new Date(), g = new Date(n.getFullYear(), n.getMonth(), n.getDate(), h, mi, 0, 0);
+    if (g.getTime() <= n.getTime() + 1000) g.setDate(g.getDate() + 1);
+    return g.getTime() - n.getTime();
+  }
+  function stepMs(s) { var u = untilMs(s.d); return u !== null ? u : parse(s.d); }
+  function buildSeq() { seq = adv.steps.filter(function (s) { var m = stepMs(s); return m !== null && m > 0; }); }
+  function posStep(p) { return seq[p % seq.length]; }
+  function seqTotal() { return adv.loop ? Infinity : seq.length * adv.cycles; }
+  function advName() {
+    if (!adv.on || !seq.length) return "";
+    if (phase === "prep") return "Préparation";
+    return posStep(seqIdx).n || "Étape " + (seqIdx % seq.length + 1);
+  }
+  function advRender() {
+    document.body.classList.toggle("adv", adv.on);
+    if (advBtnEl) advBtnEl.setAttribute("aria-pressed", String(adv.on));
+    if (!adv.on) { stepLabelEl.hidden = true; return; }
+    startBtn.disabled = seq.length === 0;
+    var a = seq.length ? advName() : "Ajoutez une étape", b = "";
+    if (seq.length && phase === "step") {
+      var n = seq.length, c = Math.floor(seqIdx / n) + 1;
+      b = (seqIdx % n + 1) + "/" + n;
+      if (adv.loop) b += " · tour " + c; else if (adv.cycles > 1) b += " · tour " + c + "/" + adv.cycles;
+    }
+    var key = a + "|" + b;
+    if (key !== lastLabel) {
+      lastLabel = key;
+      stepLabelEl.textContent = "";
+      var s1 = document.createElement("span"); s1.className = "nm"; s1.textContent = a; stepLabelEl.appendChild(s1);
+      if (b) { var s2 = document.createElement("small"); s2.textContent = b; stepLabelEl.appendChild(s2); }
+    }
+    stepLabelEl.hidden = false;
+  }
+
+  // Son : volume du mode avancé (1 en mode simple).
+  function volK() { return adv.on ? (adv.mute ? 0 : adv.vol / 0.6) : 1; }
+  function tone(f, t, g, att, dur) {
+    var k = volK();
+    if (!audio || k <= 0) return;
+    try {
+      var osc = audio.createOscillator(), gn = audio.createGain();
+      osc.type = "sine"; osc.frequency.value = f;
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.linearRampToValueAtTime(g * k, t + att);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gn); gn.connect(audio.destination);
+      osc.start(t); osc.stop(t + dur + 0.1);
+    } catch (e) {}
+  }
+  function bell() { if (!audio) return; var t = audio.currentTime; tone(880, t, 0.16, 0.01, 2.4); tone(1320, t, 0.05, 0.01, 1.6); }
+  function bip() { if (!audio) return; var t = audio.currentTime; tone(740, t, 0.1, 0.01, 0.2); tone(740, t + 0.3, 0.1, 0.01, 0.2); }
+  function tick1() { if (!audio) return; tone(600, audio.currentTime, 0.07, 0.01, 0.15); }
+  function play(kind) {
+    ensureAudio();
+    if (kind === "none") return;
+    if (kind === "bell") bell(); else if (kind === "bip") bip(); else chime();
+  }
+  function notify(body) {
+    try {
+      if (adv.notif && document.hidden && window.Notification && Notification.permission === "granted") new Notification("Minuteur", { body: body });
+    } catch (e) {}
+  }
+
+  // Déroulement
+  function advPrepare() {   // repos, au début de la séquence
+    clearInterval(tick); releaseWake();
+    overAt = 0; seqIdx = 0; phase = "step"; buildSeq();
+    state = "idle";
+    total = seq.length ? stepMs(seq[0]) : 0; remaining = total;
+  }
+  function runFor() {
+    endAt = Date.now() + remaining; state = "running";
+    clearInterval(tick); tick = setInterval(loop, 200);
+    requestWake(); render();
+  }
+  function advBegin() {
+    buildSeq();
+    if (!seq.length) return;
+    seqIdx = 0; overAt = 0; ensureAudio();
+    if (adv.prep > 0) { phase = "prep"; total = remaining = adv.prep * 1000; lastSec = -1; runFor(); }
+    else beginStep(0, true);
+  }
+  function beginStep(p, go) {
+    seqIdx = p; phase = "step"; warned = false;
+    total = remaining = stepMs(posStep(p)) || 0;
+    if (total <= 0) { advEnd(); return; }
+    if (go) runFor();
+    else { clearInterval(tick); releaseWake(); state = "paused"; render(); }
+  }
+  function advEnd() {   // fin de toute la séquence
+    clearInterval(tick); releaseWake();
+    remaining = 0; state = "done";
+    if (adv.over) { overAt = Date.now(); tick = setInterval(loop, 500); }
+    render();
+  }
+  function advFinish() {
+    if (phase === "prep") { beginStep(0, true); return; }
+    var st = posStep(seqIdx), next = seqIdx + 1, last = next >= seqTotal();
+    if (!/^\s*(pause|repos|break|rest|r[ée]cup)/i.test(st.n || "")) logSession(total / 1000, st.n || titleEl.value);
+    play(st.snd);
+    notify(last ? "Séquence terminée" : "Étape suivante : " + (posStep(next).n || "Étape " + (next % seq.length + 1)));
+    if (last) { advEnd(); return; }
+    beginStep(next, adv.auto && !st.wait);
+  }
+  function advTicks() {   // signaux : compte à rebours de départ (3, 2, 1) et alerte avant la fin
+    var sec = Math.ceil(remaining / 1000);
+    if (phase === "prep") {
+      if (sec !== lastSec && sec >= 1 && sec <= 3) tick1();
+      lastSec = sec;
+    } else if (adv.warn > 0 && !warned && remaining <= adv.warn * 1000 && total > adv.warn * 1000 + 2000) {
+      warned = true; tick1();
+    }
+  }
+  function advAdjust(ms) {   // avancer ou reculer pendant le décompte
+    if (state !== "running" && state !== "paused") return;
+    var rem = state === "running" ? Math.max(0, endAt - Date.now()) : remaining;
+    var r = Math.max(1000, rem + ms);
+    if (r > total) total = r;
+    remaining = r;
+    if (state === "running") endAt = Date.now() + r;
+    render();
+  }
+  function advSkip(dir) {
+    if (!adv.on || (state !== "running" && state !== "paused")) return;
+    var go = state === "running", rem = go ? Math.max(0, endAt - Date.now()) : remaining;
+    ensureAudio();
+    var p = phase === "prep" ? 0 : seqIdx + dir;
+    if (phase !== "prep" && dir < 0 && total - rem > 3000) p = seqIdx;   // « Précédent » recommence d'abord l'étape en cours
+    if (p < 0) p = 0;
+    if (p >= seqTotal()) { advEnd(); return; }
+    beginStep(p, go);
+  }
+
+  /* ===== Chronomètre : le temps monte, avec des tours ===== */
+  var sw = { on: false, state: "idle", t0: 0, acc: 0, laps: [], timer: null, prevAdv: false };
+  var swMain = document.createTextNode(""), swCs = document.createElement("span");
+  swCs.className = "cs";
+  var swWrap = document.createElement("span");
+  swWrap.className = "swwrap"; swWrap.appendChild(swMain); swWrap.appendChild(swCs);
+  var lapBtn = document.createElement("button");
+  lapBtn.type = "button"; lapBtn.className = "btn"; lapBtn.id = "lapBtn"; lapBtn.textContent = "Tour";
+  resetBtn.parentNode.insertBefore(lapBtn, resetBtn);
+  var lapsEl = document.createElement("ol");
+  lapsEl.className = "laps"; lapsEl.hidden = true; lapsEl.setAttribute("aria-label", "Tours");
+  stage.appendChild(lapsEl);
+  function swElapsed() { return sw.acc + (sw.state === "running" ? Date.now() - sw.t0 : 0); }
+  function swParts(ms) {
+    var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return { main: (h > 0 ? h + ":" + pad(m) : pad(m)) + ":" + pad(r), cs: pad(Math.floor(ms / 10) % 100) };
+  }
+  function swText(ms) { var p = swParts(ms); return p.main + "." + p.cs; }
+  function swRender() {
+    var ms = swElapsed(), p = swParts(ms), ratio = (ms % 60000) / 60000;
+    swMain.nodeValue = p.main; swCs.textContent = "." + p.cs;
+    digits.classList.toggle("long", p.main.length > 5);
+    stage.setAttribute("data-state", sw.state);
+    ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio));
+    ringFg.style.opacity = ms > 0 ? "1" : "0";
+    if (look === "ticks") renderTicks(ratio);
+    if (interacted) document.title = p.main + " · Chronomètre";
+    startBtn.textContent = sw.state === "running" ? "Pause" : sw.state === "paused" ? "Reprendre" : "Démarrer";
+    startBtn.disabled = false;
+    lapBtn.disabled = sw.state !== "running";
+    resetBtn.disabled = ms === 0 && sw.state === "idle";
+    pipSync();
+    focusSync();
+  }
+  function renderLaps() {
+    lapsEl.textContent = "";
+    lapsEl.hidden = !sw.laps.length;
+    var best = Infinity, worst = -1;
+    if (sw.laps.length >= 3) sw.laps.forEach(function (l) { if (l.lap < best) best = l.lap; if (l.lap > worst) worst = l.lap; });
+    sw.laps.forEach(function (l) {
+      var li = document.createElement("li");
+      if (l.lap === best) li.className = "best"; else if (l.lap === worst) li.className = "worst";
+      [["n", "Tour " + l.n], ["lt", swText(l.lap)], ["tt", swText(l.total)]].forEach(function (c) {
+        var sp = document.createElement("span"); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp);
+      });
+      lapsEl.appendChild(li);
+    });
+  }
+  function swToggle() {
+    if (sw.state === "running") {
+      sw.acc += Date.now() - sw.t0; sw.state = "paused";
+      clearInterval(sw.timer); releaseWake();
+    } else {
+      sw.t0 = Date.now(); sw.state = "running";
+      clearInterval(sw.timer); sw.timer = setInterval(swRender, 40);
+      requestWake();
+    }
+    swRender();
+  }
+  function swLap() {
+    if (sw.state !== "running") return;
+    var t = swElapsed(), prev = sw.laps.length ? sw.laps[0].total : 0;
+    sw.laps.unshift({ n: sw.laps.length + 1, lap: t - prev, total: t });
+    renderLaps();
+  }
+  function swReset() {
+    clearInterval(sw.timer); releaseWake();
+    sw.state = "idle"; sw.acc = 0; sw.laps = [];
+    renderLaps(); lastLit = -1; swRender();
+  }
+  function swSet(on) {
+    if (on === sw.on) return;
+    if (on) {
+      sw.prevAdv = adv.on; adv.on = false;
+      clearInterval(tick); releaseWake(); state = "idle";
+      sw.on = true;
+      document.body.classList.remove("adv"); document.body.classList.add("sw");
+      stepLabelEl.hidden = true;
+      digits.textContent = ""; digits.appendChild(swWrap);
+      if (look === "clock") setLook("ring", false);
+      swReset();
+    } else {
+      sw.on = false;
+      clearInterval(sw.timer); releaseWake();
+      sw.state = "idle"; sw.acc = 0; sw.laps = []; renderLaps();
+      adv.on = sw.prevAdv;
+      document.body.classList.remove("sw");
+      lastLit = -1;
+      reset();
+    }
+    var b = $("swBtn"); if (b) b.setAttribute("aria-pressed", String(sw.on));
+  }
+  lapBtn.addEventListener("click", swLap);
+  (function () {
+    var b = $("swBtn");
+    if (b) b.addEventListener("click", function () { swSet(!sw.on); setNav(false); });
+    var tag = document.createElement("div");
+    tag.className = "adv-tag sw-tag"; tag.setAttribute("role", "group"); tag.setAttribute("aria-label", "Chronomètre");
+    var l = document.createElement("span"); l.className = "adv-tag-label"; l.textContent = "Chronomètre";
+    var o = document.createElement("button"); o.type = "button"; o.className = "adv-tag-btn"; o.textContent = "Minuteur"; o.title = "Revenir au minuteur";
+    o.addEventListener("click", function () { swSet(false); });
+    tag.appendChild(l); tag.appendChild(o);
+    document.body.appendChild(tag);
+  })();
+
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+  /* Suivi : chaque minuteur mené jusqu'au bout est noté (date, durée, titre) dans le navigateur. */
+  var KEY_LOG = "minuteur-suivi", loggedEl = null;
+  function readLog() { try { var a = JSON.parse(load(KEY_LOG) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function fmtWork(sec) {
+    var m = Math.round(sec / 60), h = Math.floor(m / 60);
+    if (sec < 60) return Math.round(sec) + " s";
+    return h ? h + " h" + (m % 60 ? " " + pad(m % 60) : "") : m + " min";
+  }
+  function logSession(sec, name) {
+    if (!(sec >= 10)) return;   // les essais de quelques secondes ne comptent pas
+    var a = readLog();
+    a.push([Date.now(), Math.round(sec), String(name || "").trim().slice(0, 40)]);
+    if (a.length > 5000) a = a.slice(-5000);
+    store(KEY_LOG, JSON.stringify(a));
+    showLogged(a);
+  }
+  function showLogged(a) {
+    var link = $("suiviLink"); if (!link) return;
+    if (!loggedEl) {
+      loggedEl = document.createElement("p"); loggedEl.className = "logged"; loggedEl.setAttribute("role", "status");
+      var er = document.querySelector(".endrow"); if (!er) return;
+      er.parentNode.insertBefore(loggedEl, er.nextSibling);
+    }
+    var d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    var today = 0; a.forEach(function (r) { if (r[0] >= d0.getTime()) today += r[1]; });
+    loggedEl.textContent = "";
+    var l = document.createElement("a"); l.href = link.getAttribute("href");
+    l.textContent = "Ajouté à Mon suivi · Aujourd'hui : " + fmtWork(today);
+    loggedEl.appendChild(l); loggedEl.hidden = false;
+  }
+  function hideLogged() { if (loggedEl) loggedEl.hidden = true; }
+
+  function format(ms) {
+    var s = Math.ceil(ms / 1000);
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h > 0 ? h + ":" + pad(m) + ":" + pad(r) : pad(m) + ":" + pad(r);
+  }
+  function format2(ms) {   // temps écoulé après la fin (+00:12)
+    var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h > 0 ? h + ":" + pad(m) + ":" + pad(r) : pad(m) + ":" + pad(r);
+  }
+  function human(ms) {
+    var s = Math.round(ms / 1000), parts = [];
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    if (h) parts.push(h + " h");
+    if (m) parts.push(m + " min");
+    if (r) parts.push(r + " s");
+    return parts.join(" ") || "0 s";
+  }
+
+  /* Lecture du champ : « 5 » = 5 min, « 2,30 » ou « 2.30 » ou « 2:30 » = 2 min 30 s.
+     Retourne la durée en ms, ou null si la saisie n'est pas reconnue. */
+  function parse(str) {
+    var t = String(str).trim();
+    if (t === "") return null;
+    var mt = /^(\d{1,4})?(?:[.,:](\d{0,2}))?$/.exec(t);
+    if (!mt || (mt[1] === undefined && !mt[2])) return null;
+    var m = mt[1] ? parseInt(mt[1], 10) : 0;
+    var s = mt[2] ? parseInt(mt[2], 10) : 0;
+    return (m * 60 + s) * 1000;
+  }
+
+  function readInput(keepTimer) {
+    var raw = durEl.value;
+    var ms = parse(raw);
+    var hasSep = /[.,:]/.test(raw);
+    if (!keepTimer) { total = ms || 0; remaining = total; }
+    durEl.setAttribute("aria-invalid", String(ms === null && raw.trim() !== ""));
+    if (ms === null) {
+      tip.innerHTML = raw.trim() === "" ? DEFAULT_TIP : "Saisie non reconnue. Exemples : <b>5</b>, <b>2,30</b>";
+    } else {
+      tip.innerHTML = DEFAULT_TIP;
+    }
+    presets.querySelectorAll(".chip").forEach(function (c) {
+      c.setAttribute("aria-pressed", String(ms !== null && ms === parseInt(c.getAttribute("data-min"), 10) * 60000));
+    });
+    if (!fixedMin && !untilStr) store("minuteur-duree", raw);
+  }
+
+  // Sur une page « minuteur N minutes », la durée de la page remplace la durée mémorisée, sans l'écraser.
+  var fixedMin = document.body.getAttribute("data-default-min");
+  var saved = load("minuteur-duree");
+  if (fixedMin) durEl.value = fixedMin;
+  else if (saved !== null && parse(saved) !== null && parse(saved) > 0) durEl.value = saved;
+
+  function render() {
+    if (sw.on) { swRender(); return; }
+    var over = adv.on && state === "done" && overAt;
+    var text = over ? "+" + format2(Date.now() - overAt) : format(remaining);
+    var ratio = total > 0 ? Math.max(0, Math.min(1, remaining / total)) : 0;
+    digits.textContent = text;
+    if (over || text.length > 5) digits.classList.add("long"); else digits.classList.remove("long");
+    stage.setAttribute("data-state", state);
+    ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio));
+    ringFg.style.opacity = ratio > 0.002 ? "1" : "0";    if (interacted) {
+      document.title = text + " · " + (advName() || titleEl.value.trim() || "Minuteur");
+      drawIcon(ratio);
+    }
+    if (look === "ticks") renderTicks(ratio);
+    if (look === "clock") renderClock();
+
+    startBtn.textContent = state === "running" ? "Pause" : state === "paused" ? "Reprendre" : "Démarrer";
+    startBtn.disabled = total === 0 && !(parse(durEl.value) > 0);
+    resetBtn.disabled = state === "idle" && remaining === total;
+    advRender();
+    pipSync();
+    focusSync();
+  }
+
+  /* Son */
+  function ensureAudio() {
+    try {
+      if (!audio) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) audio = new AC(); }
+      if (audio && audio.state === "suspended") audio.resume();
+    } catch (e) {}
+  }
+  function chime() {
+    if (!audio) return;
+    try {
+      var now = audio.currentTime;
+      // Deux notes douces (mi puis do), jouées deux fois : attaque lente, longue résonance, volume bas.
+      [[659.25, 0], [523.25, 0.6], [659.25, 3.0], [523.25, 3.6]].forEach(function (n) {
+        tone(n[0], now + n[1], 0.15, 0.07, 1.8);
+        tone(n[0] * 2, now + n[1], 0.035, 0.07, 1.8);
+      });
+    } catch (e) {}
+  }
+
+  /* Écran maintenu allumé pendant le décompte (facultatif) */
+  function requestWake() {
+    try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { wake = w; }, function () {}); } catch (e) {}
+  }
+  function releaseWake() { try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
+
+  /* Cycle de vie */
+  function loop() {
+    if (state === "done") { render(); return; }   // dépassement (mode avancé)
+    remaining = Math.max(0, endAt - Date.now());
+    if (adv.on) advTicks();
+    if (remaining <= 0) { finish(); return; }
+    render();
+  }
+  function start() {
+    if (focusBlocked()) { focusOpen(); return; }
+    hideLogged();
+    if (adv.on && (state === "idle" || state === "done")) { advBegin(); return; }
+    if ((state === "idle" || state === "done") && untilStr) { var uu = untilMs(untilStr); if (uu > 0) durEl.value = fmtDur(uu); }
+    // À l'arrêt, on part de la durée écrite dans le champ ; après une pause, on reprend où on en était.
+    if ((state === "idle" || state === "done") && parse(durEl.value) > 0) readInput();
+    if (total === 0) return;
+    ensureAudio();
+    if (state === "done") remaining = total;
+    endAt = Date.now() + remaining;
+    state = "running";
+    clearInterval(tick);
+    tick = setInterval(loop, 200);
+    requestWake();
+    render();
+  }
+  function pause() {
+    focus.auto = false;
+    clearInterval(tick);
+    remaining = Math.max(0, endAt - Date.now());
+    state = "paused";
+    releaseWake();
+    render();
+  }
+  function finish() {
+    clearInterval(tick);
+    remaining = 0;
+    if (adv.on) { advFinish(); return; }
+    state = "done";
+    releaseWake();
+    chime();
+    logSession(total / 1000, titleEl.value);
+    render();
+  }
+  function reset() {
+    focus.auto = false;
+    if (sw.on) { swReset(); return; }
+    clearInterval(tick);
+    releaseWake();
+    hideLogged();
+    state = "idle";
+    overAt = 0;
+    if (adv.on) advPrepare(); else readInput();
+    render();
+  }
+  function toggle() {
+    if (sw.on) { if (sw.state !== "running" && focusBlocked()) { focusOpen(); return; } swToggle(); return; }
+    if (state === "running") pause(); else start();
+  }
+
+  /* Plein écran */
+  var awakeTimer = null, wasAwake = false;
+  function wakeUI() {
+    if (!document.body.classList.contains("fs")) return;
+    document.body.classList.add("awake");
+    clearTimeout(awakeTimer);
+    awakeTimer = setTimeout(function () { document.body.classList.remove("awake"); }, 2500);
+  }
+  function setFs(on) {
+    document.body.classList.toggle("fs", on);
+    fsBtn.textContent = on ? "Quitter le plein écran" : "Plein écran";
+    if (on) wakeUI();
+    else { clearTimeout(awakeTimer); document.body.classList.remove("awake"); }
+  }
+  ["mousemove", "pointerdown", "touchstart"].forEach(function (ev) {
+    document.addEventListener(ev, wakeUI, { passive: true });
+  });
+  function toggleFullscreen() {
+    var el = document.documentElement;
+    try {
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      if (el.requestFullscreen) {
+        var p = el.requestFullscreen();
+        if (p && p.catch) p.catch(function () { setFs(!document.body.classList.contains("fs")); });
+      } else {
+        setFs(!document.body.classList.contains("fs"));
+      }
+    } catch (e) { setFs(!document.body.classList.contains("fs")); }
+  }
+  document.addEventListener("fullscreenchange", function () { setFs(!!document.fullscreenElement); });
+
+  /* Événements */
+  startBtn.addEventListener("click", toggle);
+  resetBtn.addEventListener("click", reset);
+  fsBtn.addEventListener("click", toggleFullscreen);
+  $("exitBtn").addEventListener("click", toggleFullscreen);
+  if ($("fsCorner")) $("fsCorner").addEventListener("click", toggleFullscreen);
+
+  /* Fenêtre flottante : le minuteur reste visible au-dessus des autres fenêtres.
+     Ordinateur : « Picture-in-Picture de document » (Chrome, Edge) avec boutons.
+     Sinon : petite vidéo flottante dessinée à partir d'un canevas (téléphones, Safari). */
+  var pipBtn = $("pipCorner");
+  var ICO = {
+    play: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>',
+    reset: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg>',
+    lap: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6"/></svg>'
+  };
+  function pipMode() {
+    if (window.documentPictureInPicture && documentPictureInPicture.requestWindow) return "doc";
+    if (document.pictureInPictureEnabled && window.MediaStream && window.HTMLCanvasElement && HTMLCanvasElement.prototype.captureStream) return "video";
+    return "";
+  }
+  function pipOn() { return !!(pip.win || pip.video); }
+  function pipAng(el) { var m = /rotate\((-?[\d.]+)/.exec(el.getAttribute("transform") || ""); return m ? parseFloat(m[1]) : 0; }
+  function pipInfo() {
+    var cs = getComputedStyle(document.body), dg = getComputedStyle(digits);
+    var nm = stepLabelEl.querySelector(".nm"), sm = stepLabelEl.querySelector("small");
+    var label = sw.on ? "Chronomètre"
+      : (adv.on && !stepLabelEl.hidden && nm) ? nm.textContent + (sm && sm.textContent ? " · " + sm.textContent : "")
+      : titleEl.value.trim();
+    var off = parseFloat(ringFg.style.strokeDashoffset);
+    var ratio = isNaN(off) || ringFg.style.opacity === "0" ? 0 : Math.max(0, Math.min(1, 1 - off / CIRC));
+    return {
+      style: document.body.getAttribute("data-style") || "ring", endText: endTimeEl ? endTimeEl.textContent : "",
+      ang: { s: pipAng(sHand), m: pipAng(mHand), h: pipAng(hHand), e: pipAng(endTick) },
+      text: digits.textContent, label: label, ratio: ratio, state: stage.getAttribute("data-state") || "idle",
+      font: dg.fontFamily, weight: dg.fontWeight,
+      bg: cs.getPropertyValue("--bg").trim(), fg: cs.getPropertyValue("--fg").trim(), muted: cs.getPropertyValue("--muted").trim(),
+      accent: cs.getPropertyValue("--accent").trim(), ink: cs.getPropertyValue("--accent-ink").trim(), line: cs.getPropertyValue("--line").trim(),
+      image: cs.backgroundImage, size: cs.backgroundSize, pos: cs.backgroundPosition, bgc: cs.backgroundColor
+    };
+  }
+  function pipTick() {
+    if (sw.on) { if (sw.state === "running") swRender(); else pipSync(); }
+    else if (state === "running" || (state === "done" && adv.on && overAt)) loop();
+    else render();
+  }
+  function pipBtnState() {
+    if (!pipBtn) return;
+    pipBtn.setAttribute("aria-pressed", String(pipOn()));
+    pipBtn.title = pipOn() ? "Fermer la fenêtre flottante" : "Fenêtre flottante";
+  }
+  function pipClosed() {
+    if (pip.timer) { try { clearInterval(pip.timer); } catch (e) {} pip.timer = 0; }
+    if (pip.video) {
+      try { pip.video.pause(); pip.video.srcObject = null; if (pip.video.parentNode) pip.video.parentNode.removeChild(pip.video); } catch (e) {}
+      try { if (navigator.mediaSession) { navigator.mediaSession.setActionHandler("play", null); navigator.mediaSession.setActionHandler("pause", null); } } catch (e) {}
+    }
+    pipRestore();
+    pip.win = null; pip.ui = null; pip.video = null; pip.canvas = null; pip.lastKey = "";
+    pipBtnState();
+    try { render(); } catch (e) {}
+  }
+  function pipSync() {
+    if (!pipOn()) return;
+    var i = pipInfo();
+    if (pip.win && pip.ui) pipUpdateDoc(i); else if (pip.video) pipDrawCanvas(i);
+  }
+
+  /* --- fenêtre « document » : le vrai cadran est déplacé dans la fenêtre, avec les mêmes styles --- */
+  var clockEl = document.querySelector(".stage .clock"), clockPh = null;
+  function pipBuildDoc(w) {
+    var d = w.document;
+    d.title = "Minuteur";
+    d.documentElement.lang = "fr";
+    Array.prototype.forEach.call(document.querySelectorAll('link[rel~="stylesheet"]'), function (l) {
+      var c = d.createElement("link"); c.rel = "stylesheet"; c.href = l.href; d.head.appendChild(c);
+    });
+    var st = d.createElement("style");
+    st.textContent =
+      "html,body{margin:0;height:100%;overflow:hidden}body{user-select:none}" +
+      ".pipw{height:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 12px}" +
+      ".pipw .clock{flex:1 1 0;min-height:0;width:100%}.pipw .title-input{pointer-events:auto}" +
+      ".pipw .endtime{display:none;font-size:14px}body[data-style=clock] .pipw .endtime{display:block}" +
+      ".row{display:flex;gap:10px;align-items:center}" +
+      ".pipb{width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;font:inherit}" +
+      ".pipb:hover:not(:disabled){border-color:var(--muted)}.pipb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}" +
+      ".pipb.p{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.pipb:disabled{opacity:.35;cursor:default}.pipb[hidden]{display:none}";
+    d.head.appendChild(st);
+    function mk(tag, cls) { var e = d.createElement(tag); if (cls) e.className = cls; return e; }
+    var root = mk("div", "pipw"), end = mk("p", "endtime"), row = mk("div", "row");
+    var bLap = mk("button", "pipb"), bPlay = mk("button", "pipb p"), bReset = mk("button", "pipb");
+    [bLap, bPlay, bReset].forEach(function (x) { x.type = "button"; });
+    bLap.innerHTML = ICO.lap; bLap.setAttribute("aria-label", "Tour"); bLap.title = "Tour";
+    bReset.innerHTML = ICO.reset; bReset.setAttribute("aria-label", "Réinitialiser"); bReset.title = "Réinitialiser";
+    bLap.addEventListener("click", swLap);
+    bPlay.addEventListener("click", toggle);
+    bReset.addEventListener("click", reset);
+    row.appendChild(bLap); row.appendChild(bPlay); row.appendChild(bReset);
+    // Le cadran quitte la page principale, qui garde sa place avec un petit message.
+    clockPh = document.createElement("section");
+    clockPh.className = "clock pip-ph";
+    clockPh.innerHTML = "<p>Le minuteur est dans la fenêtre flottante.</p>";
+    clockEl.parentNode.insertBefore(clockPh, clockEl);
+    root.appendChild(d.adoptNode(clockEl));
+    root.appendChild(end); root.appendChild(row);
+    d.body.appendChild(root);
+    d.addEventListener("keydown", function (e) {
+      if (e.target && e.target.tagName === "INPUT") return;
+      if (e.code === "Space") { e.preventDefault(); toggle(); }
+      else if ((e.key === "l" || e.key === "L") && sw.on) swLap();
+    });
+    pip.ui = { d: d, end: end, bLap: bLap, bPlay: bPlay, bReset: bReset, play: "", cls: null, sty: null };
+  }
+  function pipRestore() {
+    if (clockPh && clockEl && clockEl.ownerDocument !== document) {
+      try { document.adoptNode(clockEl); clockPh.parentNode.replaceChild(clockEl, clockPh); } catch (e) {}
+    }
+    if (clockPh && clockPh.parentNode) clockPh.parentNode.removeChild(clockPh);
+    clockPh = null;
+  }
+  function pipUpdateDoc(i) {
+    var u = pip.ui, d = u.d, b = document.body;
+    // Même thème que la page : classes (clair, image…), style choisi, fond et couleurs
+    var cls = b.className.replace(/\b(fs|nav-open|adv-open|awake)\b/g, "").replace(/\s+/g, " ").trim();
+    if (cls !== u.cls) { u.cls = cls; d.body.className = cls; }
+    var ds = b.getAttribute("data-style") || "";
+    if (d.body.getAttribute("data-style") !== ds) d.body.setAttribute("data-style", ds);
+    var sty = b.getAttribute("style") || "";
+    if (sty !== u.sty) { u.sty = sty; d.body.setAttribute("style", sty); }
+    d.body.setAttribute("data-state", i.state);
+    var run = i.state === "running";
+    if (u.play !== (run ? "pause" : "play")) { u.play = run ? "pause" : "play"; u.bPlay.innerHTML = ICO[u.play]; }
+    u.bPlay.setAttribute("aria-label", startBtn.textContent); u.bPlay.title = startBtn.textContent;
+    u.bPlay.disabled = startBtn.disabled; u.bReset.disabled = resetBtn.disabled;
+    u.bLap.hidden = !sw.on; u.bLap.disabled = lapBtn.disabled;
+    var et = endTimeEl ? endTimeEl.textContent : "";
+    if (u.end.textContent !== et) u.end.textContent = et;
+  }
+
+  /* --- repli : vidéo flottante --- */
+  function pipDrawCanvas(i) {
+    var c = pip.canvas, x = c.getContext("2d"), W = c.width, H = c.height, cx = W / 2, cy = H / 2 - (i.style === "clock" ? 14 : 4), R = i.style === "clock" ? 108 : 118, T = Math.PI * 2;
+    x.fillStyle = i.bgc && i.bgc !== "rgba(0, 0, 0, 0)" ? i.bgc : i.bg; x.fillRect(0, 0, W, H);
+    x.textAlign = "center"; x.textBaseline = "middle"; x.lineCap = "round";
+    function seg(deg, r1, r2, col, w) {
+      var a = (deg - 90) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+      x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(cx + ca * r1, cy + sa * r1); x.lineTo(cx + ca * r2, cy + sa * r2); x.stroke();
+    }
+    var st = i.style, lit = i.ratio > 0 ? Math.ceil(i.ratio * 60 - 1e-9) : 0, k;
+    if (st === "ring") {
+      x.lineWidth = 9; x.strokeStyle = i.line; x.beginPath(); x.arc(cx, cy, R - 6, 0, T); x.stroke();
+      if (i.ratio > 0.002) { x.strokeStyle = i.accent; x.beginPath(); x.arc(cx, cy, R - 6, -Math.PI / 2, -Math.PI / 2 + T * i.ratio); x.stroke(); }
+    } else if (st === "ticks") {
+      for (k = 0; k < 60; k++) seg(k * 6, R - (k % 5 ? 16 : 22), R, k < lit ? i.accent : i.line, k % 5 ? 3 : 4.5);
+    } else if (st === "clock") {
+      x.lineWidth = 1.5; x.strokeStyle = i.line; x.beginPath(); x.arc(cx, cy, R, 0, T); x.stroke();
+      for (k = 0; k < 60; k++) seg(k * 6, R - (k % 5 ? 10 : 18), R - 3, k % 5 ? i.line : i.fg, k % 5 ? 2 : 3.5);
+      seg(i.ang.e, R - 24, R + 2, "#e5484d", 5);
+      seg(i.ang.h, 0, R * 0.5, i.fg, 7); seg(i.ang.m, 0, R * 0.78, i.fg, 4.5); seg(i.ang.s, -12, R * 0.9, i.accent, 2);
+      x.fillStyle = i.fg; x.beginPath(); x.arc(cx, cy, 5, 0, T); x.fill();
+    }
+    if (st !== "clock") {
+      var px = st === "digits" ? (i.text.length <= 5 ? 130 : i.text.length <= 7 ? 96 : 72) : (i.text.length <= 5 ? 76 : i.text.length <= 7 ? 56 : 44);
+      x.font = i.weight + " " + px + "px " + i.font;
+      while (px > 20 && x.measureText(i.text).width > W * (st === "digits" ? 0.86 : 0.38)) { px -= 3; x.font = i.weight + " " + px + "px " + i.font; }
+      x.fillStyle = i.state === "paused" ? i.muted : i.state === "done" ? i.accent : i.fg;
+      x.fillText(i.text, cx, cy);
+      var lab = i.label;
+      if (lab) {
+        x.font = "500 18px " + i.font; x.fillStyle = i.muted;
+        while (lab.length > 3 && x.measureText(lab).width > W * 0.5) lab = lab.slice(0, -2) + "…";
+        x.fillText(lab, cx, st === "digits" ? cy - 78 : cy - 50);
+      }
+    } else if (i.endText) {
+      x.font = "500 18px " + i.font; x.fillStyle = i.muted; x.fillText(i.endText, cx, H - 12);
+    }
+    pip.drawn = Date.now();
+    var v = pip.video, run = i.state === "running";
+    if (v) {
+      if (run && v.paused) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      else if (!run && !v.paused && Date.now() - (pip.opened || 0) > 800) { try { v.pause(); } catch (e) {} }
+    }
+  }
+  function pipOpenVideo() {
+    var c = document.createElement("canvas"); c.width = 480; c.height = 270;
+    var v = document.createElement("video");
+    v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+    v.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none";
+    document.body.appendChild(v);
+    pip.canvas = c; pip.video = v; pip.opened = Date.now();
+    pipDrawCanvas(pipInfo());
+    v.srcObject = c.captureStream(10);
+    v.addEventListener("leavepictureinpicture", pipClosed);
+    try {
+      if (navigator.mediaSession) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: "Minuteur" });
+        navigator.mediaSession.setActionHandler("play", toggle);
+        navigator.mediaSession.setActionHandler("pause", toggle);
+      }
+    } catch (e) {}
+    var p = v.play();
+    Promise.resolve(p).then(function () { return v.requestPictureInPicture(); }).then(function () {
+      pip.timer = setInterval(pipTick, 250);
+      pipBtnState();
+    }, function () { pipClosed(); });
+  }
+  function pipOpenDoc() {
+    documentPictureInPicture.requestWindow(look === "digits" ? { width: 360, height: 220 } : { width: 340, height: 400 }).then(function (w) {
+      pip.win = w;
+      pipBuildDoc(w);
+      w.addEventListener("pagehide", pipClosed);
+      pip.timer = w.setInterval(pipTick, 200);   // la fenêtre flottante n'est pas ralentie en arrière-plan
+      pipSync(); pipBtnState();
+    }, function () { pipClosed(); });
+  }
+  function pipToggle() {
+    if (pipOn()) {
+      try { if (pip.win) pip.win.close(); else if (document.pictureInPictureElement) document.exitPictureInPicture(); } catch (e) {}
+      pipClosed(); return;
+    }
+    var m = pipMode();
+    if (m === "doc") pipOpenDoc(); else if (m === "video") pipOpenVideo();
+  }
+  if (pipBtn) {
+    if (!pipMode()) pipBtn.hidden = true;
+    else pipBtn.addEventListener("click", pipToggle);
+  }
+  window.addEventListener("pagehide", function () { try { if (pip.win) pip.win.close(); } catch (e) {} });
+
+  /* Poser mon téléphone : le téléphone ouvre une page (code QR) et la garde ouverte.
+     S'il quitte la page, le minuteur se met en pause ; il repart quand le téléphone revient. */
+  var focusBtn = $("focusBtn");
+  function focusLibs(cb) {
+    if (window.QR && window.MinuteurLink) { cb(); return; }
+    var base = APP_SRC.replace(/[^\/]*$/, ""), todo = 2;
+    ["qr.js", "link.js"].forEach(function (f) {
+      var sc = document.createElement("script"); sc.src = base + f;
+      sc.onload = function () { if (--todo === 0) cb(); };
+      sc.onerror = function () { focusSay("Impossible de charger la fonction. Vérifiez votre connexion."); };
+      document.head.appendChild(sc);
+    });
+  }
+  function focusUrl() { return new URL("../focus/index.html", APP_SRC || location.href).href + "#" + focus.topic; }
+  function focusBlocked() { return !!focus.topic && focus.phone === "off"; }
+  function focusState() {
+    var s = sw.on ? sw.state : state;
+    var o = { f: "pc", a: "st", s: s, t: Date.now(), lab: sw.on ? "Chronomètre" : adv.on ? (advName() || "") : titleEl.value.trim() };
+    if (sw.on) o.sw = 1; else { o.end = state === "running" ? endAt : 0; o.rem = state === "running" ? Math.max(0, endAt - Date.now()) : remaining; }
+    return o;
+  }
+  function focusSync(force) {
+    if (!focus.topic || !window.MinuteurLink) return;
+    var o = focusState(), k = o.s + "|" + (o.end || o.rem || 0) + "|" + o.lab + "|" + (o.sw || 0);
+    if (!force && k === focus.key) return;
+    focus.key = k; MinuteurLink.send(focus.topic, o);
+  }
+  function focusSay(t) { if (focus.ui && focus.ui.msg) focus.ui.msg.textContent = t; }
+  function focusLine() {
+    if (!focus.line) {
+      var er = document.querySelector(".endrow"); if (!er) return null;
+      var p = document.createElement("button"); p.type = "button"; p.className = "phone-line"; p.hidden = true;
+      p.addEventListener("click", focusOpen);
+      er.parentNode.insertBefore(p, er.nextSibling); focus.line = p;
+    }
+    return focus.line;
+  }
+  function focusUi() {
+    var p = focus.phone, txt, cls;
+    if (!focus.topic) txt = "";
+    else if (p === "on") { txt = "Téléphone lié · sur la page"; cls = "on"; }
+    else if (p === "off") { txt = "Téléphone parti de la page" + (focus.auto ? " · minuteur en pause" : ""); cls = "off"; }
+    else { txt = "En attente du téléphone…"; cls = "wait"; }
+    var ln = focusLine();
+    if (ln) { ln.hidden = !txt; ln.textContent = txt; ln.className = "phone-line " + (cls || ""); }
+    if (focus.ui) {
+      focus.ui.status.textContent = !focus.topic ? "" : p === "on" ? "Téléphone lié : il est bien sur la page." : p === "off" ? "Le téléphone a quitté la page. Le minuteur reste en pause tant qu'il n'est pas revenu." : focus.net ? "En attente du téléphone… Scannez le code." : "Connexion en cours…";
+      focus.ui.status.className = "f-status " + (cls || "");
+      focus.ui.stop.hidden = !focus.topic;
+    }
+  }
+  function focusSetPhone(p) {
+    if (p === focus.phone) { focusUi(); return; }
+    var was = focus.phone; focus.phone = p;
+    if (p === "off" && was !== "off") {
+      if (sw.on) { if (sw.state === "running") { swToggle(); focus.auto = true; try { play("bip"); } catch (e) {} } }
+      else if (state === "running") { pause(); focus.auto = true; try { play("bip"); } catch (e) {} }
+    } else if (p === "on" && was === "off" && focus.auto) {
+      focus.auto = false;
+      if (sw.on) { if (sw.state === "paused") swToggle(); }
+      else if (state === "paused") start();
+    }
+    focusUi();
+  }
+  function focusMsg(m) {
+    if (!m || m.f !== "ph") return;
+    if (m.t && m.t < focus.lastT) return;   // message arrivé dans le désordre
+    if (m.t) focus.lastT = m.t;
+    focus.lastSeen = Date.now();
+    if (m.a === "bye") { focusStop(true); return; }
+    if (m.a === "off") focusSetPhone("off");
+    else { focusSetPhone("on"); if (m.a === "hello") focusSync(true); }
+  }
+  function focusConnect(topic) {
+    focus.topic = topic; focus.phone = "wait"; focus.lastT = 0; focus.lastSeen = Date.now(); focus.key = "";
+    try { sessionStorage.setItem("minuteur-focus", topic); } catch (e) {}
+    focus.listener = MinuteurLink.listen(topic, focusMsg, function (on) { focus.net = on; focusUi(); });
+    clearInterval(focus.timer);
+    focus.timer = setInterval(function () {   // plus de nouvelles du téléphone depuis longtemps : il est parti
+      if (focus.phone === "on" && Date.now() - focus.lastSeen > (window.MINUTEUR_LOST || 150000)) focusSetPhone("off");
+    }, 5000);
+    MinuteurLink.send(topic, { f: "pc", a: "ping", t: Date.now() });
+    focusSync(true); focusUi();
+  }
+  function focusStop(fromPhone) {
+    if (!focus.topic) return;
+    if (!fromPhone && window.MinuteurLink) MinuteurLink.send(focus.topic, { f: "pc", a: "end", t: Date.now() });
+    if (focus.listener) focus.listener.close();
+    clearInterval(focus.timer); focus.listener = null; focus.topic = ""; focus.phone = "none"; focus.auto = false;
+    try { sessionStorage.removeItem("minuteur-focus"); } catch (e) {}
+    focusUi(); focusDraw();
+  }
+  function focusDraw() {
+    var u = focus.ui; if (!u) return;
+    u.qrBox.hidden = !focus.topic; u.linkRow.hidden = !focus.topic;
+    if (focus.topic) {
+      var url = focusUrl(); u.link.value = url;
+      try { QR.draw(u.canvas, url, { scale: 6, ecl: "M" }); } catch (e) { focusSay("Impossible de créer le code."); }
+    }
+    u.start.hidden = !!focus.topic;
+  }
+  function focusDialog() {
+    if (!focus.ui) {
+      var dlg = document.createElement("dialog"); dlg.className = "focus-dlg"; dlg.setAttribute("aria-labelledby", "fTitle");
+      dlg.innerHTML =
+        '<h2 id="fTitle">Poser mon téléphone</h2>' +
+        '<p>Scannez le code avec votre téléphone, puis posez-le : tant que la page reste ouverte dessus, le minuteur peut tourner. Si vous la quittez, il se met en pause et repart quand vous revenez.</p>' +
+        '<div class="f-qr" hidden><canvas width="10" height="10" aria-label="Code QR à scanner avec le téléphone"></canvas></div>' +
+        '<div class="f-link" hidden><input type="text" readonly aria-label="Lien à ouvrir sur le téléphone"><button type="button" class="chip f-copy">Copier</button></div>' +
+        '<p class="f-status" role="status"></p>' +
+        '<p class="f-note">La page garde l\'écran du téléphone allumé : la mise en veille automatique ne la dérange pas. En revanche, le bouton de verrouillage compte comme une sortie de la page. Un site ne peut pas bloquer d\'autres applications, il constate seulement que la page est quittée.</p>' +
+        '<p class="f-msg" role="status"></p>' +
+        '<div class="f-actions"><button type="button" class="btn primary f-start">Afficher le code</button><button type="button" class="btn f-stop" hidden>Arrêter la liaison</button><button type="button" class="btn f-close">Fermer</button></div>';
+      document.body.appendChild(dlg);
+      var q = function (c) { return dlg.querySelector(c); };
+      focus.ui = { dlg: dlg, qrBox: q(".f-qr"), canvas: q("canvas"), linkRow: q(".f-link"), link: q(".f-link input"), status: q(".f-status"), msg: q(".f-msg"), start: q(".f-start"), stop: q(".f-stop") };
+      q(".f-close").addEventListener("click", function () { dlg.close ? dlg.close() : dlg.removeAttribute("open"); });
+      q(".f-stop").addEventListener("click", function () { focusStop(false); focusSay("Liaison arrêtée."); });
+      q(".f-start").addEventListener("click", function () { if (!focus.topic) focusConnect(MinuteurLink.newTopic()); focusDraw(); });
+      q(".f-copy").addEventListener("click", function () {
+        var inp = focus.ui.link;
+        try { navigator.clipboard.writeText(inp.value).then(function () { focusSay("Lien copié."); }, function () { inp.select(); focusSay("Sélectionné : copiez-le (Ctrl+C)."); }); }
+        catch (e) { inp.select(); focusSay("Sélectionné : copiez-le (Ctrl+C)."); }
+      });
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close && dlg.close(); });
+    }
+    focusSay(""); focusDraw(); focusUi();
+    var d = focus.ui.dlg;
+    if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } }
+  }
+  function focusOpen() {
+    focusLibs(function () {
+      focusDialog();
+      if (!focus.topic) { try { focus.ui.start.focus(); } catch (e) {} }
+    });
+  }
+  if (focusBtn) {
+    focusBtn.addEventListener("click", function () { focusOpen(); setNav(false); });
+    var stored = null; try { stored = sessionStorage.getItem("minuteur-focus"); } catch (e) {}
+    if (stored && /^mnt-[A-Za-z0-9_-]{22}$/.test(stored)) focusLibs(function () { focusConnect(stored); });
+  }
+  // Style Horloge : la case des minutes peut devenir une case d'heure de fin.
+  var untilStr = "", endMode = false, endBtn = $("endBtn"), endPick = $("endPick"), unitEl = document.querySelector(".field-row .unit");
+  function fmtDur(ms) { var t = Math.round(ms / 1000), m = Math.floor(t / 60), r = t % 60; return r ? m + "," + pad(r) : String(m); }
+  function setEndMode(on) {
+    endMode = !!on;
+    if (!endBtn || !endPick) return;
+    durEl.hidden = endMode; if (unitEl) unitEl.hidden = endMode;
+    endPick.hidden = !endMode;
+    endBtn.textContent = endMode ? "Utiliser une durée" : "Utiliser une heure de fin";
+    if (endMode) { try { endPick.focus(); } catch (e) {} }
+    else { endPick.value = ""; untilStr = ""; }
+  }
+  function clearUntil() { untilStr = ""; if (endMode) setEndMode(false); }
+  if (endBtn && endPick) {
+    endBtn.addEventListener("click", function () { setEndMode(!endMode); });
+    endPick.addEventListener("change", function () {
+      var m = /^(\d{2}):(\d{2})$/.exec(endPick.value);
+      if (!m) return;
+      var str = (+m[1]) + "h" + m[2], u = untilMs(str);
+      if (u > 0) { durEl.value = fmtDur(u); reset(); untilStr = str; }
+    });
+  }
+  // Style Horloge : l'heure de fin sous le cadran peut être cachée en plein écran.
+  var fsEnd = $("fsEnd");
+  if (fsEnd) {
+    var hideEnd = load("minuteur-fin-plein-ecran") === "0";
+    fsEnd.checked = !hideEnd;
+    document.body.classList.toggle("hide-end-fs", hideEnd);
+    fsEnd.addEventListener("change", function () {
+      document.body.classList.toggle("hide-end-fs", !fsEnd.checked);
+      store("minuteur-fin-plein-ecran", fsEnd.checked ? "1" : "0");
+    });
+  }
+
+  // Titre facultatif, mémorisé dans le navigateur. Un clic dans le champ ne lance pas le minuteur.
+  var savedTitle = load("minuteur-titre");
+  if (savedTitle) titleEl.value = savedTitle;
+  titleEl.addEventListener("click", function (e) { e.stopPropagation(); });
+  titleEl.addEventListener("input", function () { store("minuteur-titre", titleEl.value); render(); });
+  titleEl.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === "Escape") titleEl.blur(); });
+  $("dial").addEventListener("pointerdown", function () {
+    wasAwake = document.body.classList.contains("awake");
+  }, true);
+  $("dial").addEventListener("click", function () {
+    // Un clic sur le cadran lance ou met en pause. En plein écran, le premier toucher ne fait qu'afficher le bouton Quitter.
+    if (startBtn.disabled) return;
+    if (document.body.classList.contains("fs") && !wasAwake) return;
+    toggle();
+  });
+  // Applique la durée du champ : le minuteur s'arrête, affiche la nouvelle durée et attend « Démarrer ».
+  function applyDuration() {
+    if (!parse(durEl.value)) { render(); return; }
+    reset();
+  }
+  // Taper dans le champ ne change pas le minuteur : la durée s'applique seulement avec Entrée.
+  durEl.addEventListener("input", function () {
+    clearUntil();
+    readInput(true);
+    render();
+  });
+  durEl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); durEl.blur(); applyDuration(); }
+  });
+  presets.addEventListener("click", function (e) {
+    var chip = e.target.closest(".chip");
+    if (!chip || chip.disabled) return;
+    clearUntil();
+    durEl.value = chip.getAttribute("data-min");
+    reset();
+  });
+  document.addEventListener("keydown", function (e) {
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || document.body.classList.contains("adv-open") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === "Space") {
+      if (tag === "BUTTON" || tag === "SUMMARY") return;
+      e.preventDefault();
+      if (!startBtn.disabled) toggle();
+    }
+    else if (e.key === "r" || e.key === "R") reset();
+    else if ((e.key === "n" || e.key === "N") && adv.on) advSkip(1);
+    else if ((e.key === "l" || e.key === "L") && sw.on) swLap();
+    else if (e.key === "f" || e.key === "F") toggleFullscreen();
+  });
+  var menus = Array.prototype.slice.call(document.querySelectorAll("details.menu"));
+  var burger = $("burger");
+  function setNav(open) {
+    document.body.classList.toggle("nav-open", open);
+    burger.setAttribute("aria-expanded", String(open));
+    burger.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+    if (!open) menus.forEach(function (m) { m.open = false; });
+  }
+  burger.addEventListener("click", function (e) { e.stopPropagation(); setNav(!document.body.classList.contains("nav-open")); });
+  $("scrim").addEventListener("click", function () { setNav(false); });
+  document.addEventListener("click", function (e) {
+    if (document.body.classList.contains("nav-open") && !$("side").contains(e.target) && !burger.contains(e.target)) setNav(false);
+  });
+  fsBtn.addEventListener("click", function () { setNav(false); });
+  menus.forEach(function (m) {
+    m.addEventListener("toggle", function () {
+      if (m.open) menus.forEach(function (o) { if (o !== m) o.open = false; });
+    });
+  });
+  document.addEventListener("click", function (e) {
+    menus.forEach(function (m) { if (m.open && !m.contains(e.target)) m.open = false; });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { menus.forEach(function (m) { m.open = false; }); setNav(false); }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && state === "running") { requestWake(); loop(); }
+  });
+
+  /* ----- Arrière-plan : couleurs, dessins intégrés, image personnelle ----- */
+  var KEY_BG = "minuteur-fond", KEY_IMG = "minuteur-fond-image";
+  var swatchesEl = $("swatches"), scenesEl = $("scenes"), bgMsg = $("bgMsg");
+  var bgUpload = $("bgUpload"), bgUse = null, bgClear = $("bgClear"), bgFile = $("bgFile");
+  var userImage = load(KEY_IMG) || "";
+
+  function storeOk(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function svgWrap(inner, defs) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">' +
+      (defs ? "<defs>" + defs + "</defs>" : "") + inner + "</svg>";
+  }
+  function gradDef(id, a, b) {
+    return '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient>';
+  }
+  function cloud(x, y, s) {
+    return '<g transform="translate(' + x + " " + y + ") scale(" + s + ')" fill="#fff" opacity=".92"><ellipse rx="90" ry="30"/><ellipse cx="-40" cy="-22" rx="50" ry="30"/><ellipse cx="30" cy="-30" rx="44" ry="32"/></g>';
+  }
+  function flower(x, y, c, s) {
+    var d = '<g transform="translate(' + x + " " + y + ") scale(" + s + ')"><path d="M0 0V110" stroke="#3f9b4f" stroke-width="10"/><path d="M0 80q-50-30-60-10q20 30 60 10z" fill="#4fb35c"/>';
+    for (var i = 0; i < 5; i++) {
+      var a = i * 72 * Math.PI / 180;
+      d += '<circle cx="' + (24 * Math.cos(a)).toFixed(1) + '" cy="' + (24 * Math.sin(a)).toFixed(1) + '" r="19" fill="' + c + '"/>';
+    }
+    return d + '<circle r="14" fill="#ffd34d"/></g>';
+  }
+  function pine(x, y, s) {
+    return '<g transform="translate(' + x + " " + y + ") scale(" + s + ')"><rect x="-8" width="16" height="40" fill="#8a5a3a"/><path d="M0 -150L-60 -50H60zM0 -110L-75 0H75zM0 -60L-90 40H90z" fill="#2f8f5b"/></g>';
+  }
+
+  function sceneClasse() {
+    var d = '<rect width="1600" height="1000" fill="#fdf0d2"/><rect y="740" width="1600" height="260" fill="#e9c9a0"/><rect y="736" width="1600" height="10" fill="#d4ac7c"/>';
+    d += '<rect x="70" y="150" width="220" height="280" rx="10" fill="#cfe9fb" stroke="#fff" stroke-width="14"/><path d="M180 150V430M70 290H290" stroke="#fff" stroke-width="10"/><circle cx="130" cy="210" r="22" fill="#ffe27a"/>';
+    d += '<rect x="340" y="110" width="920" height="400" rx="16" fill="#9a6a3e"/><rect x="360" y="130" width="880" height="360" rx="8" fill="#3f8069"/><rect x="400" y="496" width="800" height="16" rx="6" fill="#b88454"/>';
+    d += '<g fill="none" stroke="#f6faf5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".9"><path d="M430 200c60-30 120 30 180 0s120-30 170 0"/><path d="M430 280h300"/><path d="M430 340h220"/><circle cx="1050" cy="260" r="46"/><path d="M1050 196v-30M1050 324v30M986 260h-30M1114 260h30"/><path d="M900 420l30-60 30 60 30-60 30 60"/></g>';
+    d += '<circle cx="1430" cy="230" r="72" fill="#fff" stroke="#9a6a3e" stroke-width="12"/><path d="M1430 230V185M1430 230l32 20" stroke="#35405a" stroke-width="8" stroke-linecap="round"/><circle cx="1430" cy="230" r="7" fill="#35405a"/>';
+    [140, 660, 1180].forEach(function (x) {
+      d += '<g><rect x="' + x + '" y="640" width="280" height="28" rx="8" fill="#e0a867"/><rect x="' + (x + 24) + '" y="668" width="14" height="110" fill="#b9854c"/><rect x="' + (x + 242) + '" y="668" width="14" height="110" fill="#b9854c"/>' +
+        '<rect x="' + (x + 40) + '" y="604" width="70" height="36" rx="4" fill="#ef6f6c"/><rect x="' + (x + 48) + '" y="576" width="60" height="28" rx="4" fill="#4aa3df"/><rect x="' + (x + 150) + '" y="612" width="90" height="28" rx="3" fill="#fff" stroke="#c9b48f" stroke-width="4"/></g>';
+    });
+    return svgWrap(d);
+  }
+  function sceneVacances() {
+    var d = '<rect width="1600" height="640" fill="url(#sk)"/><circle cx="1230" cy="200" r="130" fill="#ffe58a" opacity=".5"/><circle cx="1230" cy="200" r="84" fill="#ffcf4a"/>';
+    d += cloud(360, 170, 1.2) + cloud(800, 110, 0.9) + cloud(1450, 380, 1);
+    d += '<rect y="560" width="1600" height="260" fill="#4fc3d9"/><path d="M0 640q100-30 200 0t200 0t200 0t200 0t200 0t200 0t200 0t200 0V720H0z" fill="#7ad7e6" opacity=".7"/><path d="M0 730q100-30 200 0t200 0t200 0t200 0t200 0t200 0t200 0t200 0V820H0z" fill="#69cfe0" opacity=".8"/>';
+    d += '<g transform="translate(640 560)"><path d="M0 0h140l-30 36H30z" fill="#e4572e"/><path d="M70 -6V-150l70 140z" fill="#fff"/><path d="M62 -6V-110L10 -6z" fill="#ffe9a8"/></g>';
+    d += '<path d="M0 800q300-70 700-40t900-50V1000H0z" fill="#f7dfa8"/><path d="M0 900q400-50 800-20t800-30V1000H0z" fill="#f0cf8a"/>';
+    d += '<path d="M300 810q-60-180 40-350" stroke="#a06b3b" stroke-width="26" fill="none" stroke-linecap="round"/><g transform="translate(340 460)" fill="#2fa36b">';
+    [-35, 5, 45, 135, 175, 215].forEach(function (a) { d += '<ellipse cx="-100" rx="110" ry="26" transform="rotate(' + a + ')"/>'; });
+    d += '<circle cx="-14" cy="22" r="14" fill="#8a5a3a"/><circle cx="16" cy="24" r="14" fill="#8a5a3a"/></g>';
+    d += '<g transform="translate(1040 640)"><path d="M0 -110V170" stroke="#8a6a4a" stroke-width="10"/><path d="M-130 0Q-130 -120 0 -120T130 0z" fill="#ff6b6b"/><path d="M-44 0Q-44 -118 0 -120T44 0z" fill="#fff"/></g>';
+    d += '<circle cx="1260" cy="880" r="40" fill="#fff"/><path d="M1260 840a40 40 0 0 1 40 40h-40z" fill="#ff6b6b"/><path d="M1260 920a40 40 0 0 1-40-40h40z" fill="#4aa3df"/>';
+    return svgWrap(d, gradDef("sk", "#8fd8ff", "#fff1d0"));
+  }
+  function sceneMontagne() {
+    var d = '<rect width="1600" height="1000" fill="url(#sk)"/><circle cx="1180" cy="260" r="70" fill="#ffd88a"/>';
+    d += '<path d="M0 640L260 330L420 520L640 260L900 560L1120 380L1380 600L1600 430V1000H0z" fill="#b8c7e8"/>';
+    d += '<g fill="#fff"><path d="M260 330l-44 70q20 14 44-6q24 20 50-4z"/><path d="M640 260l-52 80q26 16 52-8q28 22 56-6z"/><path d="M1120 380l-40 60q20 12 40-6q22 16 44-4z"/></g>';
+    d += '<path d="M0 720Q300 560 640 700T1300 680T1600 700V1000H0z" fill="#9fd9a8"/><path d="M0 840Q400 720 800 830T1600 800V1000H0z" fill="#6cc08a"/>';
+    d += '<g transform="translate(760 810)"><rect x="-70" y="-60" width="140" height="80" fill="#f2c38b"/><path d="M-90 -58L0 -130L90 -58z" fill="#d9644f"/><rect x="-14" y="-18" width="28" height="38" fill="#8a5a3a"/><rect x="30" y="-40" width="26" height="26" fill="#fff6c8"/></g>';
+    [[180, 860, 1.2], [300, 905, 0.9], [1380, 870, 1.3], [1500, 915, 1], [1220, 935, 0.8], [70, 930, 1]].forEach(function (p) { d += pine(p[0], p[1], p[2]); });
+    return svgWrap(d, gradDef("sk", "#bfe3ff", "#ffe9d1"));
+  }
+  function sceneJardin() {
+    var d = '<rect width="1600" height="1000" fill="url(#sk)"/><circle cx="220" cy="180" r="110" fill="#ffe58a" opacity=".5"/><circle cx="220" cy="180" r="70" fill="#ffd34d"/>';
+    d += cloud(700, 170, 1.1) + cloud(1200, 280, 0.9);
+    d += '<path d="M0 640Q400 520 900 640T1600 600V1000H0z" fill="#a8e08f"/><path d="M0 780Q500 700 1000 790T1600 760V1000H0z" fill="#7fcf74"/>';
+    for (var i = 0; i < 15; i++) { d += '<rect x="' + (50 + i * 108) + '" y="690" width="26" height="130" rx="8" fill="#fff" stroke="#e3e8dc" stroke-width="3"/>'; }
+    d += '<rect y="720" width="1600" height="14" fill="#fff" stroke="#e3e8dc" stroke-width="3"/><rect y="772" width="1600" height="14" fill="#fff" stroke="#e3e8dc" stroke-width="3"/>';
+    [[120, 800, "#ff7aa8", 1.1], [260, 860, "#ffd34d", 0.9], [400, 810, "#ffffff", 1], [540, 880, "#ff9f5a", 1.2], [700, 820, "#b18cff", 1], [840, 890, "#ff7aa8", 0.9], [980, 815, "#ffd34d", 1.1], [1120, 870, "#ffffff", 1], [1260, 805, "#ff9f5a", 1], [1400, 860, "#b18cff", 1.2], [1520, 820, "#ff7aa8", 0.9]].forEach(function (f) { d += flower(f[0], f[1], f[2], f[3]); });
+    d += '<g transform="translate(1180 420)"><ellipse cx="-22" cy="-8" rx="24" ry="16" fill="#ff9ec7" transform="rotate(-25 -22 -8)"/><ellipse cx="22" cy="-8" rx="24" ry="16" fill="#ff9ec7" transform="rotate(25 22 -8)"/><ellipse cx="-16" cy="14" rx="16" ry="11" fill="#ffc3dc"/><ellipse cx="16" cy="14" rx="16" ry="11" fill="#ffc3dc"/><rect x="-3" y="-14" width="6" height="40" rx="3" fill="#6b4a57"/></g>';
+    return svgWrap(d, gradDef("sk", "#d8f1ff", "#f2fbe0"));
+  }
+  function sceneVille() {
+    var d = '<rect width="1600" height="1000" fill="url(#sk)"/><circle cx="1260" cy="230" r="90" fill="#ffe49a" opacity=".8"/>' + cloud(300, 150, 1.1) + cloud(900, 210, 0.9) + cloud(1420, 120, 0.8);
+    var cols = ["#ffb5a7", "#fcd5ce", "#bde0fe", "#a2d2ff", "#cdb4db", "#b7e4c7", "#ffe5a5", "#f4a6c0"];
+    [[0, 150, 330], [160, 120, 420], [290, 170, 300], [470, 130, 460], [610, 160, 360], [780, 140, 500], [930, 170, 320], [1110, 130, 440], [1250, 160, 380], [1420, 180, 470]].forEach(function (b, i) {
+      var y = 840 - b[2];
+      d += '<rect x="' + b[0] + '" y="' + y + '" width="' + b[1] + '" height="' + b[2] + '" fill="' + cols[i % cols.length] + '"/>';
+      for (var wy = y + 28; wy < 800; wy += 54) {
+        d += '<rect x="' + (b[0] + 20) + '" y="' + wy + '" width="28" height="30" rx="4" fill="#fff8e1" opacity=".9"/><rect x="' + (b[0] + b[1] - 48) + '" y="' + wy + '" width="28" height="30" rx="4" fill="#fff8e1" opacity=".9"/>';
+      }
+    });
+    d += '<rect y="840" width="1600" height="160" fill="#c6d3ea"/><rect y="900" width="1600" height="70" fill="#98a8c6"/>';
+    for (var x = 20; x < 1600; x += 140) { d += '<rect x="' + x + '" y="930" width="70" height="8" rx="4" fill="#fff"/>'; }
+    d += '<g transform="translate(430 250)"><circle r="110" fill="#ff7b7b"/><ellipse rx="50" ry="110" fill="#ffd34d"/><ellipse rx="20" ry="110" fill="#4aa3df"/><path d="M-62 90L-34 190M62 90L34 190" stroke="#8a5a3a" stroke-width="5"/><rect x="-34" y="190" width="68" height="44" rx="6" fill="#b9854c"/></g>';
+    return svgWrap(d, gradDef("sk", "#ffd9e6", "#fff2c9"));
+  }
+
+  function bookRow(x, y, w, h, seed) {
+    var cols = ["#ef6f6c", "#4aa3df", "#ffd34d", "#6cc08a", "#b18cff", "#ff9f5a", "#f4a6c0", "#5ec2b7"], d = "", cx = x, i = seed;
+    while (cx < x + w - 24) {
+      var bw = 18 + (i * 7) % 16, bh = h - 8 - (i * 11) % 26;
+      if (cx + bw > x + w) break;
+      d += '<rect x="' + cx + '" y="' + (y + h - bh) + '" width="' + bw + '" height="' + bh + '" rx="3" fill="' + cols[i % cols.length] + '"/>';
+      cx += bw + 3; i += 3;
+    }
+    return d;
+  }
+  function wallClock(x, y, r) {
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" stroke="#6b7a90" stroke-width="10"/><path d="M' + x + " " + y + "V" + (y - r * 0.55) + "M" + x + " " + y + "l" + (r * 0.45) + " " + (r * 0.3) + '" stroke="#35405a" stroke-width="7" stroke-linecap="round"/><circle cx="' + x + '" cy="' + y + '" r="6" fill="#35405a"/>';
+  }
+  function sceneSalle() {
+    var d = '<rect width="1600" height="1000" fill="#eaf1fb"/><rect y="560" width="1600" height="14" fill="#4aa3df"/><rect y="720" width="1600" height="280" fill="#e8cfa4"/><rect y="716" width="1600" height="12" fill="#c9a874"/>';
+    for (var i = 1; i < 6; i++) d += '<rect y="' + (720 + i * 46) + '" width="1600" height="3" fill="#d5b88a"/>';
+    d += '<rect x="90" y="110" width="300" height="320" rx="10" fill="#cfeafc" stroke="#fff" stroke-width="14"/><path d="M240 110V430M90 270H390" stroke="#fff" stroke-width="10"/><circle cx="170" cy="190" r="26" fill="#ffe27a"/>';
+    d += '<rect x="470" y="130" width="560" height="350" rx="14" fill="#dcecf7" stroke="#fff" stroke-width="14"/><path d="M560 480L720 130M760 480L920 130" stroke="#fff" stroke-width="26" opacity=".55"/>';
+    d += wallClock(1300, 210, 78);
+    d += '<g transform="translate(1130 520)"><rect width="380" height="12" rx="6" fill="#8a96a8"/><rect y="120" width="380" height="12" rx="6" fill="#8a96a8"/><rect x="10" width="12" height="240" fill="#8a96a8"/><rect x="358" width="12" height="240" fill="#8a96a8"/>';
+    [[40, "#ef6f6c", 26], [110, "#4aa3df", 32], [190, "#ffd34d", 38], [270, "#6cc08a", 30]].forEach(function (b) {
+      d += '<g transform="translate(' + b[0] + ' ' + (-b[2] + 6) + ')"><rect x="0" y="' + (b[2] - 8) + '" width="64" height="8" fill="#555"/><rect x="-6" y="0" width="22" height="' + b[2] * 1.2 + '" rx="6" fill="' + b[1] + '"/><rect x="48" y="0" width="22" height="' + b[2] * 1.2 + '" rx="6" fill="' + b[1] + '"/></g>';
+      d += '<g transform="translate(' + b[0] + ' ' + (120 - b[2] + 6) + ')"><rect x="0" y="' + (b[2] - 8) + '" width="64" height="8" fill="#555"/><rect x="-6" y="0" width="22" height="' + b[2] * 1.2 + '" rx="6" fill="' + b[1] + '"/><rect x="48" y="0" width="22" height="' + b[2] * 1.2 + '" rx="6" fill="' + b[1] + '"/></g>';
+    });
+    d += '</g>';
+    d += '<g transform="translate(300 660)"><rect x="0" y="40" width="360" height="44" rx="14" fill="#ef6f6c"/><rect x="40" y="84" width="16" height="70" fill="#555"/><rect x="304" y="84" width="16" height="70" fill="#555"/><path d="M-60 -60H420" stroke="#777" stroke-width="12" stroke-linecap="round"/><rect x="-90" y="-120" width="26" height="120" rx="8" fill="#333"/><rect x="-62" y="-100" width="18" height="80" rx="6" fill="#ff9f5a"/><rect x="424" y="-120" width="26" height="120" rx="8" fill="#333"/><rect x="400" y="-100" width="18" height="80" rx="6" fill="#ff9f5a"/><path d="M0 -60V40M360 -60V40" stroke="#999" stroke-width="10"/></g>';
+    d += '<circle cx="860" cy="860" r="74" fill="#ff7aa8"/><path d="M806 830q54 40 108 0M800 880q60 36 120 0" stroke="#fff" stroke-width="6" fill="none" opacity=".7"/>';
+    d += '<rect x="980" y="800" width="360" height="40" rx="20" fill="#7ad7e6"/><rect x="1000" y="850" width="360" height="40" rx="20" fill="#b18cff"/>';
+    d += '<g transform="translate(1440 880)"><path d="M-40 0q0-70 40-70t40 70z" fill="#4a4f66"/><path d="M-20 -70q0-40 20-40t20 40" fill="none" stroke="#4a4f66" stroke-width="12"/></g>';
+    return svgWrap(d);
+  }
+  function scenePiste() {
+    var d = '<rect width="1600" height="1000" fill="url(#sk)"/><circle cx="1330" cy="190" r="84" fill="#ffd88a"/>' + cloud(280, 170, 1.2) + cloud(820, 120, 0.9);
+    d += '<rect y="380" width="1600" height="170" fill="#b8c4dc"/><path d="M0 380L120 330H1480L1600 380z" fill="#98a6c6"/>';
+    var cols = ["#ef6f6c", "#ffd34d", "#4aa3df", "#fff", "#6cc08a", "#f4a6c0"];
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 70; c++) d += '<circle cx="' + (22 + c * 23 + (r % 2) * 10) + '" cy="' + (410 + r * 34) + '" r="8" fill="' + cols[(c * 3 + r) % cols.length] + '"/>';
+    d += '<rect y="550" width="1600" height="150" fill="#8fd694"/><path d="M0 560H1600" stroke="#fff" stroke-width="8"/>';
+    d += '<path d="M0 1000L560 680H1040L1600 1000z" fill="#e8643f"/>';
+    d += '<g stroke="#fff" stroke-width="8" fill="none"><path d="M200 1000L640 680M400 1000L760 680M600 1000L860 680M800 1000V680M1000 1000L740 680" opacity="0"/><path d="M0 1000L560 680M1600 1000L1040 680"/><path d="M290 1000L632 680M560 1000L704 680M800 1000L800 680M1040 1000L896 680M1310 1000L968 680"/></g>';
+    d += '<path d="M120 900H1480" stroke="#fff" stroke-width="10" opacity="0"/><path d="M640 800H960" stroke="#fff" stroke-width="12"/><path d="M640 800H960" stroke="#35405a" stroke-width="12" stroke-dasharray="16 16" opacity=".8"/>';
+    [[250, 880, 1], [1330, 880, 1]].forEach(function (h) { d += '<g transform="translate(' + h[0] + ' ' + h[1] + ')"><rect x="-5" y="-80" width="10" height="80" fill="#fff"/><rect x="130" y="-80" width="10" height="80" fill="#fff"/><rect x="-5" y="-86" width="145" height="14" rx="5" fill="#ffd34d"/></g>'; });
+    d += '<g transform="translate(780 640)"><path d="M0 0v46" stroke="#fff" stroke-width="8"/><rect x="0" y="0" width="64" height="30" fill="#fff"/><path d="M0 0h16v15H0zM32 0h16v15H32zM16 15h16v15H16zM48 15h16v15H48z" fill="#35405a"/></g>';
+    return svgWrap(d, gradDef("sk", "#a8dcff", "#fff3d6"));
+  }
+  function sceneBibli() {
+    var d = '<rect width="1600" height="1000" fill="#f6e6cb"/><rect y="800" width="1600" height="200" fill="#d9a877"/><rect y="792" width="1600" height="12" fill="#b98456"/>';
+    [[60, 320], [540, 260], [1130, 420]].forEach(function (s, k) {
+      var x = s[0], w = s[1];
+      d += '<rect x="' + x + '" y="110" width="' + w + '" height="690" rx="10" fill="#b9814f"/><rect x="' + (x + 14) + '" y="124" width="' + (w - 28) + '" height="662" rx="6" fill="#8c5a33"/>';
+      for (var r = 0; r < 5; r++) {
+        d += bookRow(x + 22, 140 + r * 130, w - 44, 112, k * 5 + r + 1) + '<rect x="' + (x + 14) + '" y="' + (250 + r * 130) + '" width="' + (w - 28) + '" height="10" fill="#b9814f"/>';
+      }
+    });
+    d += '<rect x="900" y="150" width="190" height="260" rx="10" fill="#cfe9fb" stroke="#fff" stroke-width="12"/><path d="M995 150V410M900 280H1090" stroke="#fff" stroke-width="8"/>';
+    d += '<ellipse cx="1000" cy="900" rx="380" ry="64" fill="#ef9a8a"/><ellipse cx="1000" cy="900" rx="290" ry="44" fill="#f7c0b0"/>';
+    d += '<g transform="translate(830 640)"><rect x="0" y="40" width="250" height="140" rx="40" fill="#4aa3df"/><rect x="-30" y="90" width="60" height="120" rx="26" fill="#3b8cc4"/><rect x="220" y="90" width="60" height="120" rx="26" fill="#3b8cc4"/><rect x="20" y="170" width="20" height="40" fill="#8a5a3a"/><rect x="210" y="170" width="20" height="40" fill="#8a5a3a"/></g>';
+    d += '<g transform="translate(1230 560)"><rect x="-6" y="0" width="12" height="250" fill="#8a5a3a"/><path d="M-70 0L-40 -90H40L70 0z" fill="#ffd34d"/><circle cx="0" cy="40" r="0" fill="none"/></g><circle cx="1230" cy="600" r="150" fill="#ffe58a" opacity=".25"/>';
+    d += '<g transform="translate(1500 760)"><path d="M-50 0h100l-14 90h-72z" fill="#e4572e"/><path d="M0 0q-70-60-30-140M0 0q10-90 60-120M0 0q-30-70 10-110" stroke="#3f9b4f" stroke-width="14" fill="none" stroke-linecap="round"/></g>';
+    return svgWrap(d);
+  }
+  function sceneCuisine() {
+    var d = '<rect width="1600" height="1000" fill="#e5f4ee"/>';
+    for (var x = 0; x < 1600; x += 100) for (var y = 0; y < 640; y += 100) d += '<rect x="' + (x + 4) + '" y="' + (y + 4) + '" width="92" height="92" rx="8" fill="#f4fbf8"/>';
+    d += '<rect y="640" width="1600" height="360" fill="#f0d9b5"/><rect y="640" width="1600" height="26" fill="#d9b887"/>';
+    d += '<rect x="560" y="120" width="320" height="300" rx="12" fill="#cfeafc" stroke="#fff" stroke-width="16"/><path d="M720 120V420M560 270H880" stroke="#fff" stroke-width="10"/><circle cx="640" cy="200" r="24" fill="#ffe27a"/>';
+    d += '<rect x="80" y="130" width="400" height="22" rx="8" fill="#b9814f"/>';
+    [[110, "#ef6f6c"], [190, "#ffd34d"], [270, "#6cc08a"], [350, "#4aa3df"]].forEach(function (j) { d += '<rect x="' + j[0] + '" y="70" width="58" height="62" rx="10" fill="' + j[1] + '"/><rect x="' + (j[0] + 6) + '" y="56" width="46" height="16" rx="5" fill="#fff"/>'; });
+    d += '<g stroke="#9aa5b8" stroke-width="6"><path d="M1000 130V190M1100 130V210M1200 130V180M1300 130V220"/></g><circle cx="1000" cy="230" r="42" fill="#c4ccd9"/><circle cx="1100" cy="250" r="38" fill="#ef6f6c"/><circle cx="1200" cy="222" r="34" fill="#c4ccd9"/><circle cx="1300" cy="262" r="40" fill="#ffd34d"/>';
+    d += '<rect x="0" y="560" width="1600" height="120" fill="#fff"/><rect x="0" y="676" width="1600" height="190" fill="#cfd8e6"/><rect x="40" y="690" width="380" height="150" rx="10" fill="#b9c4d6"/><rect x="460" y="690" width="380" height="150" rx="10" fill="#b9c4d6"/><rect x="880" y="690" width="380" height="150" rx="10" fill="#b9c4d6"/><g fill="#fff"><circle cx="230" cy="765" r="12"/><circle cx="650" cy="765" r="12"/><circle cx="1070" cy="765" r="12"/></g>';
+    d += '<g transform="translate(180 470)"><path d="M-70 90h140l-14-100H-56z" fill="#ef6f6c"/><rect x="-84" y="82" width="168" height="16" rx="8" fill="#c94e4b"/><path d="M60 40q60-10 60 30" stroke="#c94e4b" stroke-width="12" fill="none" stroke-linecap="round"/></g>';
+    d += '<g transform="translate(1010 490)"><ellipse cx="0" cy="80" rx="130" ry="22" fill="#fff"/><path d="M-130 80q0 70 130 70t130-70z" fill="#4aa3df"/><circle cx="-40" cy="50" r="30" fill="#ff6b6b"/><circle cx="20" cy="40" r="30" fill="#ffd34d"/><circle cx="70" cy="56" r="28" fill="#8fd694"/></g>';
+    d += wallClock(1430, 260, 70);
+    d += '<g transform="translate(1380 640)"><rect x="-60" y="-110" width="120" height="110" rx="14" fill="#8a96a8"/><rect x="-44" y="-96" width="88" height="40" rx="6" fill="#dcecf7"/><circle cx="-22" cy="-30" r="10" fill="#fff"/><circle cx="22" cy="-30" r="10" fill="#fff"/></g>';
+    return svgWrap(d);
+  }
+  function sceneForet() {
+    var d = '<rect width="1600" height="1000" fill="url(#sk)"/><circle cx="1260" cy="200" r="110" fill="#fff6c8" opacity=".6"/><circle cx="1260" cy="200" r="66" fill="#ffe58a"/>';
+    d += '<path d="M0 560Q300 440 640 540T1300 520T1600 540V1000H0z" fill="#b7e4c7"/>';
+    [[90, 620, 1.5], [260, 600, 1.1], [420, 640, 1.7], [1180, 610, 1.4], [1350, 640, 1.8], [1500, 600, 1.2]].forEach(function (p) { d += pine(p[0], p[1], p[2]); });
+    d += '<path d="M0 700Q400 600 800 690T1600 650V1000H0z" fill="#8fd694"/>';
+    [[60, 820, 2], [220, 780, 1.6], [1400, 800, 2.1], [1530, 760, 1.5]].forEach(function (p) { d += pine(p[0], p[1], p[2]); });
+    d += '<path d="M640 1000Q760 860 800 780T900 700Q930 690 960 700Q900 760 920 820T1060 1000z" fill="#f2dfb2"/>';
+    d += '<g transform="translate(470 880)"><path d="M-40 0q0-50 40-50t40 50z" fill="#ef6f6c"/><circle cx="-14" cy="-24" r="6" fill="#fff"/><circle cx="14" cy="-30" r="5" fill="#fff"/><rect x="-9" y="0" width="18" height="34" rx="6" fill="#fff6e2"/></g>';
+    d += '<g transform="translate(1180 930)"><path d="M-30 0q0-40 30-40t30 40z" fill="#ffd34d"/><rect x="-7" y="0" width="14" height="26" rx="5" fill="#fff6e2"/></g>';
+    d += '<g stroke="#fff" opacity=".35" stroke-width="30"><path d="M1160 0L920 700M1280 0L1160 700M1020 0L700 700"/></g>';
+    return svgWrap(d, gradDef("sk", "#d4f1de", "#fff6dc"));
+  }
+  function sceneLac() {
+    var d = '<rect width="1600" height="1000" fill="url(#sk)"/><circle cx="800" cy="470" r="170" fill="#ffe0a8" opacity=".6"/><circle cx="800" cy="470" r="104" fill="#ffc979"/>';
+    d += cloud(300, 220, 1.3) + cloud(1280, 170, 1);
+    d += '<path d="M0 560L220 380L380 500L600 330L860 520L1080 400L1320 540L1600 420V600H0z" fill="#cdbbe6"/><path d="M0 600L260 470L460 560L720 440L980 590L1240 480L1600 600V640H0z" fill="#b6a2d6"/>';
+    d += '<rect y="600" width="1600" height="400" fill="url(#lk)"/>';
+    d += '<g stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".6"><path d="M700 640H900M730 690H870M760 740H840"/></g>';
+    d += '<g transform="translate(420 800)"><path d="M-120 0h240l-40 46H-80z" fill="#e4572e"/><path d="M0 -4V-140l70 136z" fill="#fff"/><path d="M-6 -4V-110L-60 -4z" fill="#ffe9a8"/></g>';
+    d += '<path d="M0 900q300-70 600-20t1000-30V1000H0z" fill="#9fd9a8"/>';
+    for (var i = 0; i < 9; i++) { var x = 1100 + i * 55; d += '<path d="M' + x + ' 960V' + (810 + (i * 17) % 40) + '" stroke="#5aa86a" stroke-width="10" stroke-linecap="round"/><ellipse cx="' + x + '" cy="' + (800 + (i * 17) % 40) + '" rx="10" ry="26" fill="#8a5a3a"/>'; }
+    d += pine(140, 930, 1.3) + pine(260, 960, 1);
+    return svgWrap(d, gradDef("sk", "#ffd2d8", "#fff0cf") + gradDef("lk", "#ffd9b0", "#a9c8ec"));
+  }
+
+  function sceneBoxe() {
+    var d = '<rect width="1600" height="1000" fill="#f3e9df"/><rect y="520" width="1600" height="14" fill="#c94e4b"/><rect y="760" width="1600" height="240" fill="#d9b88a"/><rect y="754" width="1600" height="12" fill="#b9935f"/>';
+    for (var i = 1; i < 5; i++) d += '<rect y="' + (760 + i * 48) + '" width="1600" height="3" fill="#c7a572"/>';
+    d += '<rect x="660" y="90" width="280" height="180" rx="10" fill="#cfeafc" stroke="#fff" stroke-width="14"/><path d="M800 90V270M660 180H940" stroke="#fff" stroke-width="8"/>';
+    d += wallClock(1180, 190, 70);
+    d += '<g transform="translate(300 0)"><path d="M0 0V250" stroke="#8a96a8" stroke-width="8" stroke-dasharray="14 8"/><rect x="-62" y="240" width="124" height="320" rx="50" fill="#c94e4b"/><rect x="-62" y="360" width="124" height="22" fill="#a53f3c"/><rect x="-62" y="440" width="124" height="22" fill="#a53f3c"/></g>';
+    d += '<g transform="translate(130 0)"><path d="M0 0V300" stroke="#8a96a8" stroke-width="8" stroke-dasharray="14 8"/><ellipse cx="0" cy="340" rx="40" ry="50" fill="#4aa3df"/></g>';
+    d += '<g transform="translate(1440 130)">';
+    [[0, "#ef6f6c"], [90, "#4aa3df"]].forEach(function (g) {
+      d += '<g transform="translate(' + (g[0] - 60) + ' 0)"><path d="M0 -40V0" stroke="#8a96a8" stroke-width="6"/><rect x="-22" y="0" width="44" height="26" rx="8" fill="#fff"/><path d="M-34 26h68q16 20 6 56q-8 34-40 34t-40-34q-10-36 6-56z" fill="' + g[1] + '"/><ellipse cx="22" cy="76" rx="14" ry="22" fill="#fff" opacity=".35"/></g>';
+    });
+    d += '</g>';
+    d += '<rect x="360" y="700" width="880" height="70" rx="10" fill="#4aa3df"/><rect x="360" y="760" width="880" height="12" fill="#2f7fb5"/>';
+    d += '<path d="M400 700H1200L1120 590H480z" fill="#f6f6f2"/><path d="M400 700H1200" stroke="#cfd6e0" stroke-width="6"/>';
+    [[400, 700, 1200, 700, 250], [480, 590, 1120, 590, 170]].forEach(function (p) { d += '<rect x="' + (p[0] - 12) + '" y="' + (p[1] - p[4]) + '" width="24" height="' + p[4] + '" rx="8" fill="#8a96a8"/><rect x="' + (p[2] - 12) + '" y="' + (p[3] - p[4]) + '" width="24" height="' + p[4] + '" rx="8" fill="#8a96a8"/>'; });
+    d += '<g stroke-linecap="round" fill="none" stroke-width="12"><path d="M400 640H1200" stroke="#ef6f6c"/><path d="M400 570H1200" stroke="#fff"/><path d="M400 500H1200" stroke="#4aa3df"/></g>';
+    d += '<g stroke-linecap="round" fill="none" stroke-width="8" opacity=".75"><path d="M480 560H1120" stroke="#ef6f6c"/><path d="M480 510H1120" stroke="#fff"/><path d="M480 460H1120" stroke="#4aa3df"/></g>';
+    d += '<g fill="#8a5a3a"><rect x="120" y="870" width="260" height="22" rx="8"/><rect x="150" y="892" width="14" height="70"/><rect x="336" y="892" width="14" height="70"/></g><rect x="170" y="840" width="80" height="32" rx="12" fill="#ef6f6c"/><rect x="270" y="852" width="70" height="20" rx="8" fill="#fff"/>';
+    d += '<circle cx="1330" cy="880" r="56" fill="#6a7384"/><circle cx="1330" cy="880" r="30" fill="#8a93a5"/><circle cx="1450" cy="900" r="38" fill="#ffd34d"/><path d="M1415 890q35 20 70 0" stroke="#fff" stroke-width="5" fill="none"/>';
+    return svgWrap(d);
+  }
+
+  var SCENES = [
+    { id: "classe", name: "Classe", draw: sceneClasse },
+    { id: "vacances", name: "Vacances", draw: sceneVacances },
+    { id: "montagne", name: "Montagne", draw: sceneMontagne },
+    { id: "jardin", name: "Jardin", draw: sceneJardin },
+    { id: "ville", name: "Ville", draw: sceneVille },
+    { id: "salle", name: "Salle de sport", draw: sceneSalle },
+    { id: "piste", name: "Piste", draw: scenePiste },
+    { id: "bibli", name: "Bibliothèque", draw: sceneBibli },
+    { id: "cuisine", name: "Cuisine", draw: sceneCuisine },
+    { id: "foret", name: "Forêt", draw: sceneForet },
+    { id: "lac", name: "Lac", draw: sceneLac },
+    { id: "boxe", name: "Salle de boxe", draw: sceneBoxe }
+  ];
+  var COLORS = [
+    ["Sombre", null], ["Citron", "#fff3c4"], ["Corail", "#ffd6cc"], ["Rose", "#ffdcea"], ["Lavande", "#e4dcff"], ["Ciel", "#d3ebff"],
+    ["Menthe", "#d0f3e4"], ["Pistache", "#e0f4bf"], ["Pêche", "#ffe4bd"], ["Aqua", "#c9eef2"], ["Lilas", "#f1d9f7"], ["Sable", "#f6e8cf"]
+  ];
+  var sceneUris = {};
+  function sceneUri(id) {
+    if (!sceneUris[id]) {
+      var s = SCENES.filter(function (x) { return x.id === id; })[0];
+      if (!s) return "";
+      sceneUris[id] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.draw());
+    }
+    return sceneUris[id];
+  }
+
+  var bg = { type: "dark", value: "" };
+  try {
+    var savedBg = JSON.parse(load(KEY_BG) || "null");
+    if (savedBg && savedBg.type) bg = savedBg;
+  } catch (e) {}
+  if (bg.type === "image" && !userImage) bg = { type: "dark", value: "" };
+
+  function say(t) { bgMsg.textContent = t || ""; }
+
+  function applyBg() {
+    var b = document.body;
+    b.classList.remove("tone-light", "has-image");
+    b.style.removeProperty("--bg");
+    b.style.removeProperty("--bg-image");
+    if (bg.type === "color" && bg.value) {
+      b.style.setProperty("--bg", bg.value);
+      b.classList.add("tone-light");
+    } else if (bg.type === "scene" && sceneUri(bg.value)) {
+      b.style.setProperty("--bg-image", 'url("' + sceneUri(bg.value) + '")');
+      b.classList.add("tone-light", "has-image");
+    } else if (bg.type === "image" && userImage) {
+      b.style.setProperty("--bg-image", 'url("' + userImage + '")');
+      b.classList.add("tone-light", "has-image");
+    } else {
+      bg = { type: "dark", value: "" };
+    }
+    swatchesEl.querySelectorAll(".swatch").forEach(function (s) {
+      var v = s.getAttribute("data-v");
+      s.setAttribute("aria-pressed", String((bg.type === "dark" && v === "") || (bg.type === "color" && v === bg.value)));
+    });
+    scenesEl.querySelectorAll(".tile[data-id]").forEach(function (t) {
+      t.setAttribute("aria-pressed", String(bg.type === "scene" && t.getAttribute("data-id") === bg.value));
+    });
+    bgClear.hidden = !userImage;
+    bgUse.hidden = !userImage || bg.type === "image";
+    bgUpload.textContent = userImage ? "Changer mon image" : "Importer une image";
+  }
+  function setBg(next) {
+    bg = next;
+    if (!storeOk(KEY_BG, JSON.stringify(bg))) { /* le fond marche quand même, sans être mémorisé */ }
+    applyBg();
+  }
+
+  COLORS.forEach(function (c) {
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "swatch";
+    btn.title = c[0]; btn.setAttribute("aria-label", "Fond " + c[0].toLowerCase());
+    btn.setAttribute("data-v", c[1] || "");
+    btn.style.background = c[1] || "#0e1013";
+    btn.addEventListener("click", function () {
+      say("");
+      setBg(c[1] ? { type: "color", value: c[1] } : { type: "dark", value: "" });
+    });
+    swatchesEl.appendChild(btn);
+  });
+
+  SCENES.forEach(function (s) {
+    var t = document.createElement("button");
+    t.type = "button"; t.className = "tile"; t.setAttribute("data-id", s.id);
+    t.style.backgroundImage = 'url("' + sceneUri(s.id) + '")';
+    t.setAttribute("aria-label", "Dessin " + s.name.toLowerCase());
+    var l = document.createElement("span"); l.textContent = s.name; t.appendChild(l);
+    t.addEventListener("click", function () { say(""); setBg({ type: "scene", value: s.id }); });
+    scenesEl.appendChild(t);
+  });
+
+  bgUse = document.createElement("button");
+  bgUse.type = "button"; bgUse.className = "chip"; bgUse.textContent = "Utiliser mon image"; bgUse.hidden = true;
+  bgUse.addEventListener("click", function () { say(""); setBg({ type: "image", value: "" }); });
+  bgUpload.parentNode.insertBefore(bgUse, bgClear);
+
+  bgUpload.addEventListener("click", function () { bgFile.click(); });
+  bgClear.addEventListener("click", function () {
+    userImage = "";
+    try { localStorage.removeItem(KEY_IMG); } catch (e) {}
+    say("");
+    setBg({ type: "dark", value: "" });
+  });
+  bgFile.addEventListener("change", function () {
+    var f = bgFile.files && bgFile.files[0];
+    bgFile.value = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { say("Ce fichier n'est pas une image."); return; }
+    if (f.size > 20 * 1024 * 1024) { say("Image trop lourde (20 Mo maximum)."); return; }
+    var reader = new FileReader();
+    reader.onerror = function () { say("Impossible de lire ce fichier."); };
+    reader.onload = function () {
+      var img = new Image();
+      img.onerror = function () { say("Image illisible."); };
+      img.onload = function () {
+        var w0 = img.naturalWidth || 1600, h0 = img.naturalHeight || 1000;
+        var k = Math.min(1, 1920 / Math.max(w0, h0));
+        var c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+        try {
+          var x = c.getContext("2d");
+          x.fillStyle = "#ffffff"; x.fillRect(0, 0, c.width, c.height);
+          x.drawImage(img, 0, 0, c.width, c.height);
+          userImage = c.toDataURL("image/jpeg", 0.85);
+        } catch (e) { say("Impossible de traiter cette image."); return; }
+        say(storeOk(KEY_IMG, userImage) ? "" : "Image appliquée, mais trop lourde pour être gardée après fermeture.");
+        setBg({ type: "image", value: "" });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  });
+
+  applyBg();
+
+  /* ----- Styles du minuteur : anneau, traits, horloge, chiffres ----- */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function mk(tag, attrs) {
+    var e = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) { if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]); }
+    return e;
+  }
+  function rot(el, deg) { el.setAttribute("transform", "rotate(" + deg.toFixed(2) + " 100 100)"); }
+
+  var tickEls = [], lastLit = -1, clockTimer = null;
+  (function buildTicks() {
+    var tg = $("ticksG"), cg = $("clockTicks"), i, big;
+    for (i = 0; i < 60; i++) {
+      big = i % 5 === 0;
+      var t = mk("line", { "class": "tick", x1: 100, y1: 7, x2: 100, y2: big ? 27 : 21, "stroke-width": big ? 3.4 : 2.4, transform: "rotate(" + (i * 6) + " 100 100)" });
+      tg.appendChild(t);
+      tickEls.push(t);
+      cg.appendChild(mk("line", { "class": big ? "ct big" : "ct", x1: 100, y1: 5, x2: 100, y2: big ? 18 : 11, "stroke-width": big ? 2.6 : 1.3, transform: "rotate(" + (i * 6) + " 100 100)" }));
+    }
+  })();
+
+  // Traits : 60 traits qui s'éteignent un à un, dans le sens de l'horloge.
+  function renderTicks(ratio) {
+    var lit = ratio > 0 ? Math.ceil(ratio * 60 - 1e-9) : 0;
+    if (lit === lastLit) return;
+    lastLit = lit;
+    for (var i = 0; i < 60; i++) tickEls[i].classList.toggle("on", i < lit);
+  }
+
+  // Horloge : vraie heure avec ses aiguilles et un trait rouge à l'heure de fin, écrite sous le cadran.
+  var hHand = $("hHand"), mHand = $("mHand"), sHand = $("sHand"), endTick = $("endTick"), endTimeEl = $("endTimeEl");
+  function renderClock() {
+    var now = new Date(), nowMs = now.getTime();
+    var s = now.getSeconds(), m = now.getMinutes(), h = now.getHours() % 12;
+    rot(sHand, s * 6);
+    rot(mHand, (m + s / 60) * 6);
+    rot(hHand, (h + m / 60) * 30);
+    // En cours ou terminé : l'heure de fin est fixe. À l'arrêt ou en pause : l'heure de fin si on démarrait maintenant.
+    var end = new Date((state === "running" || state === "done") ? endAt : nowMs + remaining);
+    var um = state === "idle" && untilStr ? /^(\d+)h(\d+)$/.exec(untilStr) : null;
+    if (um) { end = new Date(); end.setHours(+um[1], +um[2], 0, 0); }   // heure choisie : on l'affiche telle quelle
+    rot(endTick, (end.getMinutes() + end.getSeconds() / 60) * 6);
+    endTimeEl.textContent = state === "done" ? "Terminé" : (total === 0 ? "" : "Fin à " + pad(end.getHours()) + ":" + pad(end.getMinutes()));
+  }
+
+  var STYLE_ICON = {
+    ring: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="none" stroke-width="3.5" style="stroke:var(--line)"/><circle cx="24" cy="24" r="18" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="72 113" transform="rotate(-90 24 24)" style="stroke:var(--accent)"/></svg>',
+    ticks: (function () {
+      var o = "";
+      for (var i = 0; i < 24; i++) {
+        o += '<line x1="24" y1="4" x2="24" y2="10" stroke-width="2.4" stroke-linecap="round" transform="rotate(' + (i * 15) + ' 24 24)" style="stroke:var(' + (i < 15 ? "--accent" : "--line") + ')"/>';
+      }
+      return '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">' + o + "</svg>";
+    })(),
+    clock: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke-width="2" style="stroke:var(--muted)"/><line x1="24" y1="5" x2="24" y2="12" stroke="#e5484d" stroke-width="3.4" stroke-linecap="round" transform="rotate(130 24 24)"/><line x1="24" y1="24" x2="24" y2="15" stroke-width="3" stroke-linecap="round" transform="rotate(205 24 24)" style="stroke:var(--fg)"/><line x1="24" y1="24" x2="24" y2="9" stroke-width="2.4" stroke-linecap="round" transform="rotate(60 24 24)" style="stroke:var(--fg)"/><circle cx="24" cy="24" r="2.2" style="fill:var(--fg)"/></svg>',
+    digits: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><text x="24" y="31" text-anchor="middle" font-size="19" font-weight="300" font-family="system-ui, sans-serif" style="fill:var(--fg)">5:00</text></svg>'
+  };
+  var STYLES = [["ring", "Anneau"], ["ticks", "Traits"], ["clock", "Horloge"], ["digits", "Chiffres"]];
+  var stylesEl = $("styles"), look = "ring";
+
+  function setLook(id, save) {
+    look = id;
+    if (id !== "clock" && endMode) setEndMode(false);
+    document.body.setAttribute("data-style", id);
+    if (save) store("minuteur-style", id);
+    stylesEl.querySelectorAll(".style-opt").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-id") === id));
+    });
+    clearInterval(clockTimer);
+    clockTimer = id === "clock" ? setInterval(renderClock, 250) : null;
+    lastLit = -1;
+    render();
+  }
+  STYLES.forEach(function (s) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "style-opt"; b.setAttribute("data-id", s[0]); b.setAttribute("aria-pressed", "false");
+    b.innerHTML = STYLE_ICON[s[0]];   // dessins fixes écrits plus haut, aucun texte venant de l'utilisateur
+    var l = document.createElement("span"); l.textContent = s[1]; b.appendChild(l);
+    b.addEventListener("click", function () { setLook(s[0], true); });
+    stylesEl.appendChild(b);
+  });
+  var savedLook = load("minuteur-style");
+  setLook(STYLES.some(function (s) { return s[0] === savedLook; }) ? savedLook : "ring", false);
+  if (adv.on && look === "clock") setLook("ring", false);
+
+
+  /* ===== Mode avancé : fenêtre de réglage ===== */
+  (function () {
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+    var scrim = el("div", "adv-scrim"); scrim.hidden = true;
+    var sheet = el("section", "adv-sheet"); sheet.hidden = true;
+    sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-labelledby", "advTitle");
+    var opts = function (list, cur) { return list.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(cur) ? " selected" : "") + ">" + o[1] + "</option>"; }).join(""); };
+    // Contenu fixe : aucune donnée de l'utilisateur n'est insérée ici.
+    sheet.innerHTML =
+      '<header class="adv-head"><h2 id="advTitle">Mode avancé</h2><button type="button" class="adv-x" id="advX" aria-label="Fermer">×</button></header>' +
+      '<div class="adv-body">' +
+      '<div class="adv-top"><p class="adv-intro">Enchaînez plusieurs minuteurs à la suite, par exemple pour la technique Pomodoro.</p>' +
+      '<details class="adv-tpl" id="advTplMenu"><summary>Modèles</summary><div class="adv-tpl-list" id="advTpl"></div></details></div>' +
+      '<h3>Étapes</h3><div class="adv-steps" id="advSteps"></div>' +
+      '<div class="adv-line"><button type="button" class="chip" id="advAdd">+ Ajouter une étape</button></div>' +
+      '<p class="adv-hint">Durée en minutes, avec une virgule pour les secondes (<b>0,45</b>).</p>' +
+      '<h3>Répétition</h3>' +
+      '<div class="adv-line"><label>Répéter <input type="number" id="advCycles" min="1" max="99" inputmode="numeric"> fois</label>' +
+      '<label class="adv-check"><input type="checkbox" id="advLoop"> en boucle, sans fin</label></div>' +
+      '<h3>Déroulement</h3>' +
+      '<label class="adv-check"><input type="checkbox" id="advAuto"> Enchaîner automatiquement les étapes</label>' +
+      '<label class="adv-check"><input type="checkbox" id="advOver"> Poursuivre le chronométrage après l\'échéance</label>' +
+      '<p class="adv-hint adv-sub">Une fois la séquence terminée, le compteur repart de zéro en positif (+00:12) pour mesurer le dépassement.</p>' +
+      '<label class="adv-check"><input type="checkbox" id="advNotif"> Notification à chaque étape si l\'onglet est en arrière-plan</label>' +
+      '<div class="adv-line"><label>Compte à rebours avant le départ <select id="advPrep">' + opts([[0, "Aucun"], [3, "3 s"], [5, "5 s"], [10, "10 s"]], 0) + '</select></label></div>' +
+      '<div class="adv-line"><label>Signal avant la fin d\'une étape <select id="advWarn">' + opts([[0, "Aucun"], [10, "10 s avant"], [60, "1 min avant"]], 0) + '</select></label></div>' +
+      '<h3>Son</h3>' +
+      '<div class="adv-line"><label>Volume <input type="range" id="advVol" min="0" max="1" step="0.05"></label>' +
+      '<label class="adv-check"><input type="checkbox" id="advMute"> Muet</label><button type="button" class="chip" id="advTest">Écouter</button></div>' +
+      '<h3>Mes séquences</h3>' +
+      '<div class="adv-line"><input type="text" id="advName" maxlength="24" placeholder="Nom de la séquence" autocomplete="off"><button type="button" class="chip" id="advSave">Enregistrer</button></div>' +
+      '<div class="adv-saved" id="advSaved"></div>' +
+      '<h3>Partager</h3>' +
+      '<div class="adv-line"><button type="button" class="chip" id="advShare">Copier le lien</button></div>' +
+      '<input type="text" id="advLink" class="adv-link" readonly hidden aria-label="Lien de la séquence">' +
+      '<p class="adv-msg" id="advMsg" role="status"></p>' +
+      '</div>' +
+      '<footer class="adv-foot"><button type="button" class="btn primary" id="advUse">Utiliser cette séquence</button></footer>';
+    document.body.appendChild(scrim);
+    document.body.appendChild(sheet);
+
+    var g = function (id) { return document.getElementById(id); };
+    var KEY_SAVED = "minuteur-sequences";
+    function persist() { store(KEY_ADV, JSON.stringify(adv)); }
+    function msg(t) { g("advMsg").textContent = t || ""; }
+
+    /* Modèles prêts à l'emploi */
+    function S(n, d, snd) { return { n: n, d: d, snd: snd || "soft", wait: false }; }
+    var TPL = [
+      { name: "Pomodoro 25/5", cfg: { steps: [S("Travail", "25"), S("Pause", "5", "bell"), S("Travail", "25"), S("Pause", "5", "bell"), S("Travail", "25"), S("Pause", "5", "bell"), S("Travail", "25"), S("Pause longue", "15", "bell")], cycles: 1, auto: true } },
+      { name: "Pomodoro 50/10", cfg: { steps: [S("Travail", "50"), S("Pause", "10", "bell")], cycles: 3, auto: true } },
+      { name: "Méthode 52/17", cfg: { steps: [S("Travail", "52"), S("Pause", "17", "bell")], cycles: 3, auto: true } },
+      { name: "Intervalles 40/20", cfg: { steps: [S("Effort", "0,40", "bip"), S("Repos", "0,20", "bip")], cycles: 8, auto: true, prep: 5, warn: 10 } },
+      { name: "Boxe 3 min / 1 min", cfg: { steps: [S("Round", "3", "bell"), S("Repos", "1", "bell")], cycles: 6, auto: true, prep: 10, warn: 10 } },
+      { name: "Respiration 4-7-8", cfg: { steps: [S("Inspirer", "0,04", "bip"), S("Retenir", "0,07", "bip"), S("Expirer", "0,08", "bip")], cycles: 4, auto: true } },
+      { name: "Respiration carrée", cfg: { steps: [S("Inspirer", "0,04", "bip"), S("Retenir", "0,04", "bip"), S("Expirer", "0,04", "bip"), S("Vide", "0,04", "bip")], cycles: 5, auto: true } }
+    ];
+    function keepPersonal(o) { o.on = adv.on; o.notif = adv.notif; o.vol = adv.vol; o.mute = adv.mute; return o; }
+    var tplEl = g("advTpl");
+    sheet.addEventListener("click", function (e) { var m = g("advTplMenu"); if (m.open && !m.contains(e.target)) m.open = false; });
+    TPL.forEach(function (t) {
+      var b = el("button", "adv-tpl-item", t.name); b.type = "button";
+      b.addEventListener("click", function () {
+        adv = keepPersonal(cleanAdv(t.cfg)); persist(); refresh();
+        g("advTplMenu").open = false;
+        msg("Modèle « " + t.name + " » chargé.");
+      });
+      tplEl.appendChild(b);
+    });
+
+    /* Étapes */
+    var stepsEl = g("advSteps");
+    function renderSteps() {
+      stepsEl.textContent = "";
+      adv.steps.forEach(function (s, i) {
+        var row = el("div", "adv-row");
+        var n = el("input", "adv-n"); n.type = "text"; n.maxLength = 24; n.placeholder = "Nom"; n.value = s.n; n.setAttribute("data-i", i); n.setAttribute("data-f", "n"); n.setAttribute("aria-label", "Nom de l'étape " + (i + 1)); n.autocomplete = "off";
+        var d = el("input", "adv-d"); d.type = "text"; d.maxLength = 8; d.placeholder = "min"; d.value = s.d; d.setAttribute("inputmode", "decimal"); d.setAttribute("data-i", i); d.setAttribute("data-f", "d"); d.setAttribute("aria-label", "Durée de l'étape " + (i + 1)); d.autocomplete = "off";
+        var sel = el("select", "adv-s"); sel.innerHTML = opts(SOUNDS, s.snd); sel.setAttribute("data-i", i); sel.setAttribute("data-f", "snd"); sel.setAttribute("aria-label", "Son de fin de l'étape " + (i + 1));
+        var w = el("label", "adv-w"); var cb = el("input"); cb.type = "checkbox"; cb.checked = !!s.wait; cb.setAttribute("data-i", i); cb.setAttribute("data-f", "wait");
+        w.appendChild(cb); w.appendChild(document.createTextNode(" Attendre un clic après"));
+
+        var gr = el("button", "adv-ic adv-grip"); gr.type = "button"; gr.setAttribute("data-i", i);
+        gr.setAttribute("aria-label", "Déplacer l'étape " + (i + 1) + " : glisser, ou flèches haut et bas");
+        gr.title = "Glisser pour changer l'ordre";
+        gr.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+        var dl = el("button", "adv-ic", "×"); dl.type = "button"; dl.setAttribute("data-act", "del"); dl.setAttribute("data-i", i); dl.setAttribute("aria-label", "Supprimer l'étape " + (i + 1));
+        dl.className = "adv-ic adv-del"; row.setAttribute("data-row", i);
+        row.appendChild(gr); row.appendChild(n); row.appendChild(d); row.appendChild(sel); row.appendChild(w); row.appendChild(dl);
+        stepsEl.appendChild(row);
+      });
+      if (!adv.steps.length) stepsEl.appendChild(el("p", "adv-hint", "Aucune étape. Ajoutez-en une ou choisissez un modèle."));
+    }
+    stepsEl.addEventListener("input", function (e) {
+      var t = e.target, i = +t.getAttribute("data-i"), f = t.getAttribute("data-f");
+      if (!f || !adv.steps[i]) return;
+      if (f === "n" || f === "d") { adv.steps[i][f] = t.value; persist(); }
+    });
+    stepsEl.addEventListener("change", function (e) {
+      var t = e.target, i = +t.getAttribute("data-i"), f = t.getAttribute("data-f");
+      if (!f || !adv.steps[i]) return;
+      if (f === "snd") adv.steps[i].snd = t.value;
+      if (f === "wait") adv.steps[i].wait = t.checked;
+      persist();
+    });
+    stepsEl.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]");
+      if (!b) return;
+      var i = +b.getAttribute("data-i"), a = b.getAttribute("data-act"), st = adv.steps;
+      if (a === "del") st.splice(i, 1);
+      persist(); renderSteps();
+    });
+    // Changer l'ordre : glisser la poignée (trois traits), ou flèches haut et bas quand elle a le focus.
+    var drag = null;
+    function dragTarget() {   // nouvelle position de la ligne tenue, d'après la position de la souris
+      var c = drag.tops[drag.idx] + drag.h / 2 + drag.dy, t = 0;
+      for (var k = 0; k < drag.tops.length; k++) if (k !== drag.idx && drag.tops[k] + drag.hs[k] / 2 < c) t++;
+      return t;
+    }
+    stepsEl.addEventListener("pointerdown", function (e) {
+      var gp = e.target.closest(".adv-grip");
+      if (!gp) return;
+      var rows = [].slice.call(stepsEl.querySelectorAll(".adv-row")), row = gp.closest(".adv-row");
+      drag = { rows: rows, idx: rows.indexOf(row), y0: e.clientY, dy: 0, h: row.offsetHeight,
+        tops: rows.map(function (r) { return r.offsetTop; }), hs: rows.map(function (r) { return r.offsetHeight; }) };
+      rows.forEach(function (r) { r.classList.add("sliding"); });
+      row.classList.add("dragging");
+      try { gp.setPointerCapture(e.pointerId); } catch (x) {}
+      e.preventDefault();
+    });
+    stepsEl.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var last = drag.tops.length - 1;
+      drag.dy = Math.max(drag.tops[0] - drag.tops[drag.idx], Math.min(drag.tops[last] - drag.tops[drag.idx], e.clientY - drag.y0));
+      var t = dragTarget();
+      drag.rows.forEach(function (r, k) {
+        if (k === drag.idx) { r.style.transform = "translateY(" + drag.dy + "px)"; return; }
+        var shift = 0;
+        if (k < drag.idx && k >= t) shift = drag.h;
+        else if (k > drag.idx && k <= t) shift = -drag.h;
+        r.style.transform = shift ? "translateY(" + shift + "px)" : "";
+      });
+    });
+    function endDrag() {
+      if (!drag) return;
+      var t = dragTarget(), idx = drag.idx;
+      drag.rows.forEach(function (r) { r.style.transform = ""; r.classList.remove("sliding", "dragging"); });
+      drag = null;
+      var it = adv.steps.splice(idx, 1)[0];
+      adv.steps.splice(t, 0, it);
+      persist(); renderSteps();
+    }
+    stepsEl.addEventListener("pointerup", endDrag);
+    stepsEl.addEventListener("pointercancel", endDrag);
+    stepsEl.addEventListener("keydown", function (e) {
+      var gp = e.target.closest && e.target.closest(".adv-grip");
+      if (!gp || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      e.preventDefault();
+      var i = +gp.getAttribute("data-i"), j = e.key === "ArrowUp" ? i - 1 : i + 1, st = adv.steps;
+      if (j < 0 || j >= st.length) return;
+      var x = st[i]; st[i] = st[j]; st[j] = x;
+      persist(); renderSteps();
+      stepsEl.querySelectorAll(".adv-grip")[j].focus();
+    });
+    g("advAdd").addEventListener("click", function () {
+      if (adv.steps.length >= 30) { msg("30 étapes au maximum."); return; }
+      adv.steps.push({ n: "", d: "5", snd: "soft", wait: false });
+      persist(); renderSteps();
+      var ins = stepsEl.querySelectorAll(".adv-n"); if (ins.length) ins[ins.length - 1].focus();
+    });
+
+    /* Réglages généraux */
+    function sync() {
+      g("advCycles").value = adv.cycles; g("advLoop").checked = adv.loop; g("advAuto").checked = adv.auto;
+      g("advOver").checked = adv.over; g("advNotif").checked = adv.notif; g("advPrep").value = String(adv.prep);
+      g("advWarn").value = String(adv.warn); g("advVol").value = String(adv.vol); g("advMute").checked = adv.mute;
+      g("advCycles").disabled = adv.loop;
+    }
+    g("advCycles").addEventListener("input", function () { var c = parseInt(this.value, 10); if (c >= 1 && c <= 99) { adv.cycles = c; persist(); } });
+    g("advLoop").addEventListener("change", function () { adv.loop = this.checked; g("advCycles").disabled = adv.loop; persist(); });
+    g("advAuto").addEventListener("change", function () { adv.auto = this.checked; persist(); });
+    g("advOver").addEventListener("change", function () { adv.over = this.checked; persist(); });
+    g("advPrep").addEventListener("change", function () { adv.prep = +this.value; persist(); });
+    g("advWarn").addEventListener("change", function () { adv.warn = +this.value; persist(); });
+    g("advVol").addEventListener("input", function () { adv.vol = parseFloat(this.value); persist(); });
+    g("advMute").addEventListener("change", function () { adv.mute = this.checked; persist(); });
+    g("advTest").addEventListener("click", function () { var on = adv.on; adv.on = true; play("soft"); adv.on = on; });
+    g("advNotif").addEventListener("change", function () {
+      var box = this;
+      if (!box.checked) { adv.notif = false; persist(); return; }
+      if (!window.Notification) { box.checked = false; msg("Ce navigateur ne gère pas les notifications."); return; }
+      var done = function (p) {
+        if (p === "granted") { adv.notif = true; msg("Notifications activées."); }
+        else { adv.notif = false; box.checked = false; msg("Notifications refusées par le navigateur."); }
+        persist();
+      };
+      try {
+        if (Notification.permission === "granted") done("granted");
+        else { var r = Notification.requestPermission(function (p) { done(p); }); if (r && r.then) r.then(done); }
+      } catch (e) { done("denied"); }
+    });
+
+    /* Mes séquences (gardées dans ce navigateur) */
+    function getSaved() { try { var a = JSON.parse(load(KEY_SAVED) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function putSaved(a) { store(KEY_SAVED, JSON.stringify(a)); }
+    var savedEl = g("advSaved");
+    function renderSaved() {
+      savedEl.textContent = "";
+      var list = getSaved();
+      if (!list.length) { savedEl.appendChild(el("p", "adv-hint", "Aucune séquence enregistrée.")); return; }
+      list.forEach(function (it, i) {
+        var row = el("div", "adv-srow");
+        row.appendChild(el("span", "adv-sname", String(it.name || "Sans nom").slice(0, 24)));
+        var l = el("button", "chip", "Charger"); l.type = "button";
+        l.addEventListener("click", function () { adv = keepPersonal(cleanAdv(it.cfg)); persist(); refresh(); msg("Séquence chargée."); });
+        var d = el("button", "chip", "Supprimer"); d.type = "button";
+        d.addEventListener("click", function () { var a = getSaved(); a.splice(i, 1); putSaved(a); renderSaved(); });
+        row.appendChild(l); row.appendChild(d); savedEl.appendChild(row);
+      });
+    }
+    g("advSave").addEventListener("click", function () {
+      var nm = g("advName").value.trim();
+      if (!nm) { msg("Donnez un nom à la séquence."); g("advName").focus(); return; }
+      var a = getSaved().filter(function (x) { return x.name !== nm; });
+      a.unshift({ name: nm, cfg: advCore() });
+      putSaved(a.slice(0, 20)); g("advName").value = ""; renderSaved(); msg("Séquence enregistrée.");
+    });
+
+    /* Partage par lien */
+    g("advShare").addEventListener("click", function () {
+      var json = JSON.stringify(advCore());
+      var b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      var url = location.href.split("#")[0] + "#seq=" + b64;
+      var box = g("advLink");
+      box.value = url; box.hidden = false;
+      var shown = function () { box.focus(); box.select(); msg("Lien prêt : copiez-le pour l'envoyer."); };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { msg("Lien copié."); }, shown);
+        else shown();
+      } catch (e) { shown(); }
+    });
+
+    /* Ouverture, fermeture, activation */
+    function refresh() { sync(); renderSteps(); renderSaved(); }
+    function open() {
+      msg(""); g("advLink").hidden = true; refresh();
+      scrim.hidden = false; sheet.hidden = false;
+      document.body.classList.add("adv-open");
+      g("advX").focus();
+    }
+    function close() {
+      scrim.hidden = true; sheet.hidden = true;
+      document.body.classList.remove("adv-open");
+      try { document.querySelector(".adv-tag-label").focus(); } catch (e) {}
+    }
+    scrim.addEventListener("click", close);
+    g("advX").addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) close(); });
+    g("advUse").addEventListener("click", function () {
+      buildSeq();
+      if (!seq.length) { msg("Ajoutez au moins une étape avec une durée valide (par exemple 25 ou 0,45)."); return; }
+      adv.on = true; persist();
+      if (look === "clock") setLook("ring", true);   // l'horloge n'a pas de sens avec une séquence
+      reset(); close();
+    });
+
+    /* Bandeau discret en haut : rappelle qu'on est en mode avancé, avec un retour au mode simple */
+    var tag = el("div", "adv-tag");
+    tag.setAttribute("role", "group"); tag.setAttribute("aria-label", "Mode avancé");
+    var tl = el("button", "adv-tag-label", "Mode avancé"); tl.type = "button"; tl.title = "Ouvrir les réglages du mode avancé";
+    var to = el("button", "adv-tag-btn", "Mode simple"); to.type = "button"; to.title = "Revenir au mode simple";
+    tl.addEventListener("click", open);
+    to.addEventListener("click", function () { adv.on = false; persist(); reset(); });
+    tag.appendChild(tl); tag.appendChild(to);
+    document.body.appendChild(tag);
+
+    /* Barre sous les boutons : avancer, reculer, passer */
+    var bar = el("div", "adv-bar"); bar.id = "advBar";
+    [["prev", "◂ Précédent"], ["-60", "−1 min"], ["-10", "−10 s"], ["+10", "+10 s"], ["+60", "+1 min"], ["next", "Suivant ▸"]].forEach(function (a) {
+      var b = el("button", "chip", a[1]); b.type = "button"; b.setAttribute("data-a", a[0]); bar.appendChild(b);
+    });
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-a]");
+      if (!b) return;
+      var a = b.getAttribute("data-a");
+      if (a === "prev") advSkip(-1); else if (a === "next") advSkip(1); else advAdjust(parseInt(a, 10) * 1000);
+    });
+    stage.appendChild(bar);
+  })();
+
+  ["pointerdown", "keydown", "input"].forEach(function (ev) {
+    document.addEventListener(ev, function () { if (!interacted) { interacted = true; render(); } }, true);
+  });
+
+  if (adv.on) advPrepare(); else readInput();
+  render();
+})();

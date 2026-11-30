@@ -1,0 +1,28 @@
+{
+  "name": "Minuteur",
+  "short_name": "Minuteur",
+  "description": "Minuteur en ligne gratuit et sans publicité : compte à rebours en plein écran, horloge avec heure de fin, fonds personnalisables. Rien à installer.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1013",
+  "theme_color": "#0e1013",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
