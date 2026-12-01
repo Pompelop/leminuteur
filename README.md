@@ -67,7 +67,7 @@ Rien d'autre ne dépend de ces pages.
 
 Le bouton « Menu » en haut à gauche est le seul bouton fixe : il ne change jamais de place ni de nom. Le menu est découpé en trois rubriques :
 
-- **Affichage** : Minuteur, Chronomètre, Horloge (un seul actif). Le minuteur et le chronomètre partagent la page d'accueil (`#chronometre` ouvre directement le chronomètre) ; l'horloge a sa page `/horloge/` avec sa description. « Horloge » ouvre toujours cette page, « Minuteur » ramène à l'accueil.
+- **Affichage** : Minuteur, Chronomètre, Horloge (un seul actif). Le minuteur et le chronomètre partagent la page d'accueil (`#chronometre` ouvre directement le chronomètre) ; l'horloge a sa page `/horloge/` avec sa description. « Horloge » ouvre toujours `/horloge/`, « Minuteur » ramène à l'accueil, « Chronomètre » ouvre `/#chronometre` ; les adresses sont calculées depuis l'emplacement de `assets/app.js`, donc identiques quelle que soit la page de départ. Le menu reste ouvert après un choix (et se rouvre tout seul après un changement de page).
 - **Réglages du minuteur / du chronomètre / de l'horloge** : seuls les réglages du mode actif sont visibles. Minuteur : Simple ou Avancé, Style, Poser mon téléphone. Chronomètre : Style. Horloge : Style, Secondes, Date.
 - **Général** : Fond, Mon suivi, Raccourcis.
 

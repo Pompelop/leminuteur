@@ -467,24 +467,28 @@
   }
   (function () {
     var onClockPage = document.body.getAttribute("data-start") === "horloge";
-    function root() { var l = $("suiviLink"), h = l ? l.getAttribute("href") || "" : ""; return h.replace(/suivi\/index\.html$/, ""); }
+    // Racine du site, déduite de l'adresse du script (« assets/app.js » est toujours à la racine) : ne dépend d'aucun autre lien.
+    function root() {
+      var sc = document.querySelector('script[src$="assets/app.js"]'), r = sc ? (sc.getAttribute("src") || "").replace(/assets\/app\.js.*$/, "") : "";
+      return r || "./";
+    }
     function clearHash() { try { if (location.hash) history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
-    function go(url) { location.href = root() + url; }
+    function go(url) {   // changement de page : le menu se rouvre tout seul sur la page d'arrivée
+      try { sessionStorage.setItem("minuteur-menu", "1"); } catch (e) {}
+      location.href = root() + url;
+    }
     var t = $("tmBtn"), s = $("swBtn"), h = $("hrBtn");
     if (t) t.addEventListener("click", function () {
-      setNav(false);
-      if (onClockPage) { go("index.html"); return; }
+      if (onClockPage) { go(""); return; }
       if (hr.on) hrSet(false); if (sw.on) swSet(false); clearHash();
     });
     if (s) s.addEventListener("click", function () {
-      setNav(false);
-      if (onClockPage) { go("index.html#chronometre"); return; }
+      if (onClockPage) { go("#chronometre"); return; }
       if (!sw.on) swSet(true);
     });
     if (h) h.addEventListener("click", function () {
-      setNav(false);
       if (onClockPage || hr.on) return;
-      go("horloge/index.html");
+      go("horloge/");
     });
     var as = $("advSimple"), aa = $("advAdv");
     if (as) as.addEventListener("click", function () { setNav(false); if (adv.on) advApi.simple(); });
@@ -1651,6 +1655,7 @@
   var savedLook = load("minuteur-style");
   setLook(STYLES.some(function (s) { return s[0] === savedLook && s[0] !== "words"; }) ? savedLook : "ring", false);
   if (adv.on && look === "clock") setLook("ring", false);
+  try { if (sessionStorage.getItem("minuteur-menu")) { sessionStorage.removeItem("minuteur-menu"); setNav(true); } } catch (e) {}
   if (/^#chronometre$/i.test(location.hash)) swSet(true);
   else if (/^#horloge$/i.test(location.hash) || document.body.getAttribute("data-start") === "horloge") hrSet(true);   // lien direct / page « horloge »
 
