@@ -386,7 +386,7 @@
     stage.setAttribute("data-state", "running");
     var dk = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate() + (hr.date ? "d" : "");
     if (dk !== hr.dateKey) { hr.dateKey = dk; endTimeEl.textContent = hr.date ? frCap(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) : ""; }
-    document.title = pad(h) + ":" + pad(m) + " · Horloge";
+    if (interacted) document.title = pad(h) + ":" + pad(m) + " · Horloge";   // titre de la page conservé tant qu'on n'a pas touché la page
     pipSync();
   }
   function hrSet(on) {
@@ -395,7 +395,7 @@
       if (sw.on) swSet(false);
       hr.prevAdv = adv.on; hr.prevLook = look; adv.on = false;
       clearInterval(tick); releaseWake(); state = "idle";
-      hr.on = true; hr.wordsKey = ""; hr.dateKey = ""; hr.lastRatio = 0;
+      hr.title = document.title; hr.on = true; hr.wordsKey = ""; hr.dateKey = ""; hr.lastRatio = 0;
       document.body.classList.remove("adv"); document.body.classList.add("hr");
       stepLabelEl.hidden = true;
       var sl = load("minuteur-style-horloge");
@@ -407,6 +407,7 @@
       releaseWake(); document.body.classList.remove("hr");
       adv.on = hr.prevAdv;
       digits.textContent = ""; ringFg.style.transition = ""; endTimeEl.textContent = ""; lastLit = -1;
+      if (hr.title) document.title = hr.title;
       setLook(adv.on && hr.prevLook === "clock" ? "ring" : hr.prevLook === "words" ? "ring" : hr.prevLook, false);
       reset();
     }
@@ -1599,7 +1600,7 @@
   var savedLook = load("minuteur-style");
   setLook(STYLES.some(function (s) { return s[0] === savedLook && s[0] !== "words"; }) ? savedLook : "ring", false);
   if (adv.on && look === "clock") setLook("ring", false);
-  if (/^#horloge$/i.test(location.hash)) hrSet(true);   // lien direct vers l'horloge
+  if (/^#horloge$/i.test(location.hash) || document.body.getAttribute("data-start") === "horloge") hrSet(true);   // lien direct / page « horloge »
 
 
   /* ===== Mode avancé : fenêtre de réglage ===== */

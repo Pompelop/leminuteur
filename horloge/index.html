@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horloge en ligne plein écran : heure et date</title>
+<meta name="description" content="Horloge en ligne en plein écran : l'heure et la date en grand, 5 styles (chiffres, anneau, traits, aiguilles, mots). Gratuite, sans publicité, rien à installer.">
+<link rel="canonical" href="https://leminuteur.fr/horloge/">
+<meta name="theme-color" content="#0e1013">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Minuteur">
+<meta property="og:title" content="Horloge en ligne plein écran : heure et date">
+<meta property="og:description" content="Horloge en ligne en plein écran : l'heure et la date en grand, 5 styles (chiffres, anneau, traits, aiguilles, mots). Gratuite, sans publicité, rien à installer.">
+<meta property="og:url" content="https://leminuteur.fr/horloge/">
+<meta property="og:image" content="https://leminuteur.fr/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Minuteur en ligne : un cadran sombre et sobre">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link id="favicon" rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/app.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Minuteur", "item": "https://leminuteur.fr/" },
+        { "@type": "ListItem", "position": 2, "name": "Horloge en ligne" }
+      ]
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Horloge en ligne",
+      "url": "https://leminuteur.fr/horloge/",
+      "description": "Horloge en ligne en plein écran : l'heure et la date en grand, 5 styles (chiffres, anneau, traits, aiguilles, mots). Gratuite, sans publicité, rien à installer.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Tous les systèmes, dans un navigateur web",
+      "browserRequirements": "JavaScript requis",
+      "inLanguage": "fr",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+      "isPartOf": { "@id": "https://leminuteur.fr/#website" }
+    }
+  ]
+}
+</script>
+<script src="../assets/app.js" defer></script>
+</head>
+<body data-style="ring" data-start="horloge">
+
+<button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="side"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Minuteur</span></button>
+<div class="scrim" id="scrim"></div>
+<button class="fs-corner" id="fsCorner" type="button" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button class="fs-corner pip-corner" id="pipCorner" type="button" aria-label="Fenêtre flottante" aria-pressed="false" title="Fenêtre flottante"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg></button>
+<nav class="side" id="side" aria-label="Menu du minuteur">
+  <span class="brand">Minuteur</span>
+  <details class="menu" id="styleMenu">
+      <summary>Style</summary>
+      <div class="menu-panel style-panel">
+        <div class="styles" id="styles"></div>
+      </div>
+    </details>
+  <details class="menu" id="bgMenu">
+      <summary>Fond</summary>
+      <div class="menu-panel bg-panel">
+        <p class="bg-label">Couleurs</p>
+        <div class="swatches" id="swatches"></div>
+        <p class="bg-label">Dessins</p>
+        <div class="scenes" id="scenes"></div>
+        <p class="bg-label">Mon image</p>
+        <div class="bg-actions">
+          <button class="chip" id="bgUpload" type="button">Importer une image</button>
+          <button class="chip" id="bgClear" type="button" hidden>Supprimer mon image</button>
+        </div>
+        <input id="bgFile" type="file" accept="image/*" hidden>
+        <p class="bg-msg" id="bgMsg" role="status"></p>
+      </div>
+    </details>
+  <details class="menu" id="shortcuts">
+      <summary>Raccourcis</summary>
+      <div class="menu-panel">
+        <div class="menu-row"><span>Lancer / pause</span><span class="keys"><kbd>Espace</kbd><i>ou</i><kbd>Clic</kbd></span></div>
+        <div class="menu-row"><span>Appliquer la durée</span><kbd>Entrée</kbd></div>
+        <div class="menu-row"><span>Réinitialiser</span><kbd>R</kbd></div>
+        <div class="menu-row"><span>Étape suivante (mode avancé)</span><kbd>N</kbd></div>
+        <div class="menu-row"><span>Tour (chronomètre)</span><kbd>L</kbd></div>
+        <div class="menu-row"><span>Plein écran</span><kbd>F</kbd></div>
+        <div class="menu-row"><span>Quitter le plein écran</span><kbd>Échap</kbd></div>
+      </div>
+    </details>
+  <button class="side-btn" id="swBtn" type="button" aria-pressed="false">Chronomètre</button>
+  <button class="side-btn" id="hrBtn" type="button" aria-pressed="false">Horloge</button>
+  <a class="side-btn" id="suiviLink" href="../suivi/index.html">Mon suivi</a>
+  <button class="side-btn" id="focusBtn" type="button">Téléphone</button>
+</nav>
+
+<div class="app">
+<noscript><p class="noscript">Ce minuteur a besoin de JavaScript pour fonctionner. Activez-le dans votre navigateur.</p></noscript>
+<main class="stage" id="stage" data-state="idle">
+  <section class="clock">
+    <div class="dial" id="dial">
+      <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+        <g class="s s-ring" transform="rotate(-90 100 100)">
+          <circle class="bg" cx="100" cy="100" r="92"></circle>
+          <circle class="fg" id="ringFg" cx="100" cy="100" r="92"></circle>
+        </g>
+        <g class="s s-ticks" id="ticksG"></g>
+        <g class="s s-clock">
+          <circle class="face" cx="100" cy="100" r="97"></circle>
+          <g id="clockTicks"></g>
+          <line class="end-tick" id="endTick" x1="100" y1="24" x2="100" y2="4" stroke-width="4.5"></line>
+          <line class="hand h" id="hHand" x1="100" y1="100" x2="100" y2="58" stroke-width="6"></line>
+          <line class="hand m" id="mHand" x1="100" y1="100" x2="100" y2="30" stroke-width="4"></line>
+          <line class="hand sec" id="sHand" x1="100" y1="112" x2="100" y2="22" stroke-width="1.8"></line>
+          <circle class="cap" cx="100" cy="100" r="5"></circle>
+        </g>
+      </svg>
+      <div class="digits" id="digits" role="timer" aria-label="Temps restant">05:00</div>
+      <input class="title-input" id="titleEl" type="text" maxlength="40" placeholder="Ajouter un titre" aria-label="Titre du minuteur (facultatif)" autocomplete="off" spellcheck="false">
+    </div>
+  </section>
+  <div class="endrow">
+    <p class="endtime" id="endTimeEl"></p>
+    <label class="opt-line" id="fsEndLine" title="Afficher l'heure de fin en plein écran"><input type="checkbox" id="fsEnd" checked><span>Afficher en plein écran</span></label>
+  </div>
+
+  <section class="setup" aria-label="Réglage de la durée">
+    <div class="field-row">
+      <input id="dur" type="text" inputmode="decimal" autocomplete="off" value="5" aria-label="Durée en minutes" aria-describedby="tip" title="Utiliser une virgule ou un point pour les secondes">
+      <span class="unit">min</span>
+      <input type="time" id="endPick" aria-label="Heure de fin" hidden>
+      <button class="chip end-switch" id="endBtn" type="button">Utiliser une heure de fin</button>
+    </div>
+    <p class="tip" id="tip"></p>
+    <div class="presets" id="presets">
+      <button class="chip" type="button" data-min="5" aria-pressed="true">5 minutes</button>
+      <button class="chip" type="button" data-min="10" aria-pressed="false">10 minutes</button>
+      <button class="chip" type="button" data-min="30" aria-pressed="false">30 minutes</button>
+      <button class="chip" type="button" data-min="60" aria-pressed="false">1 heure</button>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="btn primary" id="startBtn" type="button">Démarrer</button>
+    <button class="btn" id="resetBtn" type="button">Réinitialiser</button>
+  </div>
+</main>
+</div>
+
+<button class="exit-btn" id="exitBtn" type="button">Quitter le plein écran <kbd>Échap</kbd></button>
+
+
+<section class="info" id="contenu">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="../index.html">Minuteur</a> › Horloge en ligne</nav>
+    <h1>Horloge en ligne</h1>
+    <p>Une grande horloge pour votre écran : l'heure et la date, rien d'autre. Elle passe en plein écran en un clic, se range dans une petite fenêtre flottante, et reste gratuite, sans publicité et sans rien à installer.</p>
+
+    <h2>Cinq styles</h2>
+    <ul>
+      <li><strong>Chiffres</strong> : l'heure en grand, avec les secondes en petit.</li>
+      <li><strong>Anneau</strong> : un anneau se remplit au fil de la minute, autour de l'heure.</li>
+      <li><strong>Traits</strong> : les soixante traits s'allument un à un, seconde après seconde.</li>
+      <li><strong>Aiguilles</strong> : une horloge classique, avec trotteuse.</li>
+      <li><strong>Mots</strong> : l'heure écrite en toutes lettres, par exemple «&nbsp;Deux heures vingt-sept de l'après-midi&nbsp;».</li>
+    </ul>
+    <p>Les secondes et la date peuvent être retirées, et le fond se choisit parmi des couleurs, des dessins ou votre propre image.</p>
+
+    <h2>Pour quoi faire ?</h2>
+    <ul>
+      <li>Une horloge murale pour un bureau, une salle de classe ou une salle de réunion.</li>
+      <li>Une horloge de chevet sur une tablette ou un vieux téléphone.</li>
+      <li>Garder l'heure sous les yeux pendant un cours en ligne, un direct ou une présentation, dans une fenêtre flottante.</li>
+      <li>Une horloge simple pour la cuisine, l'atelier ou la salle de sport.</li>
+    </ul>
+
+    <h2>Comment l'utiliser</h2>
+    <ol>
+      <li>Ouvrez le menu en haut à gauche, puis « Style » pour changer l'aspect de l'horloge, ou « Fond » pour changer le décor.</li>
+      <li>Pour le plein écran, cliquez sur l'icône en haut à droite ou appuyez sur la touche <kbd>F</kbd>. <kbd>Échap</kbd> en sort.</li>
+      <li>Pour la garder dans un coin de l'écran, utilisez l'icône de fenêtre flottante, à côté de celle du plein écran (sur ordinateur).</li>
+      <li>Pour revenir au minuteur, cliquez sur « Minuteur » en haut de la page.</li>
+    </ol>
+
+    <h2>Questions fréquentes</h2>
+    <h3>D'où vient l'heure affichée ?</h3>
+    <p>De l'horloge de votre appareil, dans son fuseau horaire. Le site n'interroge aucun serveur de temps : si l'heure de votre ordinateur ou de votre téléphone est fausse, l'horloge l'est aussi.</p>
+    <h3>L'écran se met-il en veille ?</h3>
+    <p>La page demande au navigateur de garder l'écran allumé tant qu'elle est ouverte. Cela fonctionne sur la plupart des navigateurs récents ; sinon, il faut régler la mise en veille de l'appareil.</p>
+    <h3>Y a-t-il aussi un minuteur ?</h3>
+    <p>Oui : <a href="../index.html">le minuteur</a> est sur la page d'accueil, avec un mode avancé (Pomodoro, intervalles…) et un chronomètre. Il existe aussi des <a href="../minuteurs/index.html">minuteurs prêts à l'emploi pour chaque durée</a>.</p>
+    <h3>Mes réglages sont-ils enregistrés ?</h3>
+    <p>Le style, les secondes et la date sont gardés dans votre navigateur, sur votre appareil, et nulle part ailleurs. Voir la <a href="../confidentialite/index.html">politique de confidentialité</a>.</p>
+  </div>
+</section>
+<footer class="foot">
+  <div class="foot-in">
+    <nav aria-label="Informations sur le site">
+      <a href="../index.html">Minuteur</a>
+      <a href="../a-propos/index.html">À propos</a>
+      <a href="../confidentialite/index.html">Confidentialité</a>
+      <a href="../mentions-legales/index.html">Mentions légales</a>
+      <a href="../contact/index.html">Contact</a>
+    </nav>
+    <p>© 2026 Minuteur</p>
+  </div>
+</footer>
+</body>
+</html>
