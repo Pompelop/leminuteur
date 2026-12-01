@@ -7,6 +7,7 @@ Minuteur en ligne sobre, gratuit et sans publicité. Site statique : HTML, CSS e
 - **Minuteur** : durée en minutes (virgule pour les secondes), préréglages, 4 styles (anneau, traits, horloge avec heure de fin, chiffres), plein écran, fonds (couleurs, dessins, image importée), son de fin, titre.
 - **Mode avancé** : enchaînement d'étapes (Pomodoro, boxe, respiration…), répétitions, sons, notifications, séquences enregistrées, lien de partage.
 - **Chronomètre** avec tours.
+- **Horloge** : l'heure qu'il est, en plein écran aussi, avec 5 styles (chiffres, anneau des secondes, traits, aiguilles, heure en toutes lettres), secondes et date facultatives. Lien direct : `/#horloge`.
 - **Fenêtre flottante** : Picture-in-Picture de document sur ordinateur, petite vidéo flottante en repli sur téléphone.
 - **Mon suivi** (`/suivi/`) : temps travaillé, calendrier sur 26 semaines, séries, export/import. Tout reste dans le navigateur.
 - **Poser mon téléphone** (`/focus/`) : le téléphone scanne un QR code et garde une page ouverte ; s'il la quitte, le minuteur se met en pause.
@@ -30,7 +31,7 @@ Minuteur en ligne sobre, gratuit et sans publicité. Site statique : HTML, CSS e
 
 ## Données enregistrées dans le navigateur (localStorage)
 
-`minuteur-duree`, `minuteur-titre`, `minuteur-style`, `minuteur-fond`, `minuteur-avance`, `minuteur-sequences`, `minuteur-suivi` (historique des sessions : `[date, secondes, titre]`). Le code de liaison du téléphone est dans `sessionStorage` (`minuteur-focus`). Toute nouvelle donnée doit être ajoutée à la politique de confidentialité.
+`minuteur-duree`, `minuteur-titre`, `minuteur-style`, `minuteur-style-horloge`, `minuteur-horloge`, `minuteur-fond`, `minuteur-avance`, `minuteur-sequences`, `minuteur-suivi` (historique des sessions : `[date, secondes, titre]`). Le code de liaison du téléphone est dans `sessionStorage` (`minuteur-focus`). Toute nouvelle donnée doit être ajoutée à la politique de confidentialité.
 
 ## Mise en ligne
 

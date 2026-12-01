@@ -307,6 +307,7 @@
   }
   function swSet(on) {
     if (on === sw.on) return;
+    if (on && hr.on) hrSet(false);
     if (on) {
       sw.prevAdv = adv.on; adv.on = false;
       clearInterval(tick); releaseWake(); state = "idle";
@@ -338,6 +339,109 @@
     o.addEventListener("click", function () { swSet(false); });
     tag.appendChild(l); tag.appendChild(o);
     document.body.appendChild(tag);
+  })();
+
+  /* ===== Mode horloge : l'heure qu'il est, avec les mêmes styles que le minuteur ===== */
+  var hr = { on: false, sec: true, date: true, timer: null, prevAdv: false, prevLook: "ring", lines: [], wordsKey: "", dateKey: "", lastRatio: 0 };
+  (function () { try { var o = JSON.parse(localStorage.getItem("minuteur-horloge") || "{}"); if (o.sec === false) hr.sec = false; if (o.date === false) hr.date = false; } catch (e) {} })();
+  var hrMain = document.createTextNode(""), hrSecEl = document.createElement("span");
+  hrSecEl.className = "cs";
+  var hrWrap = document.createElement("span"); hrWrap.className = "swwrap"; hrWrap.appendChild(hrMain); hrWrap.appendChild(hrSecEl);
+  var hrWords = document.createElement("div"); hrWords.className = "hrwords";
+  var HR_UN = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
+  var HR_DIZ = { 2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante" };
+  function frNum(n) { if (n < 20) return HR_UN[n]; var d = Math.floor(n / 10), u = n % 10; return HR_DIZ[d] + (u === 0 ? "" : u === 1 ? " et un" : "-" + HR_UN[u]); }
+  function frCap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function hrSentence(h, m) {   // « Deux heures / vingt-sept / de l'après-midi »
+    var l1, h12 = h % 12;
+    if (h === 0 || h === 12) l1 = h === 0 ? "Minuit" : "Midi";
+    else l1 = frCap(h12 === 1 ? "une heure" : frNum(h12) + " heures");
+    var l2 = m ? frNum(m) : "";
+    var l3 = (m === 0 && (h === 0 || h === 12)) ? "" : h < 6 ? "de la nuit" : h < 12 ? "du matin" : h === 12 ? "" : h < 18 ? "de l'après-midi" : h < 22 ? "du soir" : "de la nuit";
+    return [l1, l2, l3];
+  }
+  function hrRender() {
+    var d = new Date(), h = d.getHours(), m = d.getMinutes(), sec = d.getSeconds();
+    if (look === "words") {
+      var key = h + ":" + m;
+      if (key !== hr.wordsKey) {
+        hr.wordsKey = key; hr.lines = hrSentence(h, m); hrWords.textContent = "";
+        hr.lines.forEach(function (t, i) { if (!t) return; var e = document.createElement("div"); e.className = "wl wl" + (i + 1); e.textContent = t; hrWords.appendChild(e); });
+      }
+      if (digits.firstChild !== hrWords) { digits.textContent = ""; digits.appendChild(hrWords); }
+      digits.classList.remove("long");
+    } else {
+      if (digits.firstChild !== hrWrap) { digits.textContent = ""; digits.appendChild(hrWrap); }
+      hrMain.nodeValue = pad(h) + ":" + pad(m);
+      var ss = hr.sec ? ":" + pad(sec) : "";
+      if (hrSecEl.textContent !== ss) hrSecEl.textContent = ss;
+      digits.classList.toggle("long", hr.sec && (look === "ring" || look === "ticks"));
+    }
+    var ratio = (sec + 1) / 60;
+    if (ratio < hr.lastRatio) { ringFg.style.transition = "none"; ringFg.style.strokeDashoffset = String(CIRC); void ringFg.getBoundingClientRect(); ringFg.style.transition = ""; }
+    hr.lastRatio = ratio;
+    ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio)); ringFg.style.opacity = "1";
+    if (look === "ticks") renderTicks(ratio);
+    if (look === "clock") renderClock();
+    stage.setAttribute("data-state", "running");
+    var dk = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate() + (hr.date ? "d" : "");
+    if (dk !== hr.dateKey) { hr.dateKey = dk; endTimeEl.textContent = hr.date ? frCap(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) : ""; }
+    document.title = pad(h) + ":" + pad(m) + " · Horloge";
+    pipSync();
+  }
+  function hrSet(on) {
+    if (on === hr.on) return;
+    if (on) {
+      if (sw.on) swSet(false);
+      hr.prevAdv = adv.on; hr.prevLook = look; adv.on = false;
+      clearInterval(tick); releaseWake(); state = "idle";
+      hr.on = true; hr.wordsKey = ""; hr.dateKey = ""; hr.lastRatio = 0;
+      document.body.classList.remove("adv"); document.body.classList.add("hr");
+      stepLabelEl.hidden = true;
+      var sl = load("minuteur-style-horloge");
+      setLook(["ring", "ticks", "clock", "digits", "words"].indexOf(sl) >= 0 ? sl : "digits", false);
+      clearInterval(hr.timer); hr.timer = setInterval(hrRender, 200);
+      requestWake(); hrRender();
+    } else {
+      hr.on = false; clearInterval(hr.timer);
+      releaseWake(); document.body.classList.remove("hr");
+      adv.on = hr.prevAdv;
+      digits.textContent = ""; ringFg.style.transition = ""; endTimeEl.textContent = ""; lastLit = -1;
+      setLook(adv.on && hr.prevLook === "clock" ? "ring" : hr.prevLook === "words" ? "ring" : hr.prevLook, false);
+      reset();
+    }
+    var b = $("hrBtn"); if (b) b.setAttribute("aria-pressed", String(hr.on));
+    hrLabels();
+  }
+  function hrLabels() {   // en mode horloge, le style « Horloge » s'appelle « Aiguilles »
+    var b = stylesEl.querySelector('.style-opt[data-id="clock"] span'); if (b) b.textContent = hr.on ? "Aiguilles" : "Horloge";
+  }
+  (function () {
+    var b = $("hrBtn");
+    if (b) b.addEventListener("click", function () { hrSet(!hr.on); setNav(false); });
+    var tag = document.createElement("div");
+    tag.className = "adv-tag hr-tag"; tag.setAttribute("role", "group"); tag.setAttribute("aria-label", "Horloge");
+    var l = document.createElement("span"); l.className = "adv-tag-label"; l.textContent = "Horloge";
+    var o = document.createElement("button"); o.type = "button"; o.className = "adv-tag-btn"; o.textContent = "Minuteur"; o.title = "Revenir au minuteur";
+    o.addEventListener("click", function () { hrSet(false); });
+    tag.appendChild(l); tag.appendChild(o);
+    document.body.appendChild(tag);
+    var ctrl = document.querySelector(".controls");
+    if (ctrl) {
+      var opts = document.createElement("div"); opts.className = "hr-opts";
+      [["hrSec", "Secondes", "sec"], ["hrDate", "Date", "date"]].forEach(function (c) {
+        var lab = document.createElement("label"); lab.className = "opt-line";
+        var inp = document.createElement("input"); inp.type = "checkbox"; inp.id = c[0]; inp.checked = hr[c[2]];
+        var sp = document.createElement("span"); sp.textContent = c[1];
+        inp.addEventListener("change", function () {
+          hr[c[2]] = inp.checked; hr.dateKey = "";
+          try { localStorage.setItem("minuteur-horloge", JSON.stringify({ sec: hr.sec, date: hr.date })); } catch (e) {}
+          if (hr.on) hrRender();
+        });
+        lab.appendChild(inp); lab.appendChild(sp); opts.appendChild(lab);
+      });
+      ctrl.parentNode.insertBefore(opts, ctrl);
+    }
   })();
 
   function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -430,6 +534,7 @@
   else if (saved !== null && parse(saved) !== null && parse(saved) > 0) durEl.value = saved;
 
   function render() {
+    if (hr.on) { hrRender(); return; }
     if (sw.on) { swRender(); return; }
     var over = adv.on && state === "done" && overAt;
     var text = over ? "+" + format2(Date.now() - overAt) : format(remaining);
@@ -487,6 +592,7 @@
     render();
   }
   function start() {
+    if (hr.on) return;
     if (focusBlocked()) { focusOpen(); return; }
     hideLogged();
     if (adv.on && (state === "idle" || state === "done")) { advBegin(); return; }
@@ -523,6 +629,7 @@
   }
   function reset() {
     focus.auto = false;
+    if (hr.on) return;
     if (sw.on) { swReset(); return; }
     clearInterval(tick);
     releaseWake();
@@ -533,6 +640,7 @@
     render();
   }
   function toggle() {
+    if (hr.on) return;
     if (sw.on) { if (sw.state !== "running" && focusBlocked()) { focusOpen(); return; } swToggle(); return; }
     if (state === "running") pause(); else start();
   }
@@ -595,13 +703,13 @@
   function pipInfo() {
     var cs = getComputedStyle(document.body), dg = getComputedStyle(digits);
     var nm = stepLabelEl.querySelector(".nm"), sm = stepLabelEl.querySelector("small");
-    var label = sw.on ? "Chronomètre"
+    var label = sw.on ? "Chronomètre" : hr.on ? "Horloge"
       : (adv.on && !stepLabelEl.hidden && nm) ? nm.textContent + (sm && sm.textContent ? " · " + sm.textContent : "")
       : titleEl.value.trim();
     var off = parseFloat(ringFg.style.strokeDashoffset);
     var ratio = isNaN(off) || ringFg.style.opacity === "0" ? 0 : Math.max(0, Math.min(1, 1 - off / CIRC));
     return {
-      style: document.body.getAttribute("data-style") || "ring", endText: endTimeEl ? endTimeEl.textContent : "",
+      style: document.body.getAttribute("data-style") || "ring", words: hr.on && look === "words" ? hr.lines.slice() : null, endText: endTimeEl ? endTimeEl.textContent : "",
       ang: { s: pipAng(sHand), m: pipAng(mHand), h: pipAng(hHand), e: pipAng(endTick) },
       text: digits.textContent, label: label, ratio: ratio, state: stage.getAttribute("data-state") || "idle",
       font: dg.fontFamily, weight: dg.fontWeight,
@@ -703,7 +811,8 @@
     if (u.play !== (run ? "pause" : "play")) { u.play = run ? "pause" : "play"; u.bPlay.innerHTML = ICO[u.play]; }
     u.bPlay.setAttribute("aria-label", startBtn.textContent); u.bPlay.title = startBtn.textContent;
     u.bPlay.disabled = startBtn.disabled; u.bReset.disabled = resetBtn.disabled;
-    u.bLap.hidden = !sw.on; u.bLap.disabled = lapBtn.disabled;
+    u.bLap.hidden = !sw.on || hr.on; u.bLap.disabled = lapBtn.disabled;
+    u.bPlay.hidden = u.bReset.hidden = hr.on;
     var et = endTimeEl ? endTimeEl.textContent : "";
     if (u.end.textContent !== et) u.end.textContent = et;
   }
@@ -730,7 +839,11 @@
       seg(i.ang.h, 0, R * 0.5, i.fg, 7); seg(i.ang.m, 0, R * 0.78, i.fg, 4.5); seg(i.ang.s, -12, R * 0.9, i.accent, 2);
       x.fillStyle = i.fg; x.beginPath(); x.arc(cx, cy, 5, 0, T); x.fill();
     }
-    if (st !== "clock") {
+    if (st === "words" && i.words) {
+      x.fillStyle = i.fg; x.font = "400 64px " + i.font; x.fillText(i.words[0], cx, cy - 40);
+      x.fillStyle = i.muted; x.font = "400 50px " + i.font; x.fillText(i.words[1], cx, cy + 22);
+      x.font = "400 24px " + i.font; x.fillText(i.words[2], cx, cy + 72);
+    } else if (st !== "clock") {
       var px = st === "digits" ? (i.text.length <= 5 ? 130 : i.text.length <= 7 ? 96 : 72) : (i.text.length <= 5 ? 76 : i.text.length <= 7 ? 56 : 44);
       x.font = i.weight + " " + px + "px " + i.font;
       while (px > 20 && x.measureText(i.text).width > W * (st === "digits" ? 0.86 : 0.38)) { px -= 3; x.font = i.weight + " " + px + "px " + i.font; }
@@ -1437,6 +1550,7 @@
     rot(sHand, s * 6);
     rot(mHand, (m + s / 60) * 6);
     rot(hHand, (h + m / 60) * 30);
+    if (hr.on) return;
     // En cours ou terminé : l'heure de fin est fixe. À l'arrêt ou en pause : l'heure de fin si on démarrait maintenant.
     var end = new Date((state === "running" || state === "done") ? endAt : nowMs + remaining);
     var um = state === "idle" && untilStr ? /^(\d+)h(\d+)$/.exec(untilStr) : null;
@@ -1455,16 +1569,17 @@
       return '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">' + o + "</svg>";
     })(),
     clock: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke-width="2" style="stroke:var(--muted)"/><line x1="24" y1="5" x2="24" y2="12" stroke="#e5484d" stroke-width="3.4" stroke-linecap="round" transform="rotate(130 24 24)"/><line x1="24" y1="24" x2="24" y2="15" stroke-width="3" stroke-linecap="round" transform="rotate(205 24 24)" style="stroke:var(--fg)"/><line x1="24" y1="24" x2="24" y2="9" stroke-width="2.4" stroke-linecap="round" transform="rotate(60 24 24)" style="stroke:var(--fg)"/><circle cx="24" cy="24" r="2.2" style="fill:var(--fg)"/></svg>',
+    words: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><text x="24" y="20" text-anchor="middle" font-size="10" font-weight="400" font-family="system-ui, sans-serif" style="fill:var(--fg)">Deux</text><text x="24" y="31" text-anchor="middle" font-size="10" font-weight="400" font-family="system-ui, sans-serif" style="fill:var(--muted)">heures</text><text x="24" y="41" text-anchor="middle" font-size="8" font-family="system-ui, sans-serif" style="fill:var(--muted)">vingt</text></svg>',
     digits: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><text x="24" y="31" text-anchor="middle" font-size="19" font-weight="300" font-family="system-ui, sans-serif" style="fill:var(--fg)">5:00</text></svg>'
   };
-  var STYLES = [["ring", "Anneau"], ["ticks", "Traits"], ["clock", "Horloge"], ["digits", "Chiffres"]];
+  var STYLES = [["ring", "Anneau"], ["ticks", "Traits"], ["clock", "Horloge"], ["digits", "Chiffres"], ["words", "Mots"]];
   var stylesEl = $("styles"), look = "ring";
 
   function setLook(id, save) {
     look = id;
     if (id !== "clock" && endMode) setEndMode(false);
     document.body.setAttribute("data-style", id);
-    if (save) store("minuteur-style", id);
+    if (save) store(hr.on ? "minuteur-style-horloge" : "minuteur-style", id);
     stylesEl.querySelectorAll(".style-opt").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-id") === id));
     });
@@ -1482,8 +1597,9 @@
     stylesEl.appendChild(b);
   });
   var savedLook = load("minuteur-style");
-  setLook(STYLES.some(function (s) { return s[0] === savedLook; }) ? savedLook : "ring", false);
+  setLook(STYLES.some(function (s) { return s[0] === savedLook && s[0] !== "words"; }) ? savedLook : "ring", false);
   if (adv.on && look === "clock") setLook("ring", false);
+  if (/^#horloge$/i.test(location.hash)) hrSet(true);   // lien direct vers l'horloge
 
 
   /* ===== Mode avancé : fenêtre de réglage ===== */
