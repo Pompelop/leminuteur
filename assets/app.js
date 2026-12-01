@@ -117,7 +117,7 @@
   }
   function advRender() {
     document.body.classList.toggle("adv", adv.on);
-    if (advBtnEl) advBtnEl.setAttribute("aria-pressed", String(adv.on));
+    modeUi();
     if (!adv.on) { stepLabelEl.hidden = true; return; }
     startBtn.disabled = seq.length === 0;
     var a = seq.length ? advName() : "Ajoutez une étape", b = "";
@@ -326,20 +326,9 @@
       lastLit = -1;
       reset();
     }
-    var b = $("swBtn"); if (b) b.setAttribute("aria-pressed", String(sw.on));
+    modeUi();
   }
   lapBtn.addEventListener("click", swLap);
-  (function () {
-    var b = $("swBtn");
-    if (b) b.addEventListener("click", function () { swSet(!sw.on); setNav(false); });
-    var tag = document.createElement("div");
-    tag.className = "adv-tag sw-tag"; tag.setAttribute("role", "group"); tag.setAttribute("aria-label", "Chronomètre");
-    var l = document.createElement("span"); l.className = "adv-tag-label"; l.textContent = "Chronomètre";
-    var o = document.createElement("button"); o.type = "button"; o.className = "adv-tag-btn"; o.textContent = "Minuteur"; o.title = "Revenir au minuteur";
-    o.addEventListener("click", function () { swSet(false); });
-    tag.appendChild(l); tag.appendChild(o);
-    document.body.appendChild(tag);
-  })();
 
   /* ===== Mode horloge : l'heure qu'il est, avec les mêmes styles que le minuteur ===== */
   var hr = { on: false, sec: true, date: true, timer: null, prevAdv: false, prevLook: "ring", grid: null, wordsKey: "", dateKey: "", lastRatio: 0 };
@@ -445,52 +434,61 @@
       setLook(adv.on && hr.prevLook === "clock" ? "ring" : hr.prevLook === "words" ? "ring" : hr.prevLook, false);
       reset();
     }
-    var b = $("hrBtn"); if (b) b.setAttribute("aria-pressed", String(hr.on));
-    hrLabels();
+    modeUi(); hrLabels();
   }
   function hrLabels() {   // en mode horloge, le style « Horloge » s'appelle « Aiguilles »
     var b = stylesEl.querySelector('.style-opt[data-id="clock"] span'); if (b) b.textContent = hr.on ? "Aiguilles" : "Horloge";
   }
+  (function () {   // réglages propres à l'horloge : dans le menu, rubrique « Réglages »
+    var host = $("hrOpts"); if (!host) return;
+    [["hrSec", "Secondes", "sec"], ["hrDate", "Date", "date"]].forEach(function (c) {
+      var lab = document.createElement("label"); lab.className = "opt-line";
+      var inp = document.createElement("input"); inp.type = "checkbox"; inp.id = c[0]; inp.checked = hr[c[2]];
+      var sp = document.createElement("span"); sp.textContent = c[1];
+      inp.addEventListener("change", function () {
+        hr[c[2]] = inp.checked; hr.dateKey = "";
+        try { localStorage.setItem("minuteur-horloge", JSON.stringify({ sec: hr.sec, date: hr.date })); } catch (e) {}
+        if (hr.on) hrRender();
+      });
+      lab.appendChild(inp); lab.appendChild(sp); host.appendChild(lab);
+    });
+  })();
+
+  /* ===== Navigation entre les trois affichages : Minuteur, Chronomètre, Horloge =====
+     Un seul bouton par affichage, dans le menu. L'horloge a sa propre page (/horloge/), le minuteur et le chronomètre
+     partagent la page d'accueil. */
+  var advApi = {};
+  function modeUi() {
+    var m = (typeof sw !== "undefined" && sw.on) ? "sw" : (typeof hr !== "undefined" && hr.on) ? "hr" : "timer";
+    [["tmBtn", "timer"], ["swBtn", "sw"], ["hrBtn", "hr"]].forEach(function (p) { var e = $(p[0]); if (e) e.setAttribute("aria-pressed", String(m === p[1])); });
+    var h = $("setHead"); if (h) h.textContent = "Réglages " + (m === "sw" ? "du chronomètre" : m === "hr" ? "de l'horloge" : "du minuteur");
+    var on = typeof adv !== "undefined" && adv.on;
+    var a = $("advAdv"), b = $("advSimple"); if (a) a.setAttribute("aria-pressed", String(on)); if (b) b.setAttribute("aria-pressed", String(!on));
+  }
   (function () {
-    var b = $("hrBtn");
     var onClockPage = document.body.getAttribute("data-start") === "horloge";
     function root() { var l = $("suiviLink"), h = l ? l.getAttribute("href") || "" : ""; return h.replace(/suivi\/index\.html$/, ""); }
-    function goTimer() {   // retour au minuteur de base
-      if (onClockPage) { location.href = root() + "index.html"; return; }
-      hrSet(false);
-    }
-    if (b) b.addEventListener("click", function () {
+    function clearHash() { try { if (location.hash) history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+    function go(url) { location.href = root() + url; }
+    var t = $("tmBtn"), s = $("swBtn"), h = $("hrBtn");
+    if (t) t.addEventListener("click", function () {
       setNav(false);
-      if (hr.on) { if (!onClockPage) goTimer(); return; }
-      if (!onClockPage && $("suiviLink")) { location.href = root() + "horloge/index.html"; return; }
-      hrSet(true);
+      if (onClockPage) { go("index.html"); return; }
+      if (hr.on) hrSet(false); if (sw.on) swSet(false); clearHash();
     });
-    var bsp = document.querySelector("#burger > span:last-child"); if (bsp) bsp.className = "bl";
-    var back = document.createElement("button");
-    back.type = "button"; back.className = "hr-back"; back.id = "hrBack"; back.textContent = "← Minuteur"; back.title = "Revenir au minuteur";
-    back.addEventListener("click", goTimer);
-    document.body.appendChild(back);
-    var tag = document.createElement("div");
-    tag.className = "adv-tag hr-tag"; tag.setAttribute("role", "group"); tag.setAttribute("aria-label", "Horloge");
-    var l = document.createElement("span"); l.className = "adv-tag-label"; l.textContent = "Horloge";
-    tag.appendChild(l);
-    document.body.appendChild(tag);
-    var ctrl = document.querySelector(".controls");
-    if (ctrl) {
-      var opts = document.createElement("div"); opts.className = "hr-opts";
-      [["hrSec", "Secondes", "sec"], ["hrDate", "Date", "date"]].forEach(function (c) {
-        var lab = document.createElement("label"); lab.className = "opt-line";
-        var inp = document.createElement("input"); inp.type = "checkbox"; inp.id = c[0]; inp.checked = hr[c[2]];
-        var sp = document.createElement("span"); sp.textContent = c[1];
-        inp.addEventListener("change", function () {
-          hr[c[2]] = inp.checked; hr.dateKey = "";
-          try { localStorage.setItem("minuteur-horloge", JSON.stringify({ sec: hr.sec, date: hr.date })); } catch (e) {}
-          if (hr.on) hrRender();
-        });
-        lab.appendChild(inp); lab.appendChild(sp); opts.appendChild(lab);
-      });
-      ctrl.parentNode.insertBefore(opts, ctrl);
-    }
+    if (s) s.addEventListener("click", function () {
+      setNav(false);
+      if (onClockPage) { go("index.html#chronometre"); return; }
+      if (!sw.on) swSet(true);
+    });
+    if (h) h.addEventListener("click", function () {
+      setNav(false);
+      if (onClockPage || hr.on) return;
+      go("horloge/index.html");
+    });
+    var as = $("advSimple"), aa = $("advAdv");
+    if (as) as.addEventListener("click", function () { setNav(false); if (adv.on) advApi.simple(); });
+    if (aa) aa.addEventListener("click", function () { setNav(false); advApi.open(); });
   })();
 
   function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -1653,7 +1651,8 @@
   var savedLook = load("minuteur-style");
   setLook(STYLES.some(function (s) { return s[0] === savedLook && s[0] !== "words"; }) ? savedLook : "ring", false);
   if (adv.on && look === "clock") setLook("ring", false);
-  if (/^#horloge$/i.test(location.hash) || document.body.getAttribute("data-start") === "horloge") hrSet(true);   // lien direct / page « horloge »
+  if (/^#chronometre$/i.test(location.hash)) swSet(true);
+  else if (/^#horloge$/i.test(location.hash) || document.body.getAttribute("data-start") === "horloge") hrSet(true);   // lien direct / page « horloge »
 
 
   /* ===== Mode avancé : fenêtre de réglage ===== */
@@ -1909,7 +1908,7 @@
     function close() {
       scrim.hidden = true; sheet.hidden = true;
       document.body.classList.remove("adv-open");
-      try { document.querySelector(".adv-tag-label").focus(); } catch (e) {}
+      try { $("burger").focus(); } catch (e) {}
     }
     scrim.addEventListener("click", close);
     g("advX").addEventListener("click", close);
@@ -1922,15 +1921,8 @@
       reset(); close();
     });
 
-    /* Bandeau discret en haut : rappelle qu'on est en mode avancé, avec un retour au mode simple */
-    var tag = el("div", "adv-tag");
-    tag.setAttribute("role", "group"); tag.setAttribute("aria-label", "Mode avancé");
-    var tl = el("button", "adv-tag-label", "Mode avancé"); tl.type = "button"; tl.title = "Ouvrir les réglages du mode avancé";
-    var to = el("button", "adv-tag-btn", "Mode simple"); to.type = "button"; to.title = "Revenir au mode simple";
-    tl.addEventListener("click", open);
-    to.addEventListener("click", function () { adv.on = false; persist(); reset(); });
-    tag.appendChild(tl); tag.appendChild(to);
-    document.body.appendChild(tag);
+    advApi.open = open;
+    advApi.simple = function () { adv.on = false; persist(); reset(); };
 
     /* Barre sous les boutons : avancer, reculer, passer */
     var bar = el("div", "adv-bar"); bar.id = "advBar";

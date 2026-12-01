@@ -52,18 +52,32 @@
 </head>
 <body data-style="ring" data-default-min="3">
 
-<button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="side"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Minuteur</span></button>
+<button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="side"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Menu</span></button>
 <div class="scrim" id="scrim"></div>
 <button class="fs-corner" id="fsCorner" type="button" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <button class="fs-corner pip-corner" id="pipCorner" type="button" aria-label="Fenêtre flottante" aria-pressed="false" title="Fenêtre flottante"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg></button>
-<nav class="side" id="side" aria-label="Menu du minuteur">
+<nav class="side" id="side" aria-label="Menu">
   <span class="brand">Minuteur</span>
+  <p class="side-h">Affichage</p>
+  <div class="seg modes" role="group" aria-label="Affichage">
+    <button type="button" id="tmBtn" aria-pressed="true">Minuteur</button>
+    <button type="button" id="swBtn" aria-pressed="false">Chronomètre</button>
+    <button type="button" id="hrBtn" aria-pressed="false">Horloge</button>
+  </div>
+  <p class="side-h" id="setHead">Réglages du minuteur</p>
+  <div class="seg only-timer only-adv" role="group" aria-label="Type de minuteur">
+    <button type="button" id="advSimple" aria-pressed="true">Simple</button>
+    <button type="button" id="advAdv" aria-pressed="false">Avancé</button>
+  </div>
   <details class="menu" id="styleMenu">
       <summary>Style</summary>
       <div class="menu-panel style-panel">
         <div class="styles" id="styles"></div>
       </div>
     </details>
+  <div class="side-opts only-hr" id="hrOpts"></div>
+  <button class="side-btn only-timer" id="focusBtn" type="button">Poser mon téléphone</button>
+  <p class="side-h">Général</p>
   <details class="menu" id="bgMenu">
       <summary>Fond</summary>
       <div class="menu-panel bg-panel">
@@ -80,6 +94,7 @@
         <p class="bg-msg" id="bgMsg" role="status"></p>
       </div>
     </details>
+  <a class="side-btn" id="suiviLink" href="../../suivi/index.html">Mon suivi</a>
   <details class="menu" id="shortcuts">
       <summary>Raccourcis</summary>
       <div class="menu-panel">
@@ -92,10 +107,6 @@
         <div class="menu-row"><span>Quitter le plein écran</span><kbd>Échap</kbd></div>
       </div>
     </details>
-  <button class="side-btn" id="swBtn" type="button" aria-pressed="false">Chronomètre</button>
-  <button class="side-btn" id="hrBtn" type="button" aria-pressed="false">Horloge</button>
-  <a class="side-btn" id="suiviLink" href="../../suivi/index.html">Mon suivi</a>
-  <button class="side-btn" id="focusBtn" type="button">Téléphone</button>
 </nav>
 
 <div class="app">

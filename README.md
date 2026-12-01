@@ -63,9 +63,15 @@ Rien d'autre ne dépend de ces pages.
 - Le suivi reste sur l'appareil et le navigateur utilisés (export/import possibles).
 - Le générateur de QR gère les versions 1 à 10 ; les liens de liaison utilisent la version 4.
 
-## Mode horloge : navigation
+## Navigation et menu
 
-Le bouton « Horloge » du menu ouvre la page dédiée `/horloge/` (avec sa description) quand le minuteur est au repos ; si un minuteur tourne, la bascule se fait sur place pour ne pas le perdre. En mode horloge (hors plein écran), un bouton « ← Minuteur » en haut à gauche, à côté du menu, ramène au minuteur de base. Les styles se choisissent dans le menu, rubrique « Style ».
+Le bouton « Menu » en haut à gauche est le seul bouton fixe : il ne change jamais de place ni de nom. Le menu est découpé en trois rubriques :
+
+- **Affichage** : Minuteur, Chronomètre, Horloge (un seul actif). Le minuteur et le chronomètre partagent la page d'accueil (`#chronometre` ouvre directement le chronomètre) ; l'horloge a sa page `/horloge/` avec sa description. « Horloge » ouvre toujours cette page, « Minuteur » ramène à l'accueil.
+- **Réglages du minuteur / du chronomètre / de l'horloge** : seuls les réglages du mode actif sont visibles. Minuteur : Simple ou Avancé, Style, Poser mon téléphone. Chronomètre : Style. Horloge : Style, Secondes, Date.
+- **Général** : Fond, Mon suivi, Raccourcis.
+
+Le code est dans la section « Navigation entre les trois affichages » de `assets/app.js` (`modeUi()`).
 
 ## Style « Mots » de l'horloge
 
