@@ -342,7 +342,7 @@
   })();
 
   /* ===== Mode horloge : l'heure qu'il est, avec les mêmes styles que le minuteur ===== */
-  var hr = { on: false, sec: true, date: true, timer: null, prevAdv: false, prevLook: "ring", lines: [], wordsKey: "", dateKey: "", lastRatio: 0 };
+  var hr = { on: false, sec: true, date: true, timer: null, prevAdv: false, prevLook: "ring", grid: null, wordsKey: "", dateKey: "", lastRatio: 0 };
   (function () { try { var o = JSON.parse(localStorage.getItem("minuteur-horloge") || "{}"); if (o.sec === false) hr.sec = false; if (o.date === false) hr.date = false; } catch (e) {} })();
   var hrMain = document.createTextNode(""), hrSecEl = document.createElement("span");
   hrSecEl.className = "cs";
@@ -352,21 +352,55 @@
   var HR_DIZ = { 2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante" };
   function frNum(n) { if (n < 20) return HR_UN[n]; var d = Math.floor(n / 10), u = n % 10; return HR_DIZ[d] + (u === 0 ? "" : u === 1 ? " et un" : "-" + HR_UN[u]); }
   function frCap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
-  function hrSentence(h, m) {   // « Deux heures / vingt-sept / de l'après-midi »
-    var l1, h12 = h % 12;
-    if (h === 0 || h === 12) l1 = h === 0 ? "Minuit" : "Midi";
-    else l1 = frCap(h12 === 1 ? "une heure" : frNum(h12) + " heures");
-    var l2 = m ? frNum(m) : "";
-    var l3 = (m === 0 && (h === 0 || h === 12)) ? "" : h < 6 ? "de la nuit" : h < 12 ? "du matin" : h === 12 ? "" : h < 18 ? "de l'après-midi" : h < 22 ? "du soir" : "de la nuit";
-    return [l1, l2, l3];
+  /* Style « Mots » : une grille de lettres fixe ; les mêmes mots s'allument et s'éteignent en fondu. */
+  var HR_ROWS = ["ILAESTBMIDI", "MINUITPDEUX", "UNETROISVLR", "QUATRECINQK", "SIXSEPTHUIT", "NEUFDIXONZE", "HEURESETPNB", "MOINSLEDIXZ", "QUARTDEMIEF", "VINGTCINQXY"];
+  var HR_W = {   // [ligne, colonne, longueur]
+    il: [0, 0, 2], est: [0, 3, 3], midi: [0, 7, 4], minuit: [1, 0, 6], deux: [1, 7, 4], une: [2, 0, 3], trois: [2, 3, 5],
+    quatre: [3, 0, 6], cinq: [3, 6, 4], six: [4, 0, 3], sept: [4, 3, 4], huit: [4, 7, 4], neuf: [5, 0, 4], dix: [5, 4, 3], onze: [5, 7, 4],
+    heure: [6, 0, 5], s: [6, 5, 1], et: [6, 6, 2], moins: [7, 0, 5], le: [7, 5, 2], dixm: [7, 7, 3], quart: [8, 0, 5], demi: [8, 5, 4], e: [8, 9, 1],
+    vingt: [9, 0, 5], cinqm: [9, 5, 4]
+  };
+  var HR_HOURS = ["minuit", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze"];
+  function hrGrid(h, m) {   // renvoie 110 booléens (10 lignes × 11 colonnes) et le nombre de points (0 à 4)
+    var on = [], i; for (i = 0; i < 110; i++) on.push(false);
+    function lit(k) { var w = HR_W[k]; for (var c = 0; c < w[2]; c++) on[w[0] * 11 + w[1] + c] = true; }
+    var m5 = m - m % 5, H = (h + (m5 >= 35 ? 1 : 0)) % 24, hw;
+    lit("il"); lit("est");
+    if (H === 12) { hw = "midi"; } else if (H === 0) { hw = "minuit"; } else { hw = HR_HOURS[H % 12]; }
+    if (hw === "cinq") { on[3 * 11 + 6] = on[3 * 11 + 7] = on[3 * 11 + 8] = on[3 * 11 + 9] = true; } else lit(hw);
+    if (H !== 0 && H !== 12) { lit("heure"); if (H % 12 !== 1) lit("s"); }
+    if (m5 >= 35) lit("moins");
+    var k = m5 >= 35 ? 60 - m5 : m5;   // minutes avant ou après l'heure, par pas de 5
+    if (m5 === 30 || k === 15) { if (m5 < 35) lit("et"); }
+    if (m5 === 30) { lit("demi"); if (H !== 0 && H !== 12) lit("e"); }
+    else if (k === 15) { if (m5 >= 35) lit("le"); lit("quart"); }
+    else if (k === 10) lit("dixm");
+    else if (k === 20 || k === 25) { lit("vingt"); if (k === 25) lit("cinqm"); }
+    else if (k === 5) lit("cinqm");
+    return { on: on, dots: m % 5 };
+  }
+  (function () {   // construction unique de la grille
+    var g = document.createElement("div"); g.className = "hrg"; g.setAttribute("aria-hidden", "true");
+    HR_ROWS.forEach(function (row) { for (var c = 0; c < row.length; c++) { var e = document.createElement("span"); e.textContent = row.charAt(c); g.appendChild(e); } });
+    hrWords.appendChild(g);
+    var dots = document.createElement("div"); dots.className = "hrdots";
+    for (var i = 0; i < 4; i++) dots.appendChild(document.createElement("i"));
+    hrWords.appendChild(dots);
+    var sr = document.createElement("span"); sr.className = "sr-only"; sr.id = "hrSr"; hrWords.appendChild(sr);
+  })();
+  function hrSay(h, m) {   // la même heure, écrite pour les lecteurs d'écran
+    var t = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m; return t;
   }
   function hrRender() {
     var d = new Date(), h = d.getHours(), m = d.getMinutes(), sec = d.getSeconds();
     if (look === "words") {
       var key = h + ":" + m;
       if (key !== hr.wordsKey) {
-        hr.wordsKey = key; hr.lines = hrSentence(h, m); hrWords.textContent = "";
-        hr.lines.forEach(function (t, i) { if (!t) return; var e = document.createElement("div"); e.className = "wl wl" + (i + 1); e.textContent = t; hrWords.appendChild(e); });
+        hr.wordsKey = key; hr.grid = hrGrid(h, m);
+        var cells = hrWords.querySelector(".hrg").children, ds = hrWords.querySelector(".hrdots").children, q;
+        for (q = 0; q < cells.length; q++) cells[q].classList.toggle("on", hr.grid.on[q]);
+        for (q = 0; q < ds.length; q++) ds[q].classList.toggle("on", q < hr.grid.dots);
+        hrWords.querySelector("#hrSr").textContent = hrSay(h, m);
       }
       if (digits.firstChild !== hrWords) { digits.textContent = ""; digits.appendChild(hrWords); }
       digits.classList.remove("long");
@@ -427,9 +461,8 @@
     }
     if (b) b.addEventListener("click", function () {
       setNav(false);
-      if (hr.on) { goTimer(); return; }
-      // depuis un minuteur au repos : page dédiée (avec sa description) ; sinon on ne perd pas le minuteur en cours
-      if (state === "idle" && !adv.on && !sw.on && !onClockPage && $("suiviLink")) { location.href = root() + "horloge/index.html"; return; }
+      if (hr.on) { if (!onClockPage) goTimer(); return; }
+      if (!onClockPage && $("suiviLink")) { location.href = root() + "horloge/index.html"; return; }
       hrSet(true);
     });
     var bsp = document.querySelector("#burger > span:last-child"); if (bsp) bsp.className = "bl";
@@ -725,7 +758,7 @@
     var off = parseFloat(ringFg.style.strokeDashoffset);
     var ratio = isNaN(off) || ringFg.style.opacity === "0" ? 0 : Math.max(0, Math.min(1, 1 - off / CIRC));
     return {
-      style: document.body.getAttribute("data-style") || "ring", words: hr.on && look === "words" ? hr.lines.slice() : null, endText: endTimeEl ? endTimeEl.textContent : "",
+      style: document.body.getAttribute("data-style") || "ring", words: hr.on && look === "words" && hr.grid ? { on: hr.grid.on.slice(), dots: hr.grid.dots } : null, endText: endTimeEl ? endTimeEl.textContent : "",
       ang: { s: pipAng(sHand), m: pipAng(mHand), h: pipAng(hHand), e: pipAng(endTick) },
       text: digits.textContent, label: label, ratio: ratio, state: stage.getAttribute("data-state") || "idle",
       font: dg.fontFamily, weight: dg.fontWeight,
@@ -856,9 +889,14 @@
       x.fillStyle = i.fg; x.beginPath(); x.arc(cx, cy, 5, 0, T); x.fill();
     }
     if (st === "words" && i.words) {
-      x.fillStyle = i.fg; x.font = "400 64px " + i.font; x.fillText(i.words[0], cx, cy - 40);
-      x.fillStyle = i.muted; x.font = "400 50px " + i.font; x.fillText(i.words[1], cx, cy + 22);
-      x.font = "400 24px " + i.font; x.fillText(i.words[2], cx, cy + 72);
+      var gs = Math.min(W, H) * 0.074, gx = cx - gs * 5, gy = cy - gs * 4.5;
+      x.font = "500 " + Math.round(gs * 0.62) + "px " + i.font; x.textAlign = "center"; x.textBaseline = "middle";
+      var rows = ["ILAESTBMIDI", "MINUITPDEUX", "UNETROISVLR", "QUATRECINQK", "SIXSEPTHUIT", "NEUFDIXONZE", "HEURESETPNB", "MOINSLEDIXZ", "QUARTDEMIEF", "VINGTCINQXY"], rr, cc;
+      for (rr = 0; rr < 10; rr++) for (cc = 0; cc < 11; cc++) {
+        x.globalAlpha = i.words.on[rr * 11 + cc] ? 1 : 0.2; x.fillStyle = i.fg;
+        x.fillText(rows[rr].charAt(cc), gx + cc * gs, gy + rr * gs);
+      }
+      x.globalAlpha = 1;
     } else if (st !== "clock") {
       var px = st === "digits" ? (i.text.length <= 5 ? 130 : i.text.length <= 7 ? 96 : 72) : (i.text.length <= 5 ? 76 : i.text.length <= 7 ? 56 : 44);
       x.font = i.weight + " " + px + "px " + i.font;
@@ -1585,7 +1623,7 @@
       return '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">' + o + "</svg>";
     })(),
     clock: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke-width="2" style="stroke:var(--muted)"/><line x1="24" y1="5" x2="24" y2="12" stroke="#e5484d" stroke-width="3.4" stroke-linecap="round" transform="rotate(130 24 24)"/><line x1="24" y1="24" x2="24" y2="15" stroke-width="3" stroke-linecap="round" transform="rotate(205 24 24)" style="stroke:var(--fg)"/><line x1="24" y1="24" x2="24" y2="9" stroke-width="2.4" stroke-linecap="round" transform="rotate(60 24 24)" style="stroke:var(--fg)"/><circle cx="24" cy="24" r="2.2" style="fill:var(--fg)"/></svg>',
-    words: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><text x="24" y="20" text-anchor="middle" font-size="10" font-weight="400" font-family="system-ui, sans-serif" style="fill:var(--fg)">Deux</text><text x="24" y="31" text-anchor="middle" font-size="10" font-weight="400" font-family="system-ui, sans-serif" style="fill:var(--muted)">heures</text><text x="24" y="41" text-anchor="middle" font-size="8" font-family="system-ui, sans-serif" style="fill:var(--muted)">vingt</text></svg>',
+    words: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true" fill="currentColor"><g style="fill:var(--fg)">' + (function () { var o = "", r, c, on = { "0,0": 1, "0,1": 1, "0,3": 1, "0,4": 1, "0,5": 1, "2,0": 1, "2,1": 1, "2,2": 1, "2,3": 1 }; for (r = 0; r < 5; r++) for (c = 0; c < 6; c++) o += '<rect x="' + (6 + c * 6.6) + '" y="' + (9 + r * 6.6) + '" width="4" height="4" rx="1" opacity="' + (on[r + "," + c] ? 1 : 0.2) + '"/>'; return o; })() + '</g></svg>',
     digits: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><text x="24" y="31" text-anchor="middle" font-size="19" font-weight="300" font-family="system-ui, sans-serif" style="fill:var(--fg)">5:00</text></svg>'
   };
   var STYLES = [["ring", "Anneau"], ["ticks", "Traits"], ["clock", "Horloge"], ["digits", "Chiffres"], ["words", "Mots"]];

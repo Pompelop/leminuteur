@@ -66,3 +66,9 @@ Rien d'autre ne dépend de ces pages.
 ## Mode horloge : navigation
 
 Le bouton « Horloge » du menu ouvre la page dédiée `/horloge/` (avec sa description) quand le minuteur est au repos ; si un minuteur tourne, la bascule se fait sur place pour ne pas le perdre. En mode horloge (hors plein écran), un bouton « ← Minuteur » en haut à gauche, à côté du menu, ramène au minuteur de base. Les styles se choisissent dans le menu, rubrique « Style ».
+
+## Style « Mots » de l'horloge
+
+Grille fixe de 11 × 10 lettres (`HR_ROWS` dans `assets/app.js`) : les mêmes mots s'allument et s'éteignent en fondu (« Il est … heures … », pas de 5 minutes, 4 points dans les coins pour les minutes restantes). La fonction `hrGrid(h, m)` renvoie les cases allumées ; le mode flottant en image (canvas) redessine la même grille.
+
+La fenêtre du mode avancé et la boîte « Poser mon téléphone » prennent la couleur du fond choisi (clair ou sombre).
