@@ -27,7 +27,8 @@ Minuteur en ligne sobre, gratuit et sans publicité. Site statique : HTML, CSS e
 | `minuteurs/` | Une page par durée + page d'ensemble |
 | `horloge/` | Page « Horloge en ligne » (le minuteur, ouvert en mode horloge, avec son texte) |
 | `a-propos/`, `contact/`, `confidentialite/`, `mentions-legales/` | Pages d'information |
-| `_headers` | En-têtes de sécurité (Netlify) |
+| `headers.production` | En-têtes de sécurité (Netlify) ; `scripts/headers.sh` en tire le fichier `_headers` à chaque déploiement, sans l'interdiction d'affichage en cadre hors production (pour l'aperçu Netlify) |
+| `netlify.toml` | Commande de déploiement (génère `_headers`) |
 | `404.html`, `robots.txt`, `sitemap*.xml`, `site.webmanifest` | Erreur, référencement, installation sur téléphone |
 
 ## Données enregistrées dans le navigateur (localStorage)
@@ -40,7 +41,7 @@ Netlify, depuis ce dépôt : *Add new site → Import from Git*, branche `main`,
 
 Domaine : `leminuteur.fr` (à acheter chez un registraire), puis *Domain management* dans Netlify. Une fois en ligne, envoyer `sitemap.xml` et `sitemap-durees.xml` à Google Search Console.
 
-La politique de sécurité (`_headers`) n'autorise que `'self'` et `https://ntfy.sh` (liaison du téléphone). Toute publicité ou mesure d'audience demanderait de la modifier, d'ajouter un bandeau de consentement et de mettre à jour la page de confidentialité.
+La politique de sécurité (`headers.production`) n'autorise que `'self'` et `https://ntfy.sh` (liaison du téléphone). Toute publicité ou mesure d'audience demanderait de la modifier, d'ajouter un bandeau de consentement et de mettre à jour la page de confidentialité.
 
 ## Mentions légales
 
