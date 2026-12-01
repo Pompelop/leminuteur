@@ -62,3 +62,7 @@ Rien d'autre ne dépend de ces pages.
 - La liaison du téléphone dépend du service public ntfy.sh. Un téléphone verrouillé avec le bouton de verrouillage est vu comme une sortie de la page. Elle n'a pas encore été essayée sur un vrai téléphone.
 - Le suivi reste sur l'appareil et le navigateur utilisés (export/import possibles).
 - Le générateur de QR gère les versions 1 à 10 ; les liens de liaison utilisent la version 4.
+
+## Mode horloge : navigation
+
+Le bouton « Horloge » du menu ouvre la page dédiée `/horloge/` (avec sa description) quand le minuteur est au repos ; si un minuteur tourne, la bascule se fait sur place pour ne pas le perdre. En mode horloge (hors plein écran), un bouton « ← Minuteur » en haut à gauche, à côté du menu, ramène au minuteur de base. Les styles se choisissent dans le menu, rubrique « Style ».

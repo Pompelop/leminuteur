@@ -419,13 +419,28 @@
   }
   (function () {
     var b = $("hrBtn");
-    if (b) b.addEventListener("click", function () { hrSet(!hr.on); setNav(false); });
+    var onClockPage = document.body.getAttribute("data-start") === "horloge";
+    function root() { var l = $("suiviLink"), h = l ? l.getAttribute("href") || "" : ""; return h.replace(/suivi\/index\.html$/, ""); }
+    function goTimer() {   // retour au minuteur de base
+      if (onClockPage) { location.href = root() + "index.html"; return; }
+      hrSet(false);
+    }
+    if (b) b.addEventListener("click", function () {
+      setNav(false);
+      if (hr.on) { goTimer(); return; }
+      // depuis un minuteur au repos : page dédiée (avec sa description) ; sinon on ne perd pas le minuteur en cours
+      if (state === "idle" && !adv.on && !sw.on && !onClockPage && $("suiviLink")) { location.href = root() + "horloge/index.html"; return; }
+      hrSet(true);
+    });
+    var bsp = document.querySelector("#burger > span:last-child"); if (bsp) bsp.className = "bl";
+    var back = document.createElement("button");
+    back.type = "button"; back.className = "hr-back"; back.id = "hrBack"; back.textContent = "← Minuteur"; back.title = "Revenir au minuteur";
+    back.addEventListener("click", goTimer);
+    document.body.appendChild(back);
     var tag = document.createElement("div");
     tag.className = "adv-tag hr-tag"; tag.setAttribute("role", "group"); tag.setAttribute("aria-label", "Horloge");
     var l = document.createElement("span"); l.className = "adv-tag-label"; l.textContent = "Horloge";
-    var o = document.createElement("button"); o.type = "button"; o.className = "adv-tag-btn"; o.textContent = "Minuteur"; o.title = "Revenir au minuteur";
-    o.addEventListener("click", function () { hrSet(false); });
-    tag.appendChild(l); tag.appendChild(o);
+    tag.appendChild(l);
     document.body.appendChild(tag);
     var ctrl = document.querySelector(".controls");
     if (ctrl) {

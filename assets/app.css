@@ -510,3 +510,13 @@ body:not(.hr) .style-opt[data-id="words"] { display: none; }
 body[data-style="words"] .digits { font-size: calc(var(--d) * 0.12); letter-spacing: -0.01em; font-weight: 400; }
 body.fs[data-style="words"] .digits { font-size: calc(var(--d) * 0.13); }
 body.hr[data-style="clock"] .digits { visibility: hidden; }
+
+/* Mode horloge : bouton « Minuteur » en haut à gauche, à côté du menu */
+.hr-back { display: none; position: fixed; z-index: 41; top: max(12px, env(safe-area-inset-top, 0px)); left: calc(max(12px, env(safe-area-inset-left, 0px)) + 120px); align-items: center; height: 40px; padding: 0 14px; cursor: pointer; font: 600 12px/1 var(--font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 10px; }
+.hr-back:hover { background: var(--panel); }
+.hr-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+body.hr .hr-back { display: inline-flex; }
+body.fs .hr-back, body.nav-open .hr-back { display: none; }
+body.has-image .hr-back { background: rgba(255, 255, 255, 0.62); }
+body.hr .burger .bl { font-size: 0; }
+body.hr .burger .bl::after { content: "Menu"; font-size: 12px; }
