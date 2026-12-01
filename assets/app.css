@@ -480,14 +480,10 @@ body.hr[data-style="clock"] .digits { visibility: hidden; }
 /* ===== Menu : Affichage / Réglages / Général ===== */
 .side-h { margin: 14px 4px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .side-h:first-of-type { margin-top: 2px; }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; }
-.seg button { height: 34px; min-width: 0; padding: 0 2px; font: 600 12px/1 var(--font); letter-spacing: -0.01em; color: var(--muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-.seg button:hover { color: var(--fg); }
-.seg button[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
-.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.side .seg { margin-bottom: 4px; }
+.grp { display: flex; flex-direction: column; gap: 2px; }
+.side-btn[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
 .only-timer { display: flex; }
-.seg.only-timer { display: grid; }
+.grp.only-timer { display: flex; }
 body.sw .only-timer, body.hr .only-timer, body[data-default-min] .only-adv { display: none; }
 .only-hr, .side-opts.only-hr { display: none; }
 body.hr .side-opts.only-hr { display: grid; gap: 0; padding: 0 6px 4px; }
