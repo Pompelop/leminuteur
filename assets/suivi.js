@@ -2,7 +2,7 @@
 (function () {
   var KEY = "minuteur-suivi";
   var $ = function (id) { return document.getElementById(id); };
-  var DAY = 86400000, WEEKS = 26;
+  var DAY = 86400000, WEEKS = 52, S = { data: [], per: {}, cnt: {}, today: startOfDay(Date.now()) }, st = { w: 0, m: 0, d: 0, tab: "month" };
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function load() {
     try { var a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a.filter(ok) : []; } catch (e) { return []; }
@@ -22,6 +22,144 @@
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
   function longDate(d) { return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  function level(v, max) { return v ? Math.max(1, Math.min(4, Math.ceil(4 * v / max))) : 0; }
+  function short(d) { return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", ""); }
+  function arrows(prev, next, canNext) {   // met à jour les flèches ‹ › d'une vue
+    $(next).disabled = !canNext; $(prev).disabled = false;
+  }
+
+  /* Semaine : 7 barres, du lundi au dimanche ; flèches pour remonter dans le temps */
+  function drawWeek() {
+    var per = S.per, today = S.today, week0 = addDays(mondayOf(today), -7 * st.w), i;
+    $("wTitle").textContent = st.w === 0 ? "Cette semaine" : "Semaine du " + short(week0) + " au " + short(addDays(week0, 6));
+    arrows("wPrev", "wNext", st.w > 0);
+    var bars = $("bars"); bars.textContent = "";
+    var wmax = 1800, tot = 0;
+    for (i = 0; i < 7; i++) { var q = per[dkey(addDays(week0, i))] || 0; tot += q; if (q > wmax) wmax = q; }
+    $("wTotal").textContent = tot ? fmt(tot) + " au total" : "";
+    var names = ["L", "M", "M", "J", "V", "S", "D"];
+    for (i = 0; i < 7; i++) {
+      var dd = addDays(week0, i), sv = per[dkey(dd)] || 0, col = el("div", "bcol" + (dkey(dd) === dkey(today) ? " now" : ""));
+      col.appendChild(el("span", "bval", sv ? fmt(sv) : ""));
+      var track = el("div", "btrack"), fill = el("i"); fill.style.height = (sv ? Math.max(4, Math.round(100 * sv / wmax)) : 0) + "%";
+      track.appendChild(fill); col.appendChild(track); col.appendChild(el("span", "bname", names[i]));
+      col.title = cap(longDate(dd)) + " : " + fmt(sv);
+      bars.appendChild(col);
+    }
+  }
+
+  /* Année : une colonne par semaine, du lundi au dimanche */
+  function drawYear() {
+    var per = S.per, cnt = S.cnt, today = S.today, week0 = mondayOf(today);
+    var heat = $("heat"); heat.textContent = ""; heat.style.setProperty("--n", WEEKS);
+    var first = addDays(week0, -7 * (WEEKS - 1)), max = 3600, k;
+    for (k in per) if (per[k] > max) max = per[k];
+    var months = el("div", "months"), grid = el("div", "grid"), wd = el("div", "wdays");
+    ["Lun", "", "Mer", "", "Ven", "", ""].forEach(function (t) { wd.appendChild(el("span", "", t)); });
+    var lastMonth = -1;
+    for (var w = 0; w < WEEKS; w++) {
+      var mon = addDays(first, 7 * w), lab = "";
+      if (mon.getMonth() !== lastMonth && (w === 0 || mon.getDate() <= 7)) { lab = mon.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""); lastMonth = mon.getMonth(); }
+      months.appendChild(el("span", "", lab));
+      for (var j = 0; j < 7; j++) {
+        var day = addDays(mon, j), v = per[dkey(day)] || 0, c = cnt[dkey(day)] || 0;
+        var b = el("button", "c " + (day > today ? "fut" : "l" + level(v, max)));
+        b.type = "button";
+        if (day <= today) {
+          var txt = cap(longDate(day)) + " : " + (v ? fmt(v) + (c > 1 ? " · " + c + " sessions" : "") : "rien");
+          b.setAttribute("aria-label", txt); b.title = txt; b.setAttribute("data-t", txt);
+          if (dkey(day) === dkey(today)) b.className += " today";
+        } else b.disabled = true;
+        grid.appendChild(b);
+      }
+    }
+    var left = el("div", "heat-left"); left.appendChild(el("span", "sp")); left.appendChild(wd);
+    var right = el("div", "heat-right"); right.appendChild(months); right.appendChild(grid);
+    heat.appendChild(left); heat.appendChild(right);
+    heat.onclick = heat.onfocusin = heat.onmouseover = function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("data-t")) $("dayInfo").textContent = t.getAttribute("data-t"); };
+    heat.scrollLeft = heat.scrollWidth;   // sur petit écran : on voit les semaines les plus récentes
+  }
+
+  /* Mois : calendrier du mois choisi */
+  function drawMonth() {
+    var per = S.per, cnt = S.cnt, today = S.today, ref = new Date(today.getFullYear(), today.getMonth() - st.m, 1);
+    var last = new Date(ref.getFullYear(), ref.getMonth() + 1, 0).getDate();
+    $("vTitle").textContent = cap(ref.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }));
+    arrows("vPrev", "vNext", st.m > 0);
+    var body = $("vBody"); body.textContent = "";
+    var cal = el("div", "mcal"), tot = 0, days = 0, max = 1800, i, v;
+    ["L", "M", "M", "J", "V", "S", "D"].forEach(function (t) { cal.appendChild(el("span", "mh", t)); });
+    for (i = 1; i <= last; i++) { v = per[dkey(new Date(ref.getFullYear(), ref.getMonth(), i))] || 0; if (v > max) max = v; }
+    for (i = 0; i < (ref.getDay() + 6) % 7; i++) cal.appendChild(el("span", "mc empty"));
+    for (i = 1; i <= last; i++) {
+      var d = new Date(ref.getFullYear(), ref.getMonth(), i), k = dkey(d); v = per[k] || 0; tot += v; if (v) days++;
+      var cell = el("button", "mc l" + level(v, max) + (d > today ? " fut" : "") + (k === dkey(today) ? " today" : ""));
+      cell.type = "button"; cell.appendChild(el("span", "n", String(i)));
+      if (d <= today) {
+        var txt = cap(longDate(d)) + " : " + (v ? fmt(v) + ((cnt[k] || 0) > 1 ? " · " + cnt[k] + " sessions" : "") : "rien");
+        cell.title = txt; cell.setAttribute("aria-label", txt); cell.setAttribute("data-t", txt);
+        if (v) cell.appendChild(el("span", "v", fmt(v)));
+      } else cell.disabled = true;
+      cal.appendChild(cell);
+    }
+    cal.onclick = cal.onfocusin = cal.onmouseover = function (e) { var t = e.target.closest ? e.target.closest("[data-t]") : null; if (t) $("vInfo").textContent = t.getAttribute("data-t"); };
+    body.appendChild(cal);
+    $("vTotal").textContent = tot ? fmt(tot) + " au total, sur " + days + (days > 1 ? " jours" : " jour") : "Rien ce mois-ci.";
+    $("vInfo").textContent = "";
+  }
+
+  /* Jour : heures de la journée choisie + liste des sessions */
+  function drawDay() {
+    var today = S.today, day = addDays(today, -st.d), t0 = day.getTime(), hours = [], i;
+    for (i = 0; i < 24; i++) hours.push(0);
+    var list = [];
+    S.data.forEach(function (r) {
+      var end = r[0], beg = end - r[1] * 1000;
+      if (end < t0 || beg >= t0 + DAY) {
+        if (!(end >= t0 && end < t0 + DAY)) return;
+      }
+      if (end >= t0 && end < t0 + DAY) list.push(r);
+      for (var h = 0; h < 24; h++) {   // répartit la session sur les heures qu'elle recouvre
+        var h0 = t0 + h * 3600000, o = Math.min(end, h0 + 3600000) - Math.max(beg, h0);
+        if (o > 0) hours[h] += o / 1000;
+      }
+    });
+    $("vTitle").textContent = st.d === 0 ? "Aujourd'hui" : st.d === 1 ? "Hier" : cap(longDate(day));
+    arrows("vPrev", "vNext", st.d > 0);
+    var body = $("vBody"); body.textContent = "";
+    var max = 900, tot = 0;
+    hours.forEach(function (v) { tot += v; if (v > max) max = v; });
+    var bars = el("div", "hbars");
+    hours.forEach(function (v, h) {
+      var col = el("div", "hcol"), track = el("div", "htrack"), f = el("i");
+      f.style.height = (v ? Math.max(5, Math.round(100 * v / max)) : 0) + "%"; track.appendChild(f);
+      col.appendChild(track); col.appendChild(el("span", "hn", h % 6 === 0 ? pad(h) + " h" : ""));
+      col.title = pad(h) + " h : " + (v ? fmt(v) : "rien"); bars.appendChild(col);
+    });
+    body.appendChild(bars);
+    var ul = el("ul", "recent day-list");
+    list.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (r) {
+      var e = new Date(r[0]), b = new Date(r[0] - r[1] * 1000), li = el("li");
+      li.appendChild(el("span", "w", pad(b.getHours()) + ":" + pad(b.getMinutes()) + " – " + pad(e.getHours()) + ":" + pad(e.getMinutes())));
+      li.appendChild(el("span", "n", r[2] || "")); li.appendChild(el("span", "d", fmt(r[1]))); ul.appendChild(li);
+    });
+    if (list.length) body.appendChild(ul);
+    $("vTotal").textContent = list.length ? fmt(tot) + " au total, en " + list.length + (list.length > 1 ? " sessions" : " session") : "Rien ce jour-là.";
+    $("vInfo").textContent = "";
+  }
+
+  function drawMore() {
+    $("tMonth").setAttribute("aria-pressed", String(st.tab === "month")); $("tDay").setAttribute("aria-pressed", String(st.tab === "day"));
+    if (st.tab === "month") drawMonth(); else drawDay();
+  }
+  function step(dir) { if (st.tab === "month") st.m = Math.max(0, st.m + dir); else st.d = Math.max(0, st.d + dir); drawMore(); }
+  $("wPrev").addEventListener("click", function () { st.w++; drawWeek(); });
+  $("wNext").addEventListener("click", function () { if (st.w > 0) { st.w--; drawWeek(); } });
+  $("vPrev").addEventListener("click", function () { step(1); });
+  $("vNext").addEventListener("click", function () { step(-1); });
+  $("tMonth").addEventListener("click", function () { st.tab = "month"; drawMore(); });
+  $("tDay").addEventListener("click", function () { st.tab = "day"; drawMore(); });
 
   function render() {
     var data = load(), per = {}, cnt = {}, total = 0, byName = {}, today = startOfDay(Date.now());
@@ -57,47 +195,8 @@
       var card = el("div", "card"); card.appendChild(el("b", "", c[0])); card.appendChild(el("span", "", c[1])); cards.appendChild(card);
     });
 
-    // Calendrier : 26 semaines, une colonne par semaine, du lundi au dimanche
-    var heat = $("heat"); heat.textContent = "";
-    var first = addDays(week0, -7 * (WEEKS - 1)), max = 3600, k;
-    for (k in per) if (per[k] > max) max = per[k];
-    var months = el("div", "months"), grid = el("div", "grid"), wd = el("div", "wdays");
-    ["Lun", "", "Mer", "", "Ven", "", ""].forEach(function (t) { wd.appendChild(el("span", "", t)); });
-    var lastMonth = -1;
-    for (var w = 0; w < WEEKS; w++) {
-      var mon = addDays(first, 7 * w), lab = "";
-      if (mon.getMonth() !== lastMonth && (w === 0 || mon.getDate() <= 7)) { lab = mon.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""); lastMonth = mon.getMonth(); }
-      months.appendChild(el("span", "", lab));
-      for (var j = 0; j < 7; j++) {
-        var day = addDays(mon, j), v = per[dkey(day)] || 0, c = cnt[dkey(day)] || 0;
-        var b = el("button", "c " + (day > today ? "fut" : "l" + (v ? Math.max(1, Math.min(4, Math.ceil(4 * v / max))) : 0)));
-        b.type = "button";
-        if (day <= today) {
-          var txt = cap(longDate(day)) + " : " + (v ? fmt(v) + (c > 1 ? " · " + c + " sessions" : "") : "rien");
-          b.setAttribute("aria-label", txt); b.title = txt; b.setAttribute("data-t", txt);
-          if (dkey(day) === dkey(today)) b.className += " today";
-        } else b.disabled = true;
-        grid.appendChild(b);
-      }
-    }
-    var left = el("div", "heat-left"); left.appendChild(el("span", "sp")); left.appendChild(wd);
-    var right = el("div", "heat-right"); right.appendChild(months); right.appendChild(grid);
-    heat.appendChild(left); heat.appendChild(right);
-    heat.onclick = heat.onfocusin = heat.onmouseover = function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("data-t")) $("dayInfo").textContent = t.getAttribute("data-t"); };
-
-    // Cette semaine : 7 barres
-    var bars = $("bars"); bars.textContent = "";
-    var wmax = 1800;
-    for (i = 0; i < 7; i++) { var q = per[dkey(addDays(week0, i))] || 0; if (q > wmax) wmax = q; }
-    var names = ["L", "M", "M", "J", "V", "S", "D"];
-    for (i = 0; i < 7; i++) {
-      var dd = addDays(week0, i), s = per[dkey(dd)] || 0, col = el("div", "bcol" + (dkey(dd) === dkey(today) ? " now" : ""));
-      col.appendChild(el("span", "bval", s ? fmt(s) : ""));
-      var track = el("div", "btrack"), fill = el("i"); fill.style.height = (s ? Math.max(4, Math.round(100 * s / wmax)) : 0) + "%";
-      track.appendChild(fill); col.appendChild(track); col.appendChild(el("span", "bname", names[i]));
-      col.title = cap(longDate(dd)) + " : " + fmt(s);
-      bars.appendChild(col);
-    }
+    S = { data: data, per: per, cnt: cnt, today: today };
+    drawWeek(); drawYear(); drawMore();
 
     // Par titre
     var list = Object.keys(byName).map(function (x) { return byName[x]; }).sort(function (a, b) { return b.s - a.s; });

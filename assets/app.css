@@ -520,3 +520,10 @@ body.fs[data-style="flip"] .digits { font-size: calc(var(--d) * 0.3); }
 @keyframes flipT { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
 @keyframes flipB { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
 @media (prefers-reduced-motion: reduce) { .fc.go .ft, .fc.go .fb { animation: none; } }
+
+/* Options propres au style ou au mode */
+.side-opts.hand-opt { display: none; padding: 0 6px; }
+body[data-style="clock"]:not(.sw) .side-opts.hand-opt { display: block; }
+body[data-style="clock"] .opt-line.opt-sec { display: none; }
+.only-sw { display: none; }
+body.sw .only-sw { display: block; }

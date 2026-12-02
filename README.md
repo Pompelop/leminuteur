@@ -84,3 +84,9 @@ La fenêtre du mode avancé et la boîte « Poser mon téléphone » prennent la
 - Un titre bleu en haut au centre indique l'affichage actif : Minuteur, Chronomètre ou Horloge (`.mode-tag`, simple étiquette, sans action). L'horloge n'a plus de champ « titre ».
 - La page « Mon suivi » a le même bouton « Menu » (`assets/menu.js`, `assets/menu.css`, copie du menu du minuteur) ; ses liens mènent aux mêmes pages que partout.
 - Style d'horloge « Flip » : cartes à volets heures / minutes (+ secondes en option), chaque carte se retourne au changement (`flipCard` dans `assets/app.js`).
+
+## Options ajoutées (2 décembre)
+
+- **Aiguille des secondes** : case « Aiguille des secondes » du menu, visible quand le style « Horloge » est actif (minuteur ou horloge). Réglage commun, gardé dans `minuteur-aiguille`. Dans l'horloge à aiguilles, la case « Secondes » (chiffres) est masquée.
+- **Chronomètre, tour du rond** : menu « Tour du rond » (1, 5, 10, 15, 30 min ou 1 h), gardé dans `minuteur-tour`. La fenêtre flottante suit automatiquement.
+- **Mon suivi** : « Cette semaine » (avec flèches pour remonter) puis « Les 12 derniers mois » ; le bloc replié « Autres vues » donne le **mois** (calendrier) et le **jour** (heures + sessions). Données : `localStorage` du navigateur uniquement (`minuteur-suivi`), jamais envoyées.

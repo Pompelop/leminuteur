@@ -253,8 +253,24 @@
     return { main: (h > 0 ? h + ":" + pad(m) : pad(m)) + ":" + pad(r), cs: pad(Math.floor(ms / 10) % 100) };
   }
   function swText(ms) { var p = swParts(ms); return p.main + "." + p.cs; }
+  var swTurn = 1;   // durée d'un tour complet du rond, en minutes
+  try { var tt = parseInt(localStorage.getItem("minuteur-tour"), 10); if ([1, 5, 10, 15, 30, 60].indexOf(tt) >= 0) swTurn = tt; } catch (e) {}
+  function swTurnUi() {
+    var box = $("turns"), sum = $("turnSum"); if (!box) return;
+    if (!box.firstChild) [1, 5, 10, 15, 30, 60].forEach(function (m) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "side-btn"; b.setAttribute("data-m", m);
+      b.textContent = m === 60 ? "1 heure" : m + (m === 1 ? " minute" : " minutes");
+      b.addEventListener("click", function () {
+        swTurn = m; try { localStorage.setItem("minuteur-tour", String(m)); } catch (e) {}
+        swTurnUi(); if (sw.on) swRender();
+      });
+      box.appendChild(b);
+    });
+    Array.prototype.forEach.call(box.children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-m") === swTurn)); });
+    if (sum) sum.textContent = "Tour du rond : " + (swTurn === 60 ? "1 heure" : swTurn + " min");
+  }
   function swRender() {
-    var ms = swElapsed(), p = swParts(ms), ratio = (ms % 60000) / 60000;
+    var ms = swElapsed(), p = swParts(ms), turn = swTurn * 60000, ratio = (ms % turn) / turn;
     swMain.nodeValue = p.main; swCs.textContent = "." + p.cs;
     digits.classList.toggle("long", p.main.length > 5);
     stage.setAttribute("data-state", sw.state);
@@ -470,7 +486,7 @@
   (function () {   // réglages propres à l'horloge : dans le menu, rubrique « Réglages »
     var host = $("hrOpts"); if (!host) return;
     [["hrSec", "Secondes", "sec"], ["hrDate", "Date", "date"]].forEach(function (c) {
-      var lab = document.createElement("label"); lab.className = "opt-line";
+      var lab = document.createElement("label"); lab.className = "opt-line opt-" + c[2];
       var inp = document.createElement("input"); inp.type = "checkbox"; inp.id = c[0]; inp.checked = hr[c[2]];
       var sp = document.createElement("span"); sp.textContent = c[1];
       inp.addEventListener("change", function () {
@@ -521,6 +537,12 @@
       if (onClockPage || hr.on) return;
       go("horloge/");
     });
+    var ho = $("handOpt");
+    if (ho) ho.addEventListener("change", function () {
+      handOn = ho.checked; try { localStorage.setItem("minuteur-aiguille", handOn ? "1" : "0"); } catch (e) {}
+      applyHand(); pipSync();
+    });
+    applyHand(); swTurnUi();
     var as = $("advSimple"), aa = $("advAdv");
     if (as) as.addEventListener("click", function () { setNav(false); if (adv.on) advApi.simple(); });
     if (aa) aa.addEventListener("click", function () { setNav(false); advApi.open(); });
@@ -792,7 +814,7 @@
     var ratio = isNaN(off) || ringFg.style.opacity === "0" ? 0 : Math.max(0, Math.min(1, 1 - off / CIRC));
     return {
       style: document.body.getAttribute("data-style") || "ring", flip: hr.on && look === "flip" ? hr.flip : null, panel: cs.getPropertyValue("--panel").trim() || "#151920", words: hr.on && look === "words" && hr.grid ? { on: hr.grid.on.slice(), dots: hr.grid.dots } : null, endText: endTimeEl ? endTimeEl.textContent : "",
-      ang: { s: pipAng(sHand), m: pipAng(mHand), h: pipAng(hHand), e: pipAng(endTick) },
+      hand: handOn, ang: { s: pipAng(sHand), m: pipAng(mHand), h: pipAng(hHand), e: pipAng(endTick) },
       text: digits.textContent, label: label, ratio: ratio, state: stage.getAttribute("data-state") || "idle",
       font: dg.fontFamily, weight: dg.fontWeight,
       bg: cs.getPropertyValue("--bg").trim(), fg: cs.getPropertyValue("--fg").trim(), muted: cs.getPropertyValue("--muted").trim(),
@@ -918,7 +940,7 @@
       x.lineWidth = 1.5; x.strokeStyle = i.line; x.beginPath(); x.arc(cx, cy, R, 0, T); x.stroke();
       for (k = 0; k < 60; k++) seg(k * 6, R - (k % 5 ? 10 : 18), R - 3, k % 5 ? i.line : i.fg, k % 5 ? 2 : 3.5);
       seg(i.ang.e, R - 24, R + 2, "#e5484d", 5);
-      seg(i.ang.h, 0, R * 0.5, i.fg, 7); seg(i.ang.m, 0, R * 0.78, i.fg, 4.5); seg(i.ang.s, -12, R * 0.9, i.accent, 2);
+      seg(i.ang.h, 0, R * 0.5, i.fg, 7); seg(i.ang.m, 0, R * 0.78, i.fg, 4.5); if (i.hand !== false) seg(i.ang.s, -12, R * 0.9, i.accent, 2);
       x.fillStyle = i.fg; x.beginPath(); x.arc(cx, cy, 5, 0, T); x.fill();
     }
     if (st === "flip" && i.flip) {
@@ -1638,11 +1660,14 @@
   }
 
   // Horloge : vraie heure avec ses aiguilles et un trait rouge à l'heure de fin, écrite sous le cadran.
+  var handOn = true;
+  try { handOn = localStorage.getItem("minuteur-aiguille") !== "0"; } catch (e) {}
+  function applyHand() { if (typeof sHand !== "undefined" && sHand) sHand.style.display = handOn ? "" : "none"; var o = $("handOpt"); if (o) o.checked = handOn; }
   var hHand = $("hHand"), mHand = $("mHand"), sHand = $("sHand"), endTick = $("endTick"), endTimeEl = $("endTimeEl");
   function renderClock() {
     var now = new Date(), nowMs = now.getTime();
     var s = now.getSeconds(), m = now.getMinutes(), h = now.getHours() % 12;
-    rot(sHand, s * 6);
+    rot(sHand, s * 6); applyHand();
     rot(mHand, (m + s / 60) * 6);
     rot(hHand, (h + m / 60) * 30);
     if (hr.on) return;
