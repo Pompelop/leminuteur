@@ -971,9 +971,18 @@
     } else if (st !== "clock") {
       var px = st === "digits" ? (i.text.length <= 5 ? 130 : i.text.length <= 7 ? 96 : 72) : (i.text.length <= 5 ? 76 : i.text.length <= 7 ? 56 : 44);
       x.font = i.weight + " " + px + "px " + i.font;
-      while (px > 20 && x.measureText(i.text).width > W * (st === "digits" ? 0.86 : 0.38)) { px -= 3; x.font = i.weight + " " + px + "px " + i.font; }
+      /* Taille calculée sur un texte de référence (tous les chiffres = 0) et chiffres posés dans des cases de largeur fixe : rien ne bouge d'une seconde à l'autre */
+      var ref = i.text.replace(/\d/g, "0");
+      while (px > 20 && x.measureText(ref).width > W * (st === "digits" ? 0.86 : 0.38)) { px -= 3; x.font = i.weight + " " + px + "px " + i.font; }
       x.fillStyle = i.state === "paused" ? i.muted : i.state === "done" ? i.accent : i.fg;
-      x.fillText(i.text, cx, cy);
+      var dw = x.measureText("0").width, tw = 0, dc, cx0, k2;
+      for (k2 = 0; k2 < i.text.length; k2++) { dc = i.text.charAt(k2); tw += /\d/.test(dc) ? dw : x.measureText(dc).width; }
+      x.textAlign = "left"; cx0 = cx - tw / 2;
+      for (k2 = 0; k2 < i.text.length; k2++) {
+        dc = i.text.charAt(k2);
+        if (/\d/.test(dc)) { x.fillText(dc, cx0 + (dw - x.measureText(dc).width) / 2, cy); cx0 += dw; } else { x.fillText(dc, cx0, cy); cx0 += x.measureText(dc).width; }
+      }
+      x.textAlign = "center";
       var lab = i.label;
       if (lab) {
         x.font = "500 18px " + i.font; x.fillStyle = i.muted;
