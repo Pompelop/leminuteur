@@ -368,9 +368,7 @@ body[data-style="clock"] .end-switch { display: inline-flex; }
   .field-row { flex-wrap: wrap; justify-content: center; }
   .end-switch { position: static; transform: none; }
 }
-.adv-row { grid-template-columns: 34px minmax(0, 1fr) 78px 92px; position: relative; }
-.adv-row .adv-w { grid-column: 2 / 4; }
-.adv-row .adv-del { grid-column: 4; justify-self: end; }
+.adv-row { grid-template-columns: 34px minmax(0, 1fr) 70px 88px 32px; position: relative; }
 .adv-row.sliding { transition: transform 0.16s ease; }
 .adv-row.dragging { transition: none; z-index: 3; opacity: 1; background: var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); border-radius: 10px; }
 .adv-row.dragging .adv-grip { cursor: grabbing; }

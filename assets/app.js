@@ -204,7 +204,7 @@
     play(st.snd);
     notify(last ? "Séquence terminée" : "Étape suivante : " + (posStep(next).n || "Étape " + (next % seq.length + 1)));
     if (last) { advEnd(); return; }
-    beginStep(next, adv.auto && !st.wait);
+    beginStep(next, adv.auto);
   }
   function advTicks() {   // signaux : compte à rebours de départ (3, 2, 1) et alerte avant la fin
     var sec = Math.ceil(remaining / 1000);
@@ -1874,8 +1874,6 @@
         var n = el("input", "adv-n"); n.type = "text"; n.maxLength = 24; n.placeholder = "Nom"; n.value = s.n; n.setAttribute("data-i", i); n.setAttribute("data-f", "n"); n.setAttribute("aria-label", "Nom de l'étape " + (i + 1)); n.autocomplete = "off";
         var d = el("input", "adv-d"); d.type = "text"; d.maxLength = 8; d.placeholder = "min"; d.value = s.d; d.setAttribute("inputmode", "decimal"); d.setAttribute("data-i", i); d.setAttribute("data-f", "d"); d.setAttribute("aria-label", "Durée de l'étape " + (i + 1)); d.autocomplete = "off";
         var sel = el("select", "adv-s"); sel.innerHTML = opts(SOUNDS, s.snd); sel.setAttribute("data-i", i); sel.setAttribute("data-f", "snd"); sel.setAttribute("aria-label", "Son de fin de l'étape " + (i + 1));
-        var w = el("label", "adv-w"); var cb = el("input"); cb.type = "checkbox"; cb.checked = !!s.wait; cb.setAttribute("data-i", i); cb.setAttribute("data-f", "wait");
-        w.appendChild(cb); w.appendChild(document.createTextNode(" Attendre un clic après"));
 
         var gr = el("button", "adv-ic adv-grip"); gr.type = "button"; gr.setAttribute("data-i", i);
         gr.setAttribute("aria-label", "Déplacer l'étape " + (i + 1) + " : glisser, ou flèches haut et bas");
@@ -1883,7 +1881,7 @@
         gr.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
         var dl = el("button", "adv-ic", "×"); dl.type = "button"; dl.setAttribute("data-act", "del"); dl.setAttribute("data-i", i); dl.setAttribute("aria-label", "Supprimer l'étape " + (i + 1));
         dl.className = "adv-ic adv-del"; row.setAttribute("data-row", i);
-        row.appendChild(gr); row.appendChild(n); row.appendChild(d); row.appendChild(sel); row.appendChild(w); row.appendChild(dl);
+        row.appendChild(gr); row.appendChild(n); row.appendChild(d); row.appendChild(sel); row.appendChild(dl);
         stepsEl.appendChild(row);
       });
       if (!adv.steps.length) stepsEl.appendChild(el("p", "adv-hint", "Aucune étape. Ajoutez-en une ou choisissez un modèle."));
@@ -1897,7 +1895,6 @@
       var t = e.target, i = +t.getAttribute("data-i"), f = t.getAttribute("data-f");
       if (!f || !adv.steps[i]) return;
       if (f === "snd") adv.steps[i].snd = t.value;
-      if (f === "wait") adv.steps[i].wait = t.checked;
       persist();
     });
     stepsEl.addEventListener("click", function (e) {
