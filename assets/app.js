@@ -844,7 +844,7 @@
     if (pip.timer) { try { clearInterval(pip.timer); } catch (e) {} pip.timer = 0; }
     if (pip.video) {
       try { pip.video.pause(); if (pip.video.webkitPresentationMode === "picture-in-picture" && pip.video.webkitSetPresentationMode) pip.video.webkitSetPresentationMode("inline"); } catch (e) {}
-      try { if (navigator.mediaSession) { navigator.mediaSession.setActionHandler("play", null); navigator.mediaSession.setActionHandler("pause", null); } } catch (e) {}
+      try { if (navigator.mediaSession) { ["play", "pause", "nexttrack", "previoustrack"].forEach(function (a) { navigator.mediaSession.setActionHandler(a, null); }); } } catch (e) {}
     }
     pipRestore();
     pip.win = null; pip.ui = null; pip.video = null; pip.canvas = null; pip.lastKey = "";
@@ -1008,6 +1008,17 @@
     v.addEventListener("leavepictureinpicture", pipClosed);
     v.addEventListener("webkitpresentationmodechanged", function () { if (pip.video && v.webkitPresentationMode !== "picture-in-picture") pipClosed(); });
   }
+  /* Commandes de la fenêtre vidéo : lecture / pause agissent vraiment sur le minuteur ou le chrono ; « suivant » = un tour (chrono), « précédent » = remise à zéro */
+  function pipRunning() { return (sw.on ? sw.state : state) === "running"; }
+  function pipMedia() {
+    var ms = navigator.mediaSession; if (!ms) return;
+    function set(a, f) { try { ms.setActionHandler(a, f); } catch (e) {} }
+    set("play", function () { if (!pipRunning()) toggle(); });
+    set("pause", function () { if (pipRunning()) toggle(); });
+    set("nexttrack", function () { if (sw.on) swLap(); });
+    set("previoustrack", function () { reset(); });
+    try { ms.metadata = new MediaMetadata({ title: sw.on ? "Chronomètre" : hr.on ? "Horloge" : "Minuteur", artist: sw.on ? "Suivant : enregistrer un tour" : "" }); } catch (e) {}
+  }
   function pipFail() {
     pipClosed();
     if (pipBtn) { pipBtn.title = "Fenêtre flottante indisponible sur ce navigateur"; pipBtn.classList.add("err"); setTimeout(function () { pipBtn.classList.remove("err"); pipBtnState(); }, 2500); }
@@ -1021,8 +1032,7 @@
     try {
       if (navigator.mediaSession) {
         navigator.mediaSession.metadata = new MediaMetadata({ title: "Minuteur" });
-        navigator.mediaSession.setActionHandler("play", toggle);
-        navigator.mediaSession.setActionHandler("pause", toggle);
+        pipMedia();
       }
     } catch (e) {}
     var req = null;
