@@ -2,7 +2,7 @@
 (function () {
   var KEY = "minuteur-suivi";
   var $ = function (id) { return document.getElementById(id); };
-  var DAY = 86400000, WEEKS = 52, S = { data: [], per: {}, cnt: {}, today: startOfDay(Date.now()) }, st = { w: 0, m: 0, d: 0, tab: "month" };
+  var DAY = 86400000, WEEKS = 52, S = { data: [], per: {}, cnt: {}, today: startOfDay(Date.now()) }, st = { w: 0, m: 0, d: 0, tab: "year" };
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function load() {
     try { var a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a.filter(ok) : []; } catch (e) { return []; }
@@ -128,16 +128,16 @@
     $("vTitle").textContent = st.d === 0 ? "Aujourd'hui" : st.d === 1 ? "Hier" : cap(longDate(day));
     arrows("vPrev", "vNext", st.d > 0);
     var body = $("vBody"); body.textContent = "";
-    var max = 900, tot = 0;
+    var max = 1800, tot = 0;
     hours.forEach(function (v) { tot += v; if (v > max) max = v; });
-    var bars = el("div", "hbars");
+    var hg = el("div", "hgrid");
     hours.forEach(function (v, h) {
-      var col = el("div", "hcol"), track = el("div", "htrack"), f = el("i");
-      f.style.height = (v ? Math.max(5, Math.round(100 * v / max)) : 0) + "%"; track.appendChild(f);
-      col.appendChild(track); col.appendChild(el("span", "hn", h % 6 === 0 ? pad(h) + " h" : ""));
-      col.title = pad(h) + " h : " + (v ? fmt(v) : "rien"); bars.appendChild(col);
+      var cell = el("button", "hc l" + level(v, max)); cell.type = "button"; cell.appendChild(el("span", "n", pad(h)));
+      var txt = pad(h) + " h – " + pad((h + 1) % 24) + " h : " + (v ? fmt(v) : "rien");
+      cell.title = txt; cell.setAttribute("aria-label", txt); cell.setAttribute("data-t", txt); hg.appendChild(cell);
     });
-    body.appendChild(bars);
+    hg.onclick = hg.onfocusin = hg.onmouseover = function (e) { var t = e.target.closest ? e.target.closest("[data-t]") : null; if (t) $("vInfo").textContent = t.getAttribute("data-t"); };
+    body.appendChild(hg);
     var ul = el("ul", "recent day-list");
     list.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (r) {
       var e = new Date(r[0]), b = new Date(r[0] - r[1] * 1000), li = el("li");
@@ -149,17 +149,27 @@
     $("vInfo").textContent = "";
   }
 
+  var VNAMES = { year: "Année", month: "Mois", day: "Jour" };
   function drawMore() {
-    $("tMonth").setAttribute("aria-pressed", String(st.tab === "month")); $("tDay").setAttribute("aria-pressed", String(st.tab === "day"));
-    if (st.tab === "month") drawMonth(); else drawDay();
+    var t = st.tab;
+    $("yearBox").hidden = t !== "year"; $("vBody").hidden = t === "year";
+    $("vPrev").hidden = $("vNext").hidden = t === "year";
+    $("vSelTxt").textContent = VNAMES[t];
+    Array.prototype.forEach.call(document.querySelectorAll("#vSel .vopts button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === t)); });
+    if (t === "year") {
+      $("vTitle").textContent = "Les 12 derniers mois"; $("vTotal").textContent = ""; $("vInfo").textContent = "";
+      drawYear();
+    } else if (t === "month") drawMonth(); else drawDay();
   }
   function step(dir) { if (st.tab === "month") st.m = Math.max(0, st.m + dir); else st.d = Math.max(0, st.d + dir); drawMore(); }
   $("wPrev").addEventListener("click", function () { st.w++; drawWeek(); });
   $("wNext").addEventListener("click", function () { if (st.w > 0) { st.w--; drawWeek(); } });
   $("vPrev").addEventListener("click", function () { step(1); });
   $("vNext").addEventListener("click", function () { step(-1); });
-  $("tMonth").addEventListener("click", function () { st.tab = "month"; drawMore(); });
-  $("tDay").addEventListener("click", function () { st.tab = "day"; drawMore(); });
+  Array.prototype.forEach.call(document.querySelectorAll("#vSel .vopts button"), function (b) {
+    b.addEventListener("click", function () { st.tab = b.getAttribute("data-v"); $("vSel").open = false; drawMore(); });
+  });
+  document.addEventListener("click", function (e) { var d = $("vSel"); if (d.open && !d.contains(e.target)) d.open = false; });
 
   function render() {
     var data = load(), per = {}, cnt = {}, total = 0, byName = {}, today = startOfDay(Date.now());
@@ -196,7 +206,7 @@
     });
 
     S = { data: data, per: per, cnt: cnt, today: today };
-    drawWeek(); drawYear(); drawMore();
+    drawWeek(); drawMore();
 
     // Par titre
     var list = Object.keys(byName).map(function (x) { return byName[x]; }).sort(function (a, b) { return b.s - a.s; });

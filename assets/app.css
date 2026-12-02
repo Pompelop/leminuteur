@@ -527,3 +527,20 @@ body[data-style="clock"]:not(.sw) .side-opts.hand-opt { display: block; }
 body[data-style="clock"] .opt-line.opt-sec { display: none; }
 .only-sw { display: none; }
 body.sw .only-sw { display: block; }
+
+/* Téléphone (écran en hauteur) : décor dessiné pour l'écran en hauteur, ancré en bas, et disque du cadran plus transparent */
+@media (max-aspect-ratio: 1/1) {
+  body { background-image: var(--bg-image-p, var(--bg-image)); background-position: 50% 100%; }
+  body.has-image { --disc: rgba(255, 255, 255, 0.5); }
+  body.has-image .dial { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+}
+
+/* Menu : « Changer d'affichage » (on choisit une fonction) et « Réglages » (on règle la fonction en cours) bien distincts */
+.modes .side-btn { justify-content: flex-start; gap: 12px; }
+.modes .side-btn::before { content: ""; flex: none; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--muted); border-radius: 50%; }
+.modes .side-btn[aria-pressed="true"]::before, .modes .side-btn[aria-current="page"]::before { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 38%, transparent 42%); }
+.set-card { margin: 14px 0 6px; padding: 10px 8px 8px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; border-left: 3px solid var(--accent); }
+.set-card .side-h.set-title { margin: 0 4px 6px; color: var(--accent); }
+.set-card .menu-panel { background: var(--panel); }
+body.has-image .set-card { background: rgba(255, 255, 255, 0.62); }
+body.has-image .set-card .side-btn, body.has-image .set-card .menu summary { background: transparent; }

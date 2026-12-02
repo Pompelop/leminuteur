@@ -1510,7 +1510,21 @@
     ["Sombre", null], ["Citron", "#fff3c4"], ["Corail", "#ffd6cc"], ["Rose", "#ffdcea"], ["Lavande", "#e4dcff"], ["Ciel", "#d3ebff"],
     ["Menthe", "#d0f3e4"], ["Pistache", "#e0f4bf"], ["Pêche", "#ffe4bd"], ["Aqua", "#c9eef2"], ["Lilas", "#f1d9f7"], ["Sable", "#f6e8cf"]
   ];
-  var sceneUris = {};
+  var sceneUris = {}, scenePUris = {};
+  /* Version « téléphone » (portrait) : le décor est placé en bas et sa bande du haut est étirée pour remplir le ciel ou le mur,
+     ce qui montre le dessin en entier au lieu d'une simple bande centrale. */
+  function scenePUri(id) {
+    if (!scenePUris[id]) {
+      var sc = SCENES.filter(function (x) { return x.id === id; })[0];
+      if (!sc) return "";
+      var svg = sc.draw(), W = 900, H = 1600, SH = 1000, top = H - SH;
+      var strip = svg.replace('viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"', 'x="-350" y="0" width="1600" height="' + (top + 2) + '" viewBox="0 0 1600 24" preserveAspectRatio="none"');
+      var main = svg.replace('viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"', 'x="-350" y="' + top + '" width="1600" height="' + SH + '" viewBox="0 0 1600 1000"');
+      var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMax slice">' + strip + main + "</svg>";
+      scenePUris[id] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(out);
+    }
+    return scenePUris[id];
+  }
   function sceneUri(id) {
     if (!sceneUris[id]) {
       var s = SCENES.filter(function (x) { return x.id === id; })[0];
@@ -1533,12 +1547,13 @@
     var b = document.body;
     b.classList.remove("tone-light", "has-image");
     b.style.removeProperty("--bg");
-    b.style.removeProperty("--bg-image");
+    b.style.removeProperty("--bg-image"); b.style.removeProperty("--bg-image-p");
     if (bg.type === "color" && bg.value) {
       b.style.setProperty("--bg", bg.value);
       b.classList.add("tone-light");
     } else if (bg.type === "scene" && sceneUri(bg.value)) {
       b.style.setProperty("--bg-image", 'url("' + sceneUri(bg.value) + '")');
+      b.style.setProperty("--bg-image-p", 'url("' + scenePUri(bg.value) + '")');
       b.classList.add("tone-light", "has-image");
     } else if (bg.type === "image" && userImage) {
       b.style.setProperty("--bg-image", 'url("' + userImage + '")');

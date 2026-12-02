@@ -52,3 +52,8 @@ body.nav-open .side { transform: none; visibility: visible; transition: transfor
 .grp { display: flex; flex-direction: column; gap: 2px; }
 a.side-btn { text-decoration: none; }
 .side-btn[aria-pressed="true"], .side-btn[aria-current="page"] { color: var(--accent); font-weight: 700; }
+
+/* Menu : « Changer d'affichage » (on choisit une fonction) et « Réglages » (on règle la fonction en cours) bien distincts */
+.modes .side-btn { justify-content: flex-start; gap: 12px; }
+.modes .side-btn::before { content: ""; flex: none; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--muted); border-radius: 50%; }
+.modes .side-btn[aria-pressed="true"]::before, .modes .side-btn[aria-current="page"]::before { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 38%, transparent 42%); }

@@ -32,8 +32,8 @@
 <button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="side"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Menu</span></button>
 <div class="scrim" id="scrim"></div>
 <nav class="side" id="side" aria-label="Menu">
-  <p class="side-h">Affichage</p>
-  <div class="grp">
+  <p class="side-h">Changer d'affichage</p>
+  <div class="grp modes">
     <a class="side-btn" href="../" data-go>Minuteur</a>
     <a class="side-btn" href="../#chronometre" data-go>Chronomètre</a>
     <a class="side-btn" href="../horloge/" data-go>Horloge</a>
@@ -60,21 +60,29 @@
   <div class="wbars" id="bars"></div>
 </section>
 
-<h2>Les 12 derniers mois</h2>
-<div class="heat" id="heat" role="group" aria-label="Calendrier du temps travaillé"></div>
-<div class="heat-foot">
-  <p class="dayinfo" id="dayInfo" role="status">Touchez un jour pour voir le détail.</p>
-  <div class="legend" aria-hidden="true"><span>Moins</span><i class="c l0"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><i class="c l4"></i><span>Plus</span></div>
-</div>
-
-<details class="more" id="more">
-  <summary>Autres vues : mois et jour</summary>
-  <div class="tabs" role="group" aria-label="Vue"><button class="tab" id="tMonth" type="button" aria-pressed="true">Mois</button><button class="tab" id="tDay" type="button" aria-pressed="false">Jour</button></div>
-  <div class="vh"><h3 id="vTitle"></h3><span class="vt" id="vTotal"></span>
-    <div class="vnav"><button class="nv" id="vPrev" type="button" aria-label="Précédent">‹</button><button class="nv" id="vNext" type="button" aria-label="Suivant">›</button></div></div>
-  <div id="vBody"></div>
+<section aria-labelledby="vTitle">
+  <div class="vh"><h2 id="vTitle">Les 12 derniers mois</h2><span class="vt" id="vTotal"></span>
+    <div class="vnav">
+      <button class="nv" id="vPrev" type="button" aria-label="Précédent" hidden>‹</button><button class="nv" id="vNext" type="button" aria-label="Suivant" hidden>›</button>
+      <details class="vsel" id="vSel"><summary id="vSelTxt" aria-label="Changer de vue">Année</summary>
+        <div class="vopts" role="group" aria-label="Vue">
+          <button type="button" data-v="year" aria-pressed="true">Année</button>
+          <button type="button" data-v="month" aria-pressed="false">Mois</button>
+          <button type="button" data-v="day" aria-pressed="false">Jour</button>
+        </div>
+      </details>
+    </div>
+  </div>
+  <div id="yearBox">
+    <div class="heat" id="heat" role="group" aria-label="Calendrier du temps travaillé"></div>
+    <div class="heat-foot">
+      <p class="dayinfo" id="dayInfo" role="status">Touchez un jour pour voir le détail.</p>
+      <div class="legend" aria-hidden="true"><span>Moins</span><i class="c l0"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><i class="c l4"></i><span>Plus</span></div>
+    </div>
+  </div>
+  <div id="vBody" hidden></div>
   <p class="dayinfo" id="vInfo" role="status"></p>
-</details>
+</section>
 
 <div id="byTitleBox" hidden>
   <h2>Par titre</h2>

@@ -95,3 +95,9 @@ La fenêtre du mode avancé et la boîte « Poser mon téléphone » prennent la
 
 `headers.production` contient la ligne `X-Robots-Tag: noindex, nofollow` : les moteurs de recherche n'indexent pas le site tant qu'elle est là (utile tant que seule l'adresse `*.netlify.app` existe, pour éviter un doublon avec `leminuteur.fr`).
 **Au lancement de `leminuteur.fr`, supprimer cette ligne**, publier, puis envoyer les plans du site à Google Search Console.
+
+## Fonds sur téléphone, menu, suivi (2 décembre, suite)
+
+- **Fonds en écran vertical** : chaque décor a une version portrait (`scenePUri`) — le dessin est placé en bas et sa bande du haut est étirée pour remplir le ciel ; le disque du cadran est plus transparent. Les images importées gardent le recadrage habituel. CSS : fin de `assets/app.css` (`max-aspect-ratio: 1/1`).
+- **Menu** : « Changer d'affichage » (choix unique, pastilles rondes) est séparé de la carte « Réglages du … » (bordure bleue à gauche), qui change selon le mode.
+- **Mon suivi** : un seul menu de vue (Année, Mois, Jour) à côté du titre ; la vue choisie remplace l'année, sans cadre. Le jour s'affiche en 24 cases d'une heure.
