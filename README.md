@@ -90,3 +90,8 @@ La fenêtre du mode avancé et la boîte « Poser mon téléphone » prennent la
 - **Aiguille des secondes** : case « Aiguille des secondes » du menu, visible quand le style « Horloge » est actif (minuteur ou horloge). Réglage commun, gardé dans `minuteur-aiguille`. Dans l'horloge à aiguilles, la case « Secondes » (chiffres) est masquée.
 - **Chronomètre, tour du rond** : menu « Tour du rond » (1, 5, 10, 15, 30 min ou 1 h), gardé dans `minuteur-tour`. La fenêtre flottante suit automatiquement.
 - **Mon suivi** : « Cette semaine » (avec flèches pour remonter) puis « Les 12 derniers mois » ; le bloc replié « Autres vues » donne le **mois** (calendrier) et le **jour** (heures + sessions). Données : `localStorage` du navigateur uniquement (`minuteur-suivi`), jamais envoyées.
+
+## Avant le lancement public : indexation bloquée
+
+`headers.production` contient la ligne `X-Robots-Tag: noindex, nofollow` : les moteurs de recherche n'indexent pas le site tant qu'elle est là (utile tant que seule l'adresse `*.netlify.app` existe, pour éviter un doublon avec `leminuteur.fr`).
+**Au lancement de `leminuteur.fr`, supprimer cette ligne**, publier, puis envoyer les plans du site à Google Search Console.
