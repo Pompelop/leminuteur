@@ -21,15 +21,13 @@
 html, body { margin: 0; }
 body {
   background-color: var(--bg);
-  background-image: var(--bg-image);
-  background-size: cover;
-  background-position: center;
   color: var(--fg);
   font-family: var(--font);
   font-size: 15px;
-  background-attachment: fixed;
   line-height: 1.5;
 }
+/* Le décor est sur une couche fixe : sur iPhone, « background-attachment: fixed » est ignoré et l'image s'étirait sur toute la page, textes du bas compris */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: var(--bg-image); background-size: cover; background-position: center; background-repeat: no-repeat; }
 .app { height: 100dvh; display: flex; flex-direction: column; padding: 18px 16px; }
 
 .brand { display: block; padding: 0 10px 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
@@ -534,7 +532,7 @@ body.sw .only-sw { display: block; }
 
 /* Téléphone (écran en hauteur) : décor dessiné pour l'écran en hauteur, ancré en bas, et disque du cadran plus transparent */
 @media (max-aspect-ratio: 1/1) {
-  body { background-image: var(--bg-image-p, var(--bg-image)); background-position: 50% 100%; }
+  body::before { background-image: var(--bg-image-p, var(--bg-image)); background-position: 50% 100%; }
   body.has-image { --disc: rgba(255, 255, 255, 0.5); }
   body.has-image .dial { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 }
