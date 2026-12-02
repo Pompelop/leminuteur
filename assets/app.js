@@ -799,7 +799,7 @@
   };
   function pipMode() {
     if (window.documentPictureInPicture && documentPictureInPicture.requestWindow) return "doc";
-    if (document.pictureInPictureEnabled && window.MediaStream && window.HTMLCanvasElement && HTMLCanvasElement.prototype.captureStream) return "video";
+    if ((document.pictureInPictureEnabled || (window.HTMLVideoElement && HTMLVideoElement.prototype.webkitSetPresentationMode)) && window.MediaStream && window.HTMLCanvasElement && HTMLCanvasElement.prototype.captureStream) return "video";
     return "";
   }
   function pipOn() { return !!(pip.win || pip.video); }
@@ -835,7 +835,7 @@
   function pipClosed() {
     if (pip.timer) { try { clearInterval(pip.timer); } catch (e) {} pip.timer = 0; }
     if (pip.video) {
-      try { pip.video.pause(); pip.video.srcObject = null; if (pip.video.parentNode) pip.video.parentNode.removeChild(pip.video); } catch (e) {}
+      try { pip.video.pause(); if (pip.video.webkitPresentationMode === "picture-in-picture" && pip.video.webkitSetPresentationMode) pip.video.webkitSetPresentationMode("inline"); } catch (e) {}
       try { if (navigator.mediaSession) { navigator.mediaSession.setActionHandler("play", null); navigator.mediaSession.setActionHandler("pause", null); } } catch (e) {}
     }
     pipRestore();
@@ -982,16 +982,32 @@
       else if (!run && !v.paused && Date.now() - (pip.opened || 0) > 800) { try { v.pause(); } catch (e) {} }
     }
   }
-  function pipOpenVideo() {
+  /* Fenêtre flottante par vidéo (Safari / Mac, anciens navigateurs) : la vidéo est préparée à l'avance, car ces navigateurs
+     exigent que la demande soit faite directement dans le clic, sans attendre le chargement. */
+  function pipPrep() {
+    if (pip.vd) return;
     var c = document.createElement("canvas"); c.width = 480; c.height = 270;
     var v = document.createElement("video");
-    v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
-    v.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none";
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+    v.disablePictureInPicture = false;
+    v.style.cssText = "position:fixed;left:0;bottom:0;width:160px;height:90px;opacity:0.01;pointer-events:none;z-index:-1";
     document.body.appendChild(v);
-    pip.canvas = c; pip.video = v; pip.opened = Date.now();
-    pipDrawCanvas(pipInfo());
-    v.srcObject = c.captureStream(10);
+    pip.cv = c; pip.vd = v;
+    c.getContext("2d").fillRect(0, 0, 1, 1);
+    try { v.srcObject = c.captureStream(10); } catch (e) { pip.vd = null; return; }
     v.addEventListener("leavepictureinpicture", pipClosed);
+    v.addEventListener("webkitpresentationmodechanged", function () { if (pip.video && v.webkitPresentationMode !== "picture-in-picture") pipClosed(); });
+  }
+  function pipFail() {
+    pipClosed();
+    if (pipBtn) { pipBtn.title = "Fenêtre flottante indisponible sur ce navigateur"; pipBtn.classList.add("err"); setTimeout(function () { pipBtn.classList.remove("err"); pipBtnState(); }, 2500); }
+  }
+  function pipOpenVideo() {
+    pipPrep();
+    var v = pip.vd;
+    if (!v) { pipFail(); return; }
+    pip.canvas = pip.cv; pip.video = v; pip.opened = Date.now();
+    pipDrawCanvas(pipInfo());
     try {
       if (navigator.mediaSession) {
         navigator.mediaSession.metadata = new MediaMetadata({ title: "Minuteur" });
@@ -999,11 +1015,17 @@
         navigator.mediaSession.setActionHandler("pause", toggle);
       }
     } catch (e) {}
-    var p = v.play();
-    Promise.resolve(p).then(function () { return v.requestPictureInPicture(); }).then(function () {
+    var req = null;
+    try {
+      var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+      if (v.requestPictureInPicture) req = v.requestPictureInPicture();   // dans le clic, sans attente
+      else if (v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode("picture-in-picture")) { v.webkitSetPresentationMode("picture-in-picture"); req = Promise.resolve(); }
+    } catch (e) { req = null; }
+    if (!req) { pipFail(); return; }
+    Promise.resolve(req).then(function () {
       pip.timer = setInterval(pipTick, 250);
       pipBtnState();
-    }, function () { pipClosed(); });
+    }, pipFail);
   }
   function pipOpenDoc() {
     documentPictureInPicture.requestWindow(look === "digits" ? { width: 360, height: 220 } : { width: 340, height: 400 }).then(function (w) {
@@ -1016,7 +1038,7 @@
   }
   function pipToggle() {
     if (pipOn()) {
-      try { if (pip.win) pip.win.close(); else if (document.pictureInPictureElement) document.exitPictureInPicture(); } catch (e) {}
+      try { if (pip.win) pip.win.close(); else if (document.pictureInPictureElement) document.exitPictureInPicture(); else if (pip.video && pip.video.webkitSetPresentationMode) pip.video.webkitSetPresentationMode("inline"); } catch (e) {}
       pipClosed(); return;
     }
     var m = pipMode();
@@ -1024,7 +1046,10 @@
   }
   if (pipBtn) {
     if (!pipMode()) pipBtn.hidden = true;
-    else pipBtn.addEventListener("click", pipToggle);
+    else {
+      pipBtn.addEventListener("click", pipToggle);
+      if (pipMode() === "video") setTimeout(pipPrep, 0);
+    }
   }
   window.addEventListener("pagehide", function () { try { if (pip.win) pip.win.close(); } catch (e) {} });
 

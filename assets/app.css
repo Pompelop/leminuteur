@@ -172,6 +172,9 @@ body.fs:not(.awake), body.fs:not(.awake) * { cursor: none; }
 /* Arrière-plan : couleurs claires et dessins. Le texte devient foncé, et sur les dessins un disque dépoli garde l'heure lisible. */
 [hidden] { display: none !important; }
 .dial { background: var(--disc); border-radius: 50%; }
+/* La forme du fond suit le style : rond (anneau, traits, horloge), carré (mots), rectangle (flip, chiffres) */
+body[data-style="words"] .dial { border-radius: 7%; }
+body[data-style="flip"] .dial, body[data-style="digits"] .dial { height: calc(var(--d) * 0.52); border-radius: 12% / 20%; }
 body.tone-light {
   --surface: rgba(255, 255, 255, 0.72); --panel: #ffffff; --line: rgba(20, 30, 50, 0.16);
   --fg: #1b2230; --muted: #4d586c; --accent: #2b5d8f; --accent-ink: #ffffff;
@@ -413,6 +416,7 @@ body.fs .laps { display: none; }
 .pip-corner { right: calc(max(12px, env(safe-area-inset-right, 0px)) + 46px); }
 .pip-corner[aria-pressed="true"] { color: var(--accent); border-color: var(--line); }
 .pip-corner[hidden] { display: none; }
+.pip-corner.err { color: #e5484d; }
 .pip-ph { color: var(--muted); font-size: 14px; text-align: center; }
 .pip-ph p { margin: 0; max-width: 24ch; }
 
@@ -531,8 +535,8 @@ body.sw .only-sw { display: block; }
 /* Téléphone (écran en hauteur) : décor dessiné pour l'écran en hauteur, ancré en bas, et disque du cadran plus transparent */
 @media (max-aspect-ratio: 1/1) {
   body { background-image: var(--bg-image-p, var(--bg-image)); background-position: 50% 100%; }
-  body.has-image { --disc: rgba(255, 255, 255, 0.5); }
-  body.has-image .dial { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  body.has-image { --disc: rgba(255, 255, 255, 0.36); }
+  body.has-image .dial { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 }
 
 /* Menu : « Changer d'affichage » (on choisit une fonction) et « Réglages » (on règle la fonction en cours) bien distincts */
