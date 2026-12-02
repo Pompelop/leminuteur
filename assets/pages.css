@@ -168,3 +168,7 @@ section .wbars { margin-top: 12px; }
 .top.wide:empty { min-height: 52px; }
 
 section + section { margin-top: 30px; }
+
+.info .tags { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.info .tags li { margin: 0; padding: 4px 12px; font-size: 13px; line-height: 1.5; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; }
+.info .tm { font-size: 12.5px; color: var(--muted); }
