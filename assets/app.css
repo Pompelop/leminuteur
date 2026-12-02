@@ -460,7 +460,7 @@ body.hr.fs.hide-end-fs .endtime { visibility: visible; }
 body.hr .end-tick { display: none; }
 body.hr .ring .fg { transition: stroke-dashoffset 1s linear, opacity 0.3s; }
 body.fs .hr-opts { display: none; }
-body:not(.hr) .style-opt[data-id="words"] { display: none; }
+body:not(.hr) .style-opt[data-id="words"], body:not(.hr) .style-opt[data-id="flip"] { display: none; }
 .hrwords { position: relative; display: block; padding: 0.7em; }
 .hrg { display: grid; grid-template-columns: repeat(11, 1.28em); grid-auto-rows: 1.28em; justify-content: center; font-weight: 500; letter-spacing: 0; text-transform: uppercase; line-height: 1.28; }
 .hrg span { text-align: center; opacity: 0.17; transition: opacity 1.6s ease; }
@@ -490,3 +490,33 @@ body.hr .side-opts.only-hr { display: grid; gap: 0; padding: 0 6px 4px; }
 .side-opts .opt-line { display: flex; align-items: center; gap: 10px; height: 32px; margin: 0; padding: 0 4px; font-size: 14px; color: var(--muted); cursor: pointer; }
 .side-opts input { accent-color: var(--accent); }
 body.has-image .side-h { width: fit-content; padding: 4px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.62); }
+
+/* Titre du mode, en haut au centre : Minuteur, Chronomètre ou Horloge */
+.mode-tag { position: fixed; z-index: 15; top: max(12px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; height: 30px; padding: 0 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); pointer-events: none; white-space: nowrap; }
+.mode-tag span { display: inline-flex; align-items: center; height: 22px; padding: 0 11px; font: 600 11px/1 var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); background: rgba(157, 187, 216, 0.16); border-radius: 999px; }
+body.has-image .mode-tag { background: rgba(255, 255, 255, 0.7); }
+body.fs .mode-tag, body.adv-open .mode-tag { display: none; }
+
+/* L'horloge n'a pas de titre à saisir */
+body.hr .title-input { display: none; }
+
+/* Style « Flip » : cartes à volets (heures, minutes, secondes) */
+body[data-style="flip"] .digits { font-size: calc(var(--d) * 0.25); line-height: 1; letter-spacing: 0; font-weight: 700; color: var(--fg); }
+body.fs[data-style="flip"] .digits { font-size: calc(var(--d) * 0.3); }
+@media (max-width: 600px) { body[data-style="flip"] .digits { font-size: calc(var(--d) * 0.215); } }
+.hrflip { display: flex; align-items: flex-end; justify-content: center; gap: 0.09em; }
+.fc { position: relative; width: 1.5em; height: 1.5em; perspective: 5em; font-variant-numeric: tabular-nums; }
+.fc.fs2 { font-size: 0.34em; margin-left: 0.12em; }
+.fh { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: var(--panel); backface-visibility: hidden; }
+.fh.t, .fh.ft { top: 0; border-radius: 0.1em 0.1em 0 0; transform-origin: 50% 100%; }
+.fh.bt, .fh.fb { bottom: 0; border-radius: 0 0 0.1em 0.1em; transform-origin: 50% 0; }
+.fh b { position: absolute; left: 0; right: 0; height: 200%; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.fh.t b, .fh.ft b { top: 0; }
+.fh.bt b, .fh.fb b { top: -100%; }
+.fh.ft { z-index: 3; } .fh.fb { z-index: 3; transform: rotateX(90deg); } .fh.t { z-index: 1; } .fh.bt { z-index: 1; }
+.fc::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 0.035em; margin-top: -0.0175em; background: rgba(0, 0, 0, 0.55); z-index: 6; }
+.fc.go .ft { animation: flipT 0.3s ease-in forwards; }
+.fc.go .fb { animation: flipB 0.3s 0.3s ease-out forwards; }
+@keyframes flipT { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+@keyframes flipB { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+@media (prefers-reduced-motion: reduce) { .fc.go .ft, .fc.go .fb { animation: none; } }

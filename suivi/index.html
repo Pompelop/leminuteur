@@ -23,11 +23,25 @@
 <link rel="manifest" href="../site.webmanifest">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/menu.css">
 <script src="../assets/theme.js"></script>
 <script src="../assets/suivi.js" defer></script>
+<script src="../assets/menu.js" defer></script>
 </head>
 <body class="page">
-<header class="top wide"><a class="home" href="../index.html">← Retour au minuteur</a></header>
+<button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="side"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Menu</span></button>
+<div class="scrim" id="scrim"></div>
+<nav class="side" id="side" aria-label="Menu">
+  <p class="side-h">Affichage</p>
+  <div class="grp">
+    <a class="side-btn" href="../" data-go>Minuteur</a>
+    <a class="side-btn" href="../#chronometre" data-go>Chronomètre</a>
+    <a class="side-btn" href="../horloge/" data-go>Horloge</a>
+  </div>
+  <p class="side-h">Général</p>
+  <a class="side-btn" href="index.html" aria-current="page">Mon suivi</a>
+</nav>
+<header class="top wide"></header>
 <main class="doc wide">
 <h1>Mon suivi</h1>
 <p class="lead">Le temps passé à travailler avec le minuteur. Chaque minuteur mené jusqu'au bout s'ajoute ici.</p>

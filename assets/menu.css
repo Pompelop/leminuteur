@@ -1,0 +1,54 @@
+/* Menu du site (copie du menu du minuteur pour la page « Mon suivi ») : à garder identique à assets/app.css */
+/* Menu : colonne sur le côté (grand écran), ou tiroir derrière le bouton à 3 barres (petit écran) */
+.burger {
+  position: absolute; z-index: 40; top: max(12px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; cursor: pointer;
+  background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 10px;
+  font: 700 12px/1 var(--font); letter-spacing: 0.18em; text-transform: uppercase;
+}
+.burger:hover, body.nav-open .burger { color: var(--fg); }
+.bars { display: grid; gap: 4px; width: 18px; }
+.bars i { display: block; height: 2px; border-radius: 2px; background: currentColor; }
+.scrim { display: none; position: fixed; inset: 0; z-index: 25; background: rgba(0, 0, 0, 0.4); }
+body.nav-open .scrim { display: block; }
+.side {
+  position: fixed; z-index: 30; top: 0; left: 0; bottom: 0; width: min(300px, 86vw); overflow-y: auto;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 68px 12px 16px max(12px, env(safe-area-inset-left, 0px));
+  background: var(--panel); box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
+  transform: translateX(-105%); visibility: hidden; transition: transform 0.25s ease, visibility 0s linear 0.25s;
+}
+body.nav-open .side { transform: none; visibility: visible; transition: transform 0.25s ease; }
+.side .brand { display: none; }
+.menu { position: relative; }
+.menu summary, .side-btn {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; height: 40px; padding: 0 10px; text-align: left;
+  font: 500 14px/1 var(--font); color: var(--muted); background: transparent;
+  border: 1px solid transparent; border-radius: 9px;
+}
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary::after { content: "\25B8"; font-size: 11px; opacity: 0.8; }
+.menu[open] summary::after { content: "\25BE"; }
+.menu summary:hover, .menu[open] summary, .side-btn:hover { color: var(--fg); border-color: var(--line); }
+.menu-panel { margin: 6px 0 10px; padding: 8px; display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.side-links { display: flex; flex-direction: column; margin-top: 14px; }
+.side-links a { width: fit-content; padding: 7px 10px; font-size: 13px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.side-links a:hover { color: var(--fg); text-decoration: underline; }
+/* Grand écran : le menu s'ouvre en liste déroulante sous le bouton « Minuteur » */
+@media (min-width: 900px) {
+  .scrim, body.nav-open .scrim { display: none; }
+  .side {
+    top: calc(max(12px, env(safe-area-inset-top, 0px)) + 46px); left: max(12px, env(safe-area-inset-left, 0px)); bottom: auto;
+    width: 284px; max-height: calc(100dvh - 90px); padding: 8px;
+    border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+    transform: translateY(-6px); opacity: 0; transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s;
+  }
+  body.nav-open .side { transform: none; opacity: 1; transition: opacity 0.15s ease, transform 0.15s ease; }
+}
+
+.side-h { margin: 14px 4px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.side-h:first-of-type { margin-top: 2px; }
+.grp { display: flex; flex-direction: column; gap: 2px; }
+a.side-btn { text-decoration: none; }
+.side-btn[aria-pressed="true"], .side-btn[aria-current="page"] { color: var(--accent); font-weight: 700; }

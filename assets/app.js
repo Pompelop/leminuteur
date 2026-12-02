@@ -331,7 +331,7 @@
   lapBtn.addEventListener("click", swLap);
 
   /* ===== Mode horloge : l'heure qu'il est, avec les mêmes styles que le minuteur ===== */
-  var hr = { on: false, sec: true, date: true, timer: null, prevAdv: false, prevLook: "ring", grid: null, wordsKey: "", dateKey: "", lastRatio: 0 };
+  var hr = { on: false, sec: true, date: true, timer: null, prevAdv: false, prevLook: "ring", grid: null, flip: null, wordsKey: "", dateKey: "", lastRatio: 0 };
   (function () { try { var o = JSON.parse(localStorage.getItem("minuteur-horloge") || "{}"); if (o.sec === false) hr.sec = false; if (o.date === false) hr.date = false; } catch (e) {} })();
   var hrMain = document.createTextNode(""), hrSecEl = document.createElement("span");
   hrSecEl.className = "cs";
@@ -380,6 +380,28 @@
   function hrSay(h, m) {   // la même heure, écrite pour les lecteurs d'écran
     var t = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m; return t;
   }
+  /* Style « Flip » : des cartes à volets, comme une horloge à palettes. Chaque carte se retourne quand son nombre change. */
+  var hrFlip = document.createElement("div"); hrFlip.className = "hrflip"; hrFlip.setAttribute("aria-hidden", "true");
+  function flipCard(cls) {
+    var el = document.createElement("div"); el.className = "fc " + cls;
+    function half(c) { var h = document.createElement("div"); h.className = "fh " + c; var b = document.createElement("b"); h.appendChild(b); el.appendChild(h); return b; }
+    var t = half("t"), bt = half("bt"), ft = half("ft"), fb = half("fb"), cur = null, timer = 0;
+    function all(v) { t.textContent = bt.textContent = ft.textContent = fb.textContent = v; }
+    function done() { clearTimeout(timer); timer = 0; el.classList.remove("go"); bt.textContent = cur; ft.textContent = cur; }
+    return {
+      el: el,
+      set: function (v) {
+        if (v === cur) return;
+        if (cur === null) { cur = v; all(v); return; }
+        if (timer) done();
+        ft.textContent = cur; fb.textContent = v; t.textContent = v; cur = v;
+        void el.offsetWidth; el.classList.add("go");
+        timer = setTimeout(done, 650);
+      }
+    };
+  }
+  var hrFl = { h: flipCard("fh2"), m: flipCard("fm2"), s: flipCard("fs2") };
+  hrFlip.appendChild(hrFl.h.el); hrFlip.appendChild(hrFl.m.el); hrFlip.appendChild(hrFl.s.el);
   function hrRender() {
     var d = new Date(), h = d.getHours(), m = d.getMinutes(), sec = d.getSeconds();
     if (look === "words") {
@@ -392,6 +414,12 @@
         hrWords.querySelector("#hrSr").textContent = hrSay(h, m);
       }
       if (digits.firstChild !== hrWords) { digits.textContent = ""; digits.appendChild(hrWords); }
+      digits.classList.remove("long");
+    } else if (look === "flip") {
+      if (digits.firstChild !== hrFlip) { digits.textContent = ""; digits.appendChild(hrFlip); }
+      hrFl.h.set(pad(h)); hrFl.m.set(pad(m)); hrFl.s.set(pad(sec));
+      hrFl.s.el.style.display = hr.sec ? "" : "none";
+      hr.flip = { h: pad(h), m: pad(m), s: hr.sec ? pad(sec) : null };
       digits.classList.remove("long");
     } else {
       if (digits.firstChild !== hrWrap) { digits.textContent = ""; digits.appendChild(hrWrap); }
@@ -422,7 +450,7 @@
       document.body.classList.remove("adv"); document.body.classList.add("hr");
       stepLabelEl.hidden = true;
       var sl = load("minuteur-style-horloge");
-      setLook(["ring", "ticks", "clock", "digits", "words"].indexOf(sl) >= 0 ? sl : "digits", false);
+      setLook(["ring", "ticks", "clock", "digits", "words", "flip"].indexOf(sl) >= 0 ? sl : "digits", false);
       clearInterval(hr.timer); hr.timer = setInterval(hrRender, 200);
       requestWake(); hrRender();
     } else {
@@ -431,7 +459,7 @@
       adv.on = hr.prevAdv;
       digits.textContent = ""; ringFg.style.transition = ""; endTimeEl.textContent = ""; lastLit = -1;
       if (hr.title) document.title = hr.title;
-      setLook(adv.on && hr.prevLook === "clock" ? "ring" : hr.prevLook === "words" ? "ring" : hr.prevLook, false);
+      setLook(adv.on && hr.prevLook === "clock" ? "ring" : hr.prevLook === "words" || hr.prevLook === "flip" ? "ring" : hr.prevLook, false);
       reset();
     }
     modeUi(); hrLabels();
@@ -458,9 +486,12 @@
      Un seul bouton par affichage, dans le menu. L'horloge a sa propre page (/horloge/), le minuteur et le chronomètre
      partagent la page d'accueil. */
   var advApi = {};
+  var modeTag = document.createElement("div"); modeTag.className = "mode-tag"; modeTag.setAttribute("aria-hidden", "true");
+  var modeTagText = document.createElement("span"); modeTag.appendChild(modeTagText); document.body.appendChild(modeTag);
   function modeUi() {
     var m = (typeof sw !== "undefined" && sw.on) ? "sw" : (typeof hr !== "undefined" && hr.on) ? "hr" : "timer";
     [["tmBtn", "timer"], ["swBtn", "sw"], ["hrBtn", "hr"]].forEach(function (p) { var e = $(p[0]); if (e) e.setAttribute("aria-pressed", String(m === p[1])); });
+    modeTagText.textContent = m === "sw" ? "Chronomètre" : m === "hr" ? "Horloge" : "Minuteur";
     var h = $("setHead"); if (h) h.textContent = "Réglages " + (m === "sw" ? "du chronomètre" : m === "hr" ? "de l'horloge" : "du minuteur");
     var on = typeof adv !== "undefined" && adv.on;
     var a = $("advAdv"), b = $("advSimple"); if (a) a.setAttribute("aria-pressed", String(on)); if (b) b.setAttribute("aria-pressed", String(!on));
@@ -760,7 +791,7 @@
     var off = parseFloat(ringFg.style.strokeDashoffset);
     var ratio = isNaN(off) || ringFg.style.opacity === "0" ? 0 : Math.max(0, Math.min(1, 1 - off / CIRC));
     return {
-      style: document.body.getAttribute("data-style") || "ring", words: hr.on && look === "words" && hr.grid ? { on: hr.grid.on.slice(), dots: hr.grid.dots } : null, endText: endTimeEl ? endTimeEl.textContent : "",
+      style: document.body.getAttribute("data-style") || "ring", flip: hr.on && look === "flip" ? hr.flip : null, panel: cs.getPropertyValue("--panel").trim() || "#151920", words: hr.on && look === "words" && hr.grid ? { on: hr.grid.on.slice(), dots: hr.grid.dots } : null, endText: endTimeEl ? endTimeEl.textContent : "",
       ang: { s: pipAng(sHand), m: pipAng(mHand), h: pipAng(hHand), e: pipAng(endTick) },
       text: digits.textContent, label: label, ratio: ratio, state: stage.getAttribute("data-state") || "idle",
       font: dg.fontFamily, weight: dg.fontWeight,
@@ -890,7 +921,15 @@
       seg(i.ang.h, 0, R * 0.5, i.fg, 7); seg(i.ang.m, 0, R * 0.78, i.fg, 4.5); seg(i.ang.s, -12, R * 0.9, i.accent, 2);
       x.fillStyle = i.fg; x.beginPath(); x.arc(cx, cy, 5, 0, T); x.fill();
     }
-    if (st === "words" && i.words) {
+    if (st === "flip" && i.flip) {
+      var cw = W * 0.4, ch = cw * 1.05, gx2 = cx - cw - 6, gy2 = cy - ch / 2 - 8;
+      [[i.flip.h, gx2], [i.flip.m, cx + 6]].forEach(function (c) {
+        x.fillStyle = i.panel; x.beginPath(); x.roundRect ? x.roundRect(c[1], gy2, cw, ch, 14) : x.rect(c[1], gy2, cw, ch); x.fill();
+        x.fillStyle = i.fg; x.font = "700 " + Math.round(ch * 0.78) + "px " + i.font; x.fillText(c[0], c[1] + cw / 2, gy2 + ch / 2 + 4);
+        x.fillStyle = "rgba(0,0,0,0.55)"; x.fillRect(c[1], gy2 + ch / 2 - 1.5, cw, 3);
+      });
+      if (i.flip.s) { x.fillStyle = i.muted; x.font = "500 22px " + i.font; x.fillText(i.flip.s, cx, gy2 + ch + 26); }
+    } else     if (st === "words" && i.words) {
       var gs = Math.min(W, H) * 0.074, gx = cx - gs * 5, gy = cy - gs * 4.5;
       x.font = "500 " + Math.round(gs * 0.62) + "px " + i.font; x.textAlign = "center"; x.textBaseline = "middle";
       var rows = ["ILAESTBMIDI", "MINUITPDEUX", "UNETROISVLR", "QUATRECINQK", "SIXSEPTHUIT", "NEUFDIXONZE", "HEURESETPNB", "MOINSLEDIXZ", "QUARTDEMIEF", "VINGTCINQXY"], rr, cc;
@@ -1625,10 +1664,11 @@
       return '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">' + o + "</svg>";
     })(),
     clock: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke-width="2" style="stroke:var(--muted)"/><line x1="24" y1="5" x2="24" y2="12" stroke="#e5484d" stroke-width="3.4" stroke-linecap="round" transform="rotate(130 24 24)"/><line x1="24" y1="24" x2="24" y2="15" stroke-width="3" stroke-linecap="round" transform="rotate(205 24 24)" style="stroke:var(--fg)"/><line x1="24" y1="24" x2="24" y2="9" stroke-width="2.4" stroke-linecap="round" transform="rotate(60 24 24)" style="stroke:var(--fg)"/><circle cx="24" cy="24" r="2.2" style="fill:var(--fg)"/></svg>',
+    flip: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><g style="fill:var(--fg)"><rect x="5" y="11" width="17" height="26" rx="3" opacity="0.2"/><rect x="26" y="11" width="17" height="26" rx="3" opacity="0.2"/></g><g style="fill:var(--bg)"><rect x="5" y="23.2" width="17" height="1.6"/><rect x="26" y="23.2" width="17" height="1.6"/></g><text x="13.5" y="30" text-anchor="middle" font-size="16" font-weight="700" font-family="system-ui, sans-serif" style="fill:var(--fg)">9</text><text x="34.5" y="30" text-anchor="middle" font-size="16" font-weight="700" font-family="system-ui, sans-serif" style="fill:var(--fg)">0</text></svg>',
     words: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true" fill="currentColor"><g style="fill:var(--fg)">' + (function () { var o = "", r, c, on = { "0,0": 1, "0,1": 1, "0,3": 1, "0,4": 1, "0,5": 1, "2,0": 1, "2,1": 1, "2,2": 1, "2,3": 1 }; for (r = 0; r < 5; r++) for (c = 0; c < 6; c++) o += '<rect x="' + (6 + c * 6.6) + '" y="' + (9 + r * 6.6) + '" width="4" height="4" rx="1" opacity="' + (on[r + "," + c] ? 1 : 0.2) + '"/>'; return o; })() + '</g></svg>',
     digits: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><text x="24" y="31" text-anchor="middle" font-size="19" font-weight="300" font-family="system-ui, sans-serif" style="fill:var(--fg)">5:00</text></svg>'
   };
-  var STYLES = [["ring", "Anneau"], ["ticks", "Traits"], ["clock", "Horloge"], ["digits", "Chiffres"], ["words", "Mots"]];
+  var STYLES = [["ring", "Anneau"], ["ticks", "Traits"], ["clock", "Horloge"], ["digits", "Chiffres"], ["words", "Mots"], ["flip", "Flip"]];
   var stylesEl = $("styles"), look = "ring";
 
   function setLook(id, save) {
@@ -1653,7 +1693,7 @@
     stylesEl.appendChild(b);
   });
   var savedLook = load("minuteur-style");
-  setLook(STYLES.some(function (s) { return s[0] === savedLook && s[0] !== "words"; }) ? savedLook : "ring", false);
+  setLook(STYLES.some(function (s) { return s[0] === savedLook && s[0] !== "words" && s[0] !== "flip"; }) ? savedLook : "ring", false);
   if (adv.on && look === "clock") setLook("ring", false);
   try { if (sessionStorage.getItem("minuteur-menu")) { sessionStorage.removeItem("minuteur-menu"); setNav(true); } } catch (e) {}
   if (/^#chronometre$/i.test(location.hash)) swSet(true);

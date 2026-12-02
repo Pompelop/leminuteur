@@ -122,3 +122,5 @@ body.page { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.7 v
   --surface: rgba(255, 255, 255, 0.72); --panel: #ffffff; --line: rgba(20, 30, 50, 0.16);
   --fg: #1b2230; --muted: #4d586c; --accent: #2b5d8f;
 }
+
+.top.wide:empty { min-height: 52px; }

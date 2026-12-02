@@ -78,3 +78,9 @@ Le code est dans la section « Navigation entre les trois affichages » de `asse
 Grille fixe de 11 × 10 lettres (`HR_ROWS` dans `assets/app.js`) : les mêmes mots s'allument et s'éteignent en fondu (« Il est … heures … », pas de 5 minutes, 4 points dans les coins pour les minutes restantes). La fonction `hrGrid(h, m)` renvoie les cases allumées ; le mode flottant en image (canvas) redessine la même grille.
 
 La fenêtre du mode avancé et la boîte « Poser mon téléphone » prennent la couleur du fond choisi (clair ou sombre).
+
+## Titre du mode, page « Mon suivi », style « Flip »
+
+- Un titre bleu en haut au centre indique l'affichage actif : Minuteur, Chronomètre ou Horloge (`.mode-tag`, simple étiquette, sans action). L'horloge n'a plus de champ « titre ».
+- La page « Mon suivi » a le même bouton « Menu » (`assets/menu.js`, `assets/menu.css`, copie du menu du minuteur) ; ses liens mènent aux mêmes pages que partout.
+- Style d'horloge « Flip » : cartes à volets heures / minutes (+ secondes en option), chaque carte se retourne au changement (`flipCard` dans `assets/app.js`).
