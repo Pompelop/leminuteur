@@ -269,6 +269,13 @@
     Array.prototype.forEach.call(box.children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-m") === swTurn)); });
     if (sum) sum.textContent = "Tour du rond : " + (swTurn === 60 ? "1 heure" : swTurn + " min");
   }
+  /* Style horloge : les aiguilles partent de 0 (midi) et mesurent le temps écoulé : secondes, minutes, heures */
+  function swClockHands(ms) {
+    var sec = ms / 1000;
+    rot(sHand, (sec % 60) * 6); applyHand();
+    rot(mHand, ((sec / 60) % 60) * 6);
+    rot(hHand, ((sec / 3600) % 12) * 30);
+  }
   function swRender() {
     var ms = swElapsed(), p = swParts(ms), turn = swTurn * 60000, ratio = (ms % turn) / turn;
     swMain.nodeValue = p.main; swCs.textContent = "." + p.cs;
@@ -277,6 +284,7 @@
     ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio));
     ringFg.style.opacity = ms > 0 ? "1" : "0";
     if (look === "ticks") renderTicks(ratio);
+    if (look === "clock") swClockHands(ms);
     if (interacted) document.title = p.main + " · Chronomètre";
     startBtn.textContent = sw.state === "running" ? "Pause" : sw.state === "paused" ? "Reprendre" : "Démarrer";
     startBtn.disabled = false;
@@ -814,7 +822,7 @@
     var ratio = isNaN(off) || ringFg.style.opacity === "0" ? 0 : Math.max(0, Math.min(1, 1 - off / CIRC));
     return {
       style: document.body.getAttribute("data-style") || "ring", flip: hr.on && look === "flip" ? hr.flip : null, panel: cs.getPropertyValue("--panel").trim() || "#151920", words: hr.on && look === "words" && hr.grid ? { on: hr.grid.on.slice(), dots: hr.grid.dots } : null, endText: endTimeEl ? endTimeEl.textContent : "",
-      hand: handOn, ang: { s: pipAng(sHand), m: pipAng(mHand), h: pipAng(hHand), e: pipAng(endTick) },
+      noEnd: sw.on || hr.on, sw: sw.on, hand: handOn, ang: { s: pipAng(sHand), m: pipAng(mHand), h: pipAng(hHand), e: pipAng(endTick) },
       text: digits.textContent, label: label, ratio: ratio, state: stage.getAttribute("data-state") || "idle",
       font: dg.fontFamily, weight: dg.fontWeight,
       bg: cs.getPropertyValue("--bg").trim(), fg: cs.getPropertyValue("--fg").trim(), muted: cs.getPropertyValue("--muted").trim(),
@@ -939,7 +947,7 @@
     } else if (st === "clock") {
       x.lineWidth = 1.5; x.strokeStyle = i.line; x.beginPath(); x.arc(cx, cy, R, 0, T); x.stroke();
       for (k = 0; k < 60; k++) seg(k * 6, R - (k % 5 ? 10 : 18), R - 3, k % 5 ? i.line : i.fg, k % 5 ? 2 : 3.5);
-      seg(i.ang.e, R - 24, R + 2, "#e5484d", 5);
+      if (!i.noEnd) seg(i.ang.e, R - 24, R + 2, "#e5484d", 5);
       seg(i.ang.h, 0, R * 0.5, i.fg, 7); seg(i.ang.m, 0, R * 0.78, i.fg, 4.5); if (i.hand !== false) seg(i.ang.s, -12, R * 0.9, i.accent, 2);
       x.fillStyle = i.fg; x.beginPath(); x.arc(cx, cy, 5, 0, T); x.fill();
     }
@@ -972,6 +980,8 @@
         while (lab.length > 3 && x.measureText(lab).width > W * 0.5) lab = lab.slice(0, -2) + "…";
         x.fillText(lab, cx, st === "digits" ? cy - 78 : cy - 50);
       }
+    } else if (i.sw) {
+      var tp = 34; x.font = i.weight + " " + tp + "px " + i.font; x.fillStyle = i.state === "paused" ? i.muted : i.fg; x.fillText(i.text, cx, cy + R * 0.48);
     } else if (i.endText) {
       x.font = "500 18px " + i.font; x.fillStyle = i.muted; x.fillText(i.endText, cx, H - 12);
     }
@@ -1705,6 +1715,7 @@
   function applyHand() { if (typeof sHand !== "undefined" && sHand) sHand.style.display = handOn ? "" : "none"; var o = $("handOpt"); if (o) o.checked = handOn; }
   var hHand = $("hHand"), mHand = $("mHand"), sHand = $("sHand"), endTick = $("endTick"), endTimeEl = $("endTimeEl");
   function renderClock() {
+    if (sw.on) { swClockHands(swElapsed()); return; }
     var now = new Date(), nowMs = now.getTime();
     var s = now.getSeconds(), m = now.getMinutes(), h = now.getHours() % 12;
     rot(sHand, s * 6); applyHand();
