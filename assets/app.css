@@ -535,8 +535,8 @@ body.sw .only-sw { display: block; }
 /* Téléphone (écran en hauteur) : décor dessiné pour l'écran en hauteur, ancré en bas, et disque du cadran plus transparent */
 @media (max-aspect-ratio: 1/1) {
   body { background-image: var(--bg-image-p, var(--bg-image)); background-position: 50% 100%; }
-  body.has-image { --disc: rgba(255, 255, 255, 0.36); }
-  body.has-image .dial { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  body.has-image { --disc: rgba(255, 255, 255, 0.5); }
+  body.has-image .dial { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 }
 
 /* Menu : « Changer d'affichage » (on choisit une fonction) et « Réglages » (on règle la fonction en cours) bien distincts */

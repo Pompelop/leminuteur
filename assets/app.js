@@ -1542,9 +1542,9 @@
     if (!scenePUris[id]) {
       var sc = SCENES.filter(function (x) { return x.id === id; })[0];
       if (!sc) return "";
-      var svg = sc.draw(), W = 900, H = 1600, SH = 1000, top = H - SH;
-      var strip = svg.replace('viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"', 'x="-350" y="0" width="1600" height="' + (top + 2) + '" viewBox="0 0 1600 24" preserveAspectRatio="none"');
-      var main = svg.replace('viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"', 'x="-350" y="' + top + '" width="1600" height="' + SH + '" viewBox="0 0 1600 1000"');
+      var svg = sc.draw(), W = 900, H = 1600, SH = Math.round(W * 1000 / 1600), top = H - SH;
+      var strip = svg.replace('viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"', 'x="0" y="0" width="' + W + '" height="' + (top + 2) + '" viewBox="0 0 1600 24" preserveAspectRatio="none"');
+      var main = svg.replace('viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"', 'x="0" y="' + top + '" width="' + W + '" height="' + SH + '" viewBox="0 0 1600 1000"');
       var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMax slice">' + strip + main + "</svg>";
       scenePUris[id] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(out);
     }
