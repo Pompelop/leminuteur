@@ -49,36 +49,38 @@
     }
   }
 
-  /* Année : une colonne par semaine, du lundi au dimanche */
+  /* Année en cours : un carré par semaine (du lundi au dimanche), rangé mois par mois, pour que tout tienne sans défiler */
   function drawYear() {
-    var per = S.per, cnt = S.cnt, today = S.today, week0 = mondayOf(today);
-    var heat = $("heat"); heat.textContent = ""; heat.style.setProperty("--n", WEEKS);
-    var first = addDays(week0, -7 * (WEEKS - 1)), max = 3600, k;
-    for (k in per) if (per[k] > max) max = per[k];
-    var months = el("div", "months"), grid = el("div", "grid"), wd = el("div", "wdays");
-    ["Lun", "", "Mer", "", "Ven", "", ""].forEach(function (t) { wd.appendChild(el("span", "", t)); });
-    var lastMonth = -1;
-    for (var w = 0; w < WEEKS; w++) {
-      var mon = addDays(first, 7 * w), lab = "";
-      if (mon.getMonth() !== lastMonth && (w === 0 || mon.getDate() <= 7)) { lab = mon.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""); lastMonth = mon.getMonth(); }
-      months.appendChild(el("span", "", lab));
-      for (var j = 0; j < 7; j++) {
-        var day = addDays(mon, j), v = per[dkey(day)] || 0, c = cnt[dkey(day)] || 0;
-        var b = el("button", "c " + (day > today ? "fut" : "l" + level(v, max)));
-        b.type = "button";
-        if (day <= today) {
-          var txt = cap(longDate(day)) + " : " + (v ? fmt(v) + (c > 1 ? " · " + c + " sessions" : "") : "rien");
-          b.setAttribute("aria-label", txt); b.title = txt; b.setAttribute("data-t", txt);
-          if (dkey(day) === dkey(today)) b.className += " today";
-        } else b.disabled = true;
-        grid.appendChild(b);
+    var per = S.per, today = S.today, yr = today.getFullYear(), heat = $("heat"); heat.textContent = "";
+    var jan1 = new Date(yr, 0, 1), dec31 = new Date(yr, 11, 31), weeks = [], mon = mondayOf(jan1), max = 7200, k;
+    while (mon <= dec31) {
+      var tot = 0, days = 0, j, day, m0 = mon < jan1 ? 0 : mon.getMonth();
+      for (j = 0; j < 7; j++) {
+        day = addDays(mon, j);
+        if (day.getFullYear() !== yr || day > today) continue;
+        k = per[dkey(day)] || 0; tot += k; if (k) days++;
       }
+      weeks.push({ mon: mon, month: m0, tot: tot, days: days });
+      if (tot > max) max = tot;
+      mon = addDays(mon, 7);
     }
-    var left = el("div", "heat-left"); left.appendChild(el("span", "sp")); left.appendChild(wd);
-    var right = el("div", "heat-right"); right.appendChild(months); right.appendChild(grid);
-    heat.appendChild(left); heat.appendChild(right);
+    var cur = mondayOf(today), box = el("div", "ymonths"), blocks = [];
+    for (k = 0; k < 12; k++) {
+      var bl = el("div", "ym"), lab = el("span", "yl", new Date(yr, k, 1).toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""));
+      bl.appendChild(lab); bl.appendChild(el("div", "yw")); blocks.push(bl); box.appendChild(bl);
+    }
+    weeks.forEach(function (w) {
+      var fut = w.mon > today, b = el("button", "c " + (fut ? "fut" : "l" + level(w.tot, max)));
+      b.type = "button";
+      if (!fut) {
+        var end = addDays(w.mon, 6), txt = "Semaine du " + w.mon.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " au " + end.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " : " + (w.tot ? fmt(w.tot) + " · " + w.days + (w.days > 1 ? " jours" : " jour") : "rien");
+        b.setAttribute("aria-label", txt); b.title = txt; b.setAttribute("data-t", txt);
+        if (dkey(w.mon) === dkey(cur)) b.className += " today";
+      } else b.disabled = true;
+      blocks[w.month].lastChild.appendChild(b);
+    });
+    heat.appendChild(box);
     heat.onclick = heat.onfocusin = heat.onmouseover = function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("data-t")) $("dayInfo").textContent = t.getAttribute("data-t"); };
-    heat.scrollLeft = heat.scrollWidth;   // sur petit écran : on voit les semaines les plus récentes
   }
 
   /* Mois : calendrier du mois choisi */
@@ -157,7 +159,7 @@
     $("vSelTxt").textContent = VNAMES[t];
     Array.prototype.forEach.call(document.querySelectorAll("#vSel .vopts button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === t)); });
     if (t === "year") {
-      $("vTitle").textContent = "Les 12 derniers mois"; $("vTotal").textContent = ""; $("vInfo").textContent = "";
+      $("vTitle").textContent = String(S.today.getFullYear()); $("vTotal").textContent = ""; $("vInfo").textContent = "";
       drawYear();
     } else if (t === "month") drawMonth(); else drawDay();
   }
