@@ -105,6 +105,6 @@ Le `noindex` a été retiré : les moteurs de recherche peuvent indexer le site.
 ## Hébergement sur o2switch
 
 - `.htaccess` (racine) contient les en-têtes de sécurité, force HTTPS sans « www », déclare la page 404 et masque les fichiers du dépôt (README, dépôt…).
-- Envoi manuel : déposer tout le contenu du dépôt (sauf `.git`, `scripts`, `shots`, `README.md`) dans le dossier du domaine (`public_html` ou celui créé pour `leminuteur.fr`), **sans oublier le fichier `.htaccess`** (fichier caché).
-- Envoi automatique : `.github/workflows/o2switch.yml` envoie le site par SSH (rsync) à chaque mise à jour de `main`. Secrets GitHub : `SSH_HOST`, `SSH_USER`, `SSH_KEY` (clé privée), `SSH_DIR` (dossier du site, avec « / » final), éventuellement `SSH_PORT` et `SSH_PASSPHRASE` ; puis variable `O2SWITCH` = `true`.
-- Certificat HTTPS : AutoSSL de cPanel, à vérifier une fois le domaine pointé vers o2switch.
+- Mise à jour automatique : le serveur va chercher lui-même les modifications sur GitHub (tâche cron toutes les 5 minutes, `git fetch` puis copie dans le dossier du site). GitHub ne peut pas se connecter à o2switch (le SSH est fermé aux adresses inconnues et le FTP coupe la connexion).
+- Mise à jour manuelle possible : télécharger le dépôt en ZIP et déposer son contenu dans le dossier du site, sans oublier le fichier caché `.htaccess`.
+- Certificat HTTPS : AutoSSL de cPanel.
