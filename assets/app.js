@@ -52,7 +52,7 @@
   var SOUNDS = [["soft", "Douce"], ["bell", "Cloche"], ["bip", "Bips"], ["none", "Aucun"]];
   function defaultAdv() {
     return { on: false, steps: [{ n: "Travail", d: "10", snd: "soft", wait: false }, { n: "Pause", d: "10", snd: "bell", wait: false }],
-      cycles: 1, loop: false, auto: true, prep: 0, warn: 0, over: false, notif: false, vol: 0.6, mute: false };
+      cycles: 1, loop: false, auto: true, prep: 0, warn: 0, over: false, notif: false, vol: 0.25, mute: false };
   }
   function cleanAdv(o) {
     var d = defaultAdv();
@@ -69,7 +69,7 @@
     d.loop = !!o.loop; d.auto = o.auto !== false; d.over = !!o.over; d.notif = !!o.notif; d.mute = !!o.mute; d.on = !!o.on;
     d.prep = [0, 3, 5, 10].indexOf(+o.prep) >= 0 ? +o.prep : 0;
     d.warn = [0, 10, 60].indexOf(+o.warn) >= 0 ? +o.warn : 0;
-    var v = parseFloat(o.vol); d.vol = v >= 0 && v <= 1 ? v : 0.6;
+    var v = parseFloat(o.vol); d.vol = v >= 0 && v <= 1 ? v : 0.25;
     return d;
   }
   var adv;
@@ -137,7 +137,7 @@
   }
 
   // Son : volume du mode avancé (1 en mode simple).
-  function volK() { return adv.on ? (adv.mute ? 0 : adv.vol / 0.6) : 1; }
+  function volK() { return adv.on ? (adv.mute ? 0 : adv.vol / 0.6) : 0.25 / 0.6; }
   function tone(f, t, g, att, dur) {
     var k = volK();
     if (!audio || k <= 0) return;
@@ -552,8 +552,8 @@
     });
     applyHand(); swTurnUi();
     var as = $("advSimple"), aa = $("advAdv");
-    if (as) as.addEventListener("click", function () { setNav(false); if (adv.on) advApi.simple(); });
-    if (aa) aa.addEventListener("click", function () { setNav(false); advApi.open(); });
+    if (as) as.addEventListener("click", function () { if (advApi.close) advApi.close(); if (adv.on) advApi.simple(); });
+    if (aa) aa.addEventListener("click", function () { advApi.open(); });
   })();
 
   function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -1317,7 +1317,7 @@
   burger.addEventListener("click", function (e) { e.stopPropagation(); setNav(!document.body.classList.contains("nav-open")); });
   $("scrim").addEventListener("click", function () { setNav(false); });
   document.addEventListener("click", function (e) {
-    if (document.body.classList.contains("nav-open") && !$("side").contains(e.target) && !burger.contains(e.target)) setNav(false);
+    if (document.body.classList.contains("nav-open") && e.target.isConnected && !$("side").contains(e.target) && !burger.contains(e.target)) setNav(false);
   });
   fsBtn.addEventListener("click", function () { setNav(false); });
   menus.forEach(function (m) {
@@ -1880,9 +1880,8 @@
   /* ===== Mode avancé : fenêtre de réglage ===== */
   (function () {
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
-    var scrim = el("div", "adv-scrim"); scrim.hidden = true;
-    var sheet = el("section", "adv-sheet"); sheet.hidden = true;
-    sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-labelledby", "advTitle");
+    var sheet = el("section", "adv-sheet only-timer"); sheet.hidden = true;
+    sheet.setAttribute("aria-labelledby", "advTitle");
     var opts = function (list, cur) { return list.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(cur) ? " selected" : "") + ">" + o[1] + "</option>"; }).join(""); };
     // Contenu fixe : aucune donnée de l'utilisateur n'est insérée ici.
     sheet.innerHTML =
@@ -1915,8 +1914,8 @@
       '<p class="adv-msg" id="advMsg" role="status"></p>' +
       '</div>' +
       '<footer class="adv-foot"><button type="button" class="btn primary" id="advUse">Utiliser cette séquence</button></footer>';
-    document.body.appendChild(scrim);
-    document.body.appendChild(sheet);
+    var advAnchor = $("advAdv") && $("advAdv").parentNode;
+    if (advAnchor) advAnchor.parentNode.insertBefore(sheet, advAnchor.nextSibling); else document.body.appendChild(sheet);   // l'éditeur est dans le menu, sous « Simple / Avancé »
 
     var g = function (id) { return document.getElementById(id); };
     var KEY_SAVED = "minuteur-sequences";
@@ -2120,16 +2119,15 @@
     function refresh() { sync(); renderSteps(); renderSaved(); }
     function open() {
       msg(""); g("advLink").hidden = true; refresh();
-      scrim.hidden = false; sheet.hidden = false;
+      sheet.hidden = false;
       document.body.classList.add("adv-open");
-      g("advX").focus();
+      if (!document.body.classList.contains("nav-open")) $("burger").click();
+      try { sheet.scrollIntoView({ block: "nearest" }); } catch (e) {}
     }
     function close() {
-      scrim.hidden = true; sheet.hidden = true;
+      sheet.hidden = true;
       document.body.classList.remove("adv-open");
-      try { $("burger").focus(); } catch (e) {}
     }
-    scrim.addEventListener("click", close);
     g("advX").addEventListener("click", close);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) close(); });
     g("advUse").addEventListener("click", function () {
@@ -2138,9 +2136,10 @@
       adv.on = true; persist();
       if (look === "clock") setLook("ring", true);   // l'horloge n'a pas de sens avec une séquence
       reset(); close();
+      if (document.body.classList.contains("nav-open")) $("burger").click();   // on voit le minuteur
     });
 
-    advApi.open = open;
+    advApi.open = open; advApi.close = close;
     advApi.simple = function () { adv.on = false; persist(); reset(); };
 
     /* Barre sous les boutons : avancer, reculer, passer */
