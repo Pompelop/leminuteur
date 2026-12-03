@@ -827,7 +827,7 @@
       font: dg.fontFamily, weight: dg.fontWeight,
       bg: cs.getPropertyValue("--bg").trim(), fg: cs.getPropertyValue("--fg").trim(), muted: cs.getPropertyValue("--muted").trim(),
       accent: cs.getPropertyValue("--accent").trim(), ink: cs.getPropertyValue("--accent-ink").trim(), line: cs.getPropertyValue("--line").trim(),
-      image: cs.backgroundImage, size: cs.backgroundSize, pos: cs.backgroundPosition, bgc: cs.backgroundColor
+      image: cs.backgroundImage, size: cs.backgroundSize, pos: cs.backgroundPosition, bgc: pipBgColor() || cs.backgroundColor
     };
   }
   function pipTick() {
@@ -955,16 +955,16 @@
       var cw = W * 0.4, ch = cw * 1.05, gx2 = cx - cw - 6, gy2 = cy - ch / 2 - 8;
       [[i.flip.h, gx2], [i.flip.m, cx + 6]].forEach(function (c) {
         x.fillStyle = i.panel; x.beginPath(); x.roundRect ? x.roundRect(c[1], gy2, cw, ch, 14) : x.rect(c[1], gy2, cw, ch); x.fill();
-        x.fillStyle = i.fg; x.font = "700 " + Math.round(ch * 0.78) + "px " + i.font; x.fillText(c[0], c[1] + cw / 2, gy2 + ch / 2 + 4);
+        x.fillStyle = i.fg; x.font = "700 " + Math.round(ch * 0.62) + "px " + i.font; x.fillText(c[0], c[1] + cw / 2, gy2 + ch / 2 + 4);
         x.fillStyle = "rgba(0,0,0,0.55)"; x.fillRect(c[1], gy2 + ch / 2 - 1.5, cw, 3);
       });
       if (i.flip.s) { x.fillStyle = i.muted; x.font = "500 22px " + i.font; x.fillText(i.flip.s, cx, gy2 + ch + 26); }
     } else     if (st === "words" && i.words) {
-      var gs = Math.min(W, H) * 0.074, gx = cx - gs * 5, gy = cy - gs * 4.5;
+      var gs = Math.min(W, H) * 0.092, gx = cx - gs * 5, gy = cy - gs * 4.5;
       x.font = "500 " + Math.round(gs * 0.62) + "px " + i.font; x.textAlign = "center"; x.textBaseline = "middle";
       var rows = ["ILAESTBMIDI", "MINUITPDEUX", "UNETROISVLR", "QUATRECINQK", "SIXSEPTHUIT", "NEUFDIXONZE", "HEURESETPNB", "MOINSLEDIXZ", "QUARTDEMIEF", "VINGTCINQXY"], rr, cc;
       for (rr = 0; rr < 10; rr++) for (cc = 0; cc < 11; cc++) {
-        x.globalAlpha = i.words.on[rr * 11 + cc] ? 1 : 0.2; x.fillStyle = i.fg;
+        x.globalAlpha = i.words.on[rr * 11 + cc] ? 1 : 0.28; x.fillStyle = i.fg;
         x.fillText(rows[rr].charAt(cc), gx + cc * gs, gy + rr * gs);
       }
       x.globalAlpha = 1;
@@ -1565,6 +1565,32 @@
     ["Menthe", "#d0f3e4"], ["Pistache", "#e0f4bf"], ["Pêche", "#ffe4bd"], ["Aqua", "#c9eef2"], ["Lilas", "#f1d9f7"], ["Sable", "#f6e8cf"]
   ];
   var sceneUris = {}, scenePUris = {};
+  /* Couleur moyenne de chaque décor : la fenêtre flottante n'affiche pas le dessin, seulement cette teinte, avec le texte foncé qui va avec */
+  var SCENE_AVG = { classe: "#cbc6a8", vacances: "#bbd8cb", montagne: "#aed1cf", jardin: "#cbe8ce", ville: "#e9d5d5", salle: "#e0dedd", piste: "#c3c1ba", bibli: "#c5a789", cuisine: "#e3e6e3", foret: "#abd7b1", lac: "#ddcec7", boxe: "#dfd1c4" };
+  var imgAvg = "";
+  function imageAverage(uri) {
+    imgAvg = "";
+    try {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var c = document.createElement("canvas"); c.width = 16; c.height = 16;
+          var x = c.getContext("2d"); x.drawImage(im, 0, 0, 16, 16);
+          var d = x.getImageData(0, 0, 16, 16).data, r = 0, g = 0, b = 0, n = d.length / 4, k;
+          for (k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; }
+          /* éclaircie de moitié : le texte est foncé sur un fond image */
+          function h(v) { v = Math.round((v / n + 255) / 2); return (v < 16 ? "0" : "") + v.toString(16); }
+          imgAvg = "#" + h(r) + h(g) + h(b);
+        } catch (e) {}
+      };
+      im.src = uri;
+    } catch (e) {}
+  }
+  function pipBgColor() {
+    if (bg.type === "scene") return SCENE_AVG[bg.value] || "#dfe6ee";
+    if (bg.type === "image") return imgAvg || "#dfe6ee";
+    return "";
+  }
   /* Version « téléphone » (portrait) : le décor est placé en bas et sa bande du haut est étirée pour remplir le ciel ou le mur,
      ce qui montre le dessin en entier au lieu d'une simple bande centrale. */
   function scenePUri(id) {
@@ -1611,6 +1637,7 @@
       b.classList.add("tone-light", "has-image");
     } else if (bg.type === "image" && userImage) {
       b.style.setProperty("--bg-image", 'url("' + userImage + '")');
+      imageAverage(userImage);
       b.classList.add("tone-light", "has-image");
     } else {
       bg = { type: "dark", value: "" };
