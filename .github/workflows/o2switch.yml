@@ -1,7 +1,9 @@
-# Envoie le site sur o2switch (FTP) à chaque mise à jour de la branche main.
+# Envoie le site sur o2switch par SSH (rsync) à chaque mise à jour de la branche main.
 # Inactif tant que la variable de dépôt O2SWITCH n'est pas « true »
-# (GitHub → Settings → Secrets and variables → Actions).
-# Secrets à créer : FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, FTP_DIR (ex. /public_html/ ou /leminuteur.fr/).
+# (GitHub → Settings → Secrets and variables → Actions → Variables).
+# Secrets à créer : SSH_HOST, SSH_USER, SSH_KEY (clé privée), SSH_DIR (dossier du site, avec « / » final),
+# et si besoin SSH_PORT (22 par défaut) et SSH_PASSPHRASE (si la clé en a une).
+# Aucun fichier n'est supprimé sur le serveur : les fichiers existants du même nom sont remplacés.
 name: Déployer sur o2switch
 on:
   push:
@@ -13,19 +15,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          security: loose
-          timeout: 180000
-          log-level: verbose
-          server-dir: ${{ secrets.FTP_DIR }}
-          exclude: |
-            **/.git*
-            **/.git*/**
-            README.md
-            scripts/**
-            shots/**
+      - name: Préparer la clé SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$SSH_PASSPHRASE" ]; then ssh-keygen -p -P "$SSH_PASSPHRASE" -N "" -f ~/.ssh/deploy_key; fi
+          ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts
+      - name: Envoyer les fichiers
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_DIR: ${{ secrets.SSH_DIR }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          rsync -rltvz --chmod=D755,F644 \
+            --exclude '.git' --exclude '.github' --exclude 'README.md' --exclude 'shots' --exclude '.gitignore' \
+            -e "ssh -i ~/.ssh/deploy_key -p ${SSH_PORT:-22} -o IdentitiesOnly=yes" \
+            ./ "$SSH_USER@$SSH_HOST:$SSH_DIR"
