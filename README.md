@@ -44,7 +44,7 @@ La politique de sécurité (`.htaccess`) n'autorise que `'self'` et `https://ntf
 
 ## Mentions légales
 
-L'éditeur est une personne physique non professionnelle qui reste anonyme (LCEN, art. 6, III, 2) et a communiqué son identité à l'hébergeur. Hébergeur indiqué : o2switch SAS, Chemin des Pardiaux, 63000 Clermont-Ferrand (à vérifier sur leurs propres mentions légales ; si l'hébergeur change, modifier `mentions-legales` et `confidentialite`) (la loi demande aussi un numéro de téléphone, que Netlify ne publie pas). Si le site rapporte de l'argent, d'autres mentions s'ajoutent.
+L'éditeur est une personne physique non professionnelle qui reste anonyme (LCEN, art. 6, III, 2) et a communiqué son identité à l'hébergeur. Hébergeur indiqué : o2switch SAS, Chemin des Pardiaux, 63000 Clermont-Ferrand (à vérifier sur leurs propres mentions légales ; si l'hébergeur change, modifier `mentions-legales` et `confidentialite`) (la loi demande aussi un numéro de téléphone, à ajouter). Si le site rapporte de l'argent, d'autres mentions s'ajoutent.
 
 ## Retirer les pages par durée
 
