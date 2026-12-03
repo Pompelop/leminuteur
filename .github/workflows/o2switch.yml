@@ -58,7 +58,16 @@ jobs:
           SSH_DIR: ${{ secrets.SSH_DIR }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
         run: |
-          rsync -rltvz --chmod=D755,F644 \
+          OPTS="-i $HOME/.ssh/deploy_key -p ${SSH_PORT:-22} -o IdentitiesOnly=yes -o BatchMode=yes"
+          # 1) rsync (n'envoie que ce qui a changé)
+          if rsync -rltvz --chmod=D755,F644 \
             --exclude '.git' --exclude '.github' --exclude 'README.md' --exclude 'shots' --exclude '.gitignore' \
-            -e "ssh -i ~/.ssh/deploy_key -p ${SSH_PORT:-22} -o IdentitiesOnly=yes" \
-            ./ "$SSH_USER@$SSH_HOST:$SSH_DIR"
+            -e "ssh $OPTS" ./ "$SSH_USER@$SSH_HOST:$SSH_DIR"; then
+            echo "Envoi terminé (rsync)."
+          else
+            echo "rsync a échoué (code $?) : envoi de secours par archive."
+            # 2) secours : archive envoyée par SSH, sans rsync sur le serveur
+            tar czf - --exclude=.git --exclude=.github --exclude=README.md --exclude=shots --exclude=.gitignore . \
+              | ssh $OPTS "$SSH_USER@$SSH_HOST" "mkdir -p '$SSH_DIR' && cd '$SSH_DIR' && tar xzf - && echo Archive_extraite"
+            echo "Envoi terminé (archive)."
+          fi
