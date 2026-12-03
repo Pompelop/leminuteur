@@ -23,10 +23,23 @@ jobs:
           SSH_PORT: ${{ secrets.SSH_PORT }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          if [ -z "$SSH_HOST" ]; then echo "ERREUR : le secret SSH_HOST est vide ou absent."; exit 1; fi
+          if [ -z "$SSH_KEY" ]; then echo "ERREUR : le secret SSH_KEY est vide ou absent."; exit 1; fi
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          if [ -n "$SSH_PASSPHRASE" ]; then ssh-keygen -p -P "$SSH_PASSPHRASE" -N "" -f ~/.ssh/deploy_key; fi
-          ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts
+          echo "Première ligne de la clé : $(head -n1 ~/.ssh/deploy_key | cut -c1-40)"
+          echo "Dernière ligne de la clé : $(tail -n1 ~/.ssh/deploy_key | cut -c1-40)"
+          echo "Nombre de lignes : $(wc -l < ~/.ssh/deploy_key)"
+          if ! head -n1 ~/.ssh/deploy_key | grep -q '^-----BEGIN'; then
+            echo "ERREUR : la clé ne commence pas par une ligne « -----BEGIN ... PRIVATE KEY----- » (voir les explications sur les 4 cas)."; exit 1
+          fi
+          if grep -q 'ENCRYPTED' ~/.ssh/deploy_key && [ -z "$SSH_PASSPHRASE" ]; then
+            echo "ERREUR : la clé a un mot de passe, créer le secret SSH_PASSPHRASE."; exit 1
+          fi
+          if [ -n "$SSH_PASSPHRASE" ]; then
+            ssh-keygen -p -P "$SSH_PASSPHRASE" -N "" -f ~/.ssh/deploy_key || { echo "ERREUR : le mot de passe de clé (SSH_PASSPHRASE) est faux, ou la clé n'est pas dans un format lisible."; exit 1; }
+          fi
+          ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
       - name: Tester la connexion SSH
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
