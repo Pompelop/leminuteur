@@ -45,7 +45,7 @@ La politique de sécurité (`headers.production`) n'autorise que `'self'` et `ht
 
 ## Mentions légales
 
-L'éditeur est une personne physique non professionnelle qui reste anonyme (LCEN, art. 6, III, 2) et a communiqué son identité à l'hébergeur. Hébergeur indiqué : Netlify, Inc., 101 2nd Street, San Francisco, CA 94105, États-Unis (la loi demande aussi un numéro de téléphone, que Netlify ne publie pas). Si le site rapporte de l'argent, d'autres mentions s'ajoutent.
+L'éditeur est une personne physique non professionnelle qui reste anonyme (LCEN, art. 6, III, 2) et a communiqué son identité à l'hébergeur. Hébergeur indiqué : o2switch SAS, Chemin des Pardiaux, 63000 Clermont-Ferrand (à vérifier sur leurs propres mentions légales ; si l'hébergeur change, modifier `mentions-legales` et `confidentialite`) (la loi demande aussi un numéro de téléphone, que Netlify ne publie pas). Si le site rapporte de l'argent, d'autres mentions s'ajoutent.
 
 ## Retirer les pages par durée
 
@@ -101,3 +101,11 @@ Le `noindex` a été retiré : les moteurs de recherche peuvent indexer le site.
 - **Fonds en écran vertical** : chaque décor a une version portrait (`scenePUri`) — le dessin est placé en bas et sa bande du haut est étirée pour remplir le ciel ; le disque du cadran est plus transparent. Les images importées gardent le recadrage habituel. CSS : fin de `assets/app.css` (`max-aspect-ratio: 1/1`).
 - **Menu** : « Changer d'affichage » (choix unique, pastilles rondes) est séparé de la carte « Réglages du … » (bordure bleue à gauche), qui change selon le mode.
 - **Mon suivi** : un seul menu de vue (Année, Mois, Jour) à côté du titre ; la vue choisie remplace l'année, sans cadre. Le jour s'affiche en 24 cases d'une heure.
+
+
+## Hébergement sur o2switch
+
+- `.htaccess` (racine) reprend les en-têtes de `headers.production`, force HTTPS sans « www », déclare la page 404 et masque les fichiers du dépôt (README, scripts…). Netlify l'ignore.
+- Envoi manuel : déposer tout le contenu du dépôt (sauf `.git`, `scripts`, `shots`, `README.md`, `netlify.toml`, `headers.production`) dans le dossier du domaine (`public_html` ou celui créé pour `leminuteur.fr`), **sans oublier le fichier `.htaccess`** (fichier caché).
+- Envoi automatique : `.github/workflows/o2switch.yml` envoie le site par FTPS à chaque mise à jour de `main`. Pour l'activer sur GitHub (Settings → Secrets and variables → Actions) : secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_DIR`, puis variable `O2SWITCH` = `true`. Créer de préférence un compte FTP dédié dans cPanel.
+- Certificat HTTPS : AutoSSL de cPanel, à vérifier une fois le domaine pointé vers o2switch.
