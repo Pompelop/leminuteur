@@ -1338,6 +1338,7 @@
   /* ----- Arrière-plan : couleurs, dessins intégrés, image personnelle ----- */
   var KEY_BG = "minuteur-fond", KEY_IMG = "minuteur-fond-image";
   var swatchesEl = $("swatches"), scenesEl = $("scenes"), bgMsg = $("bgMsg");
+  if ($("bgDone")) $("bgDone").addEventListener("click", function () { $("bgMenu").open = false; });
   var bgUpload = $("bgUpload"), bgUse = null, bgClear = $("bgClear"), bgFile = $("bgFile");
   var userImage = load(KEY_IMG) || "";
 
