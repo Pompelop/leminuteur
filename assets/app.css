@@ -549,3 +549,6 @@ body.sw .only-sw { display: block; }
 .set-card .menu-panel { background: var(--panel); }
 body.has-image .set-card { background: rgba(255, 255, 255, 0.62); }
 body.has-image .set-card .side-btn, body.has-image .set-card .menu summary { background: transparent; }
+
+/* Le titre de mode (Minuteur, Horloge, Chronomètre) ne touche plus le rond : l'anneau commence plus bas */
+body:not(.fs) .stage { padding-top: 54px; }
