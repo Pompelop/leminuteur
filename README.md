@@ -93,7 +93,7 @@ La fenêtre du mode avancé et la boîte « Poser mon téléphone » prennent la
 
 ## Avant le lancement public : indexation bloquée
 
-`headers.production` contient la ligne `X-Robots-Tag: noindex, nofollow` : les moteurs de recherche n'indexent pas le site tant qu'elle est là (utile tant que seule l'adresse `*.netlify.app` existe, pour éviter un doublon avec `leminuteur.fr`).
+Le `noindex` a été retiré : les moteurs de recherche peuvent indexer le site. Les pages ont toutes une adresse canonique en `https://leminuteur.fr/…` ; tant que ce domaine n'est pas relié à Netlify, l'adresse `*.netlify.app` n'est donc pas la référence pour Google. Seules `suivi`, `focus` et `404` restent en `noindex` (pages personnelles ou d'erreur).
 **Au lancement de `leminuteur.fr`, supprimer cette ligne**, publier, puis envoyer les plans du site à Google Search Console.
 
 ## Fonds sur téléphone, menu, suivi (2 décembre, suite)
