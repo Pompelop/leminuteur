@@ -27,8 +27,7 @@ Minuteur en ligne sobre, gratuit et sans publicité. Site statique : HTML, CSS e
 | `minuteurs/` | Une page par durée + page d'ensemble |
 | `horloge/` | Page « Horloge en ligne » (le minuteur, ouvert en mode horloge, avec son texte) |
 | `a-propos/`, `contact/`, `confidentialite/`, `mentions-legales/` | Pages d'information |
-| `headers.production` | En-têtes de sécurité (Netlify) ; `scripts/headers.sh` en tire le fichier `_headers` à chaque déploiement, sans l'interdiction d'affichage en cadre hors production (pour l'aperçu Netlify) |
-| `netlify.toml` | Commande de déploiement (génère `_headers`) |
+| `.htaccess` | Configuration Apache d'o2switch : en-têtes de sécurité, HTTPS, page 404, cache |
 | `404.html`, `robots.txt`, `sitemap*.xml`, `site.webmanifest` | Erreur, référencement, installation sur téléphone |
 
 ## Données enregistrées dans le navigateur (localStorage)
@@ -37,11 +36,11 @@ Minuteur en ligne sobre, gratuit et sans publicité. Site statique : HTML, CSS e
 
 ## Mise en ligne
 
-Netlify, depuis ce dépôt : *Add new site → Import from Git*, branche `main`, pas de commande de construction, dossier à publier : la racine (`.`). Chaque envoi sur `main` met le site à jour.
+o2switch : voir la section « Hébergement sur o2switch » en bas de ce fichier.
 
-Domaine : `leminuteur.fr` (à acheter chez un registraire), puis *Domain management* dans Netlify. Une fois en ligne, envoyer `sitemap.xml` et `sitemap-durees.xml` à Google Search Console.
+Domaine : `leminuteur.fr`, pointé vers o2switch. Une fois en ligne, envoyer `sitemap.xml` et `sitemap-durees.xml` à Google Search Console.
 
-La politique de sécurité (`headers.production`) n'autorise que `'self'` et `https://ntfy.sh` (liaison du téléphone). Toute publicité ou mesure d'audience demanderait de la modifier, d'ajouter un bandeau de consentement et de mettre à jour la page de confidentialité.
+La politique de sécurité (`.htaccess`) n'autorise que `'self'` et `https://ntfy.sh` (liaison du téléphone). Toute publicité ou mesure d'audience demanderait de la modifier, d'ajouter un bandeau de consentement et de mettre à jour la page de confidentialité.
 
 ## Mentions légales
 
@@ -93,7 +92,7 @@ La fenêtre du mode avancé et la boîte « Poser mon téléphone » prennent la
 
 ## Avant le lancement public : indexation bloquée
 
-Le `noindex` a été retiré : les moteurs de recherche peuvent indexer le site. Les pages ont toutes une adresse canonique en `https://leminuteur.fr/…` ; tant que ce domaine n'est pas relié à Netlify, l'adresse `*.netlify.app` n'est donc pas la référence pour Google. Seules `suivi`, `focus` et `404` restent en `noindex` (pages personnelles ou d'erreur).
+Le `noindex` a été retiré : les moteurs de recherche peuvent indexer le site. Les pages ont toutes une adresse canonique en `https://leminuteur.fr/…` ; Seules `suivi`, `focus` et `404` restent en `noindex` (pages personnelles ou d'erreur).
 **Au lancement de `leminuteur.fr`, supprimer cette ligne**, publier, puis envoyer les plans du site à Google Search Console.
 
 ## Fonds sur téléphone, menu, suivi (2 décembre, suite)
@@ -105,7 +104,7 @@ Le `noindex` a été retiré : les moteurs de recherche peuvent indexer le site.
 
 ## Hébergement sur o2switch
 
-- `.htaccess` (racine) reprend les en-têtes de `headers.production`, force HTTPS sans « www », déclare la page 404 et masque les fichiers du dépôt (README, scripts…). Netlify l'ignore.
-- Envoi manuel : déposer tout le contenu du dépôt (sauf `.git`, `scripts`, `shots`, `README.md`, `netlify.toml`, `headers.production`) dans le dossier du domaine (`public_html` ou celui créé pour `leminuteur.fr`), **sans oublier le fichier `.htaccess`** (fichier caché).
+- `.htaccess` (racine) contient les en-têtes de sécurité, force HTTPS sans « www », déclare la page 404 et masque les fichiers du dépôt (README, dépôt…).
+- Envoi manuel : déposer tout le contenu du dépôt (sauf `.git`, `scripts`, `shots`, `README.md`) dans le dossier du domaine (`public_html` ou celui créé pour `leminuteur.fr`), **sans oublier le fichier `.htaccess`** (fichier caché).
 - Envoi automatique : `.github/workflows/o2switch.yml` envoie le site par FTPS à chaque mise à jour de `main`. Pour l'activer sur GitHub (Settings → Secrets and variables → Actions) : secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_DIR`, puis variable `O2SWITCH` = `true`. Créer de préférence un compte FTP dédié dans cPanel.
 - Certificat HTTPS : AutoSSL de cPanel, à vérifier une fois le domaine pointé vers o2switch.

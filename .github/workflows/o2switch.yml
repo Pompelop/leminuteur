@@ -26,6 +26,3 @@ jobs:
             README.md
             scripts/**
             shots/**
-            netlify.toml
-            headers.production
-            _headers
