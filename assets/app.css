@@ -565,7 +565,7 @@ body:not(.fs) .stage { padding-top: 54px; }
 .only-cd, .side-opts.only-cd { display: none; }
 body.cd .side-opts.only-cd { display: grid; gap: 8px; padding: 2px 6px 6px; }
 body.cd .side-opts.only-hr, body.cd .side-opts.hand-opt, body.cd .hr-opts { display: none; }
-body.cd .style-opt[data-id="clock"], body.cd .style-opt[data-id="words"], body.cd .style-opt[data-id="flip"] { display: none; }
+body.cd .style-opt[data-id="clock"], body.cd .style-opt[data-id="words"] { display: none; }
 .cd-field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .cd-field[hidden] { display: none; }
 .cd-field select, .cd-field input { width: 100%; font: inherit; font-size: 15px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
@@ -594,3 +594,10 @@ body.sw .set-panel .pane-sw { display: block; }
 .set-panel .adv-row { grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 32px; gap: 6px; }
 .set-panel .adv-body input[type="text"], .set-panel .adv-body input[type="number"], .set-panel .adv-body select { min-width: 0; }
 body.hr .only-set, body.cd .only-set { display: none; }
+
+/* Flip du compte à rebours : chaque carte porte son unité dessous */
+.cdflip { align-items: flex-start; gap: 0.16em; font-size: 0.6em; }
+.cdf { display: flex; flex-direction: column; align-items: center; gap: 0.12em; }
+.cdf .fc { margin: 0; }
+.cdf.d3 .fc { width: 2.2em; }
+.cdfl { font-size: 0.16em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }

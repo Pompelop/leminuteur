@@ -507,7 +507,7 @@
       if (cd.on) document.body.classList.add("cd");
       stepLabelEl.hidden = true;
       var sl = load(cd.on ? "minuteur-style-compte" : "minuteur-style-horloge");
-      setLook((cd.on ? ["ring", "ticks", "digits"] : ["ring", "ticks", "clock", "digits", "words", "flip"]).indexOf(sl) >= 0 ? sl : (cd.on ? "ring" : "digits"), false);
+      setLook((cd.on ? ["ring", "ticks", "digits", "flip"] : ["ring", "ticks", "clock", "digits", "words", "flip"]).indexOf(sl) >= 0 ? sl : (cd.on ? "ring" : "digits"), false);
       clearInterval(hr.timer); hr.timer = setInterval(hrRender, 200);
       requestWake(); hrRender();
     } else {
@@ -600,10 +600,24 @@
   cdBig.className = "cdd"; cdLab.className = "cdl"; cdSub.className = "cdt";
   cdWrap.appendChild(cdBig); cdWrap.appendChild(cdLab); cdWrap.appendChild(cdSub);
   function cdSetText(e, t) { if (e.textContent !== t) e.textContent = t; }
+  /* Style Flip du compte à rebours : trois cartes. Loin de la date : jours, heures, minutes. Dans la dernière journée : heures, minutes, secondes. */
+  var cdFlipEl = document.createElement("div"); cdFlipEl.className = "hrflip cdflip"; cdFlipEl.setAttribute("aria-hidden", "true");
+  var cdFl = [0, 1, 2].map(function () {
+    var col = document.createElement("div"), lab = document.createElement("span"), c = flipCard("fh2");
+    col.className = "cdf"; lab.className = "cdfl"; col.appendChild(c.el); col.appendChild(lab); cdFlipEl.appendChild(col);
+    return { card: c, lab: lab, col: col };
+  });
+  function cdFlipSet(vals, labs) {
+    vals.forEach(function (v, i) {
+      var f = cdFl[i], str = String(v);
+      f.col.classList.toggle("d3", str.length >= 3);
+      f.card.set(str.length < 2 ? "0" + str : str);
+      if (f.lab.textContent !== labs[i]) f.lab.textContent = labs[i];
+    });
+  }
   function cdRender() {
     var now = new Date(), t = cdTarget(), ev = cd.ev === "date" ? null : cdFind(cd.ev);
-    var big = "", lab = "", sub = "", ratio = 0, state = "running";
-    if (digits.firstChild !== cdWrap) { digits.textContent = ""; digits.appendChild(cdWrap); }
+    var big = "", lab = "", sub = "", ratio = 0, state = "running", flipVals = null, flipLabs = null;
     var d0 = ev ? ev.at(now.getFullYear()) : null;
     if (d0 && now >= d0 && now - d0 < 864e5) { big = "Jour J"; state = "done"; }
     else if (!t) { big = "—"; }
@@ -613,13 +627,25 @@
       else {
         var days = Math.floor(rem / 864e5), r = rem % 864e5, hh = Math.floor(r / 36e5), mm = Math.floor(r % 36e5 / 6e4), ss = Math.floor(r % 6e4 / 1000);
         var clock = pad(hh) + ":" + pad(mm) + ":" + pad(ss);
-        if (days >= 1) { big = String(days); lab = days > 1 ? "jours" : "jour"; sub = clock; } else { big = clock; }
+        if (days >= 14) {   // loin de la date : on insiste sur les jours (et les semaines), pas sur les secondes
+          var wk = Math.floor(days / 7), rd = days % 7;
+          big = String(days); lab = "jours"; sub = "soit " + wk + (wk > 1 ? " semaines" : " semaine") + (rd ? " et " + rd + (rd > 1 ? " jours" : " jour") : "");
+        } else if (days >= 1) { big = String(days); lab = days > 1 ? "jours" : "jour"; sub = hh + " h " + pad(mm) + " min"; }
+        else if (hh >= 1) { big = clock; }
+        else { big = pad(mm) + ":" + pad(ss); }   // dernière heure : minutes et secondes
+        flipVals = days >= 1 ? [days, hh, mm] : [hh, mm, ss]; flipLabs = days >= 1 ? [days > 1 ? "jours" : "jour", "heures", "min"] : ["heures", "min", "sec"];
         ratio = Math.min(1, rem / (30 * 864e5));   // l'anneau se vide pendant les 30 derniers jours
       }
     }
-    cdSetText(cdBig, big); cdSetText(cdLab, lab); cdSetText(cdSub, sub);
-    cdLab.hidden = !lab; cdSub.hidden = !sub;
-    digits.classList.toggle("long", big.length > 5);
+    if (look === "flip" && flipVals) {
+      if (digits.firstChild !== cdFlipEl) { digits.textContent = ""; digits.appendChild(cdFlipEl); }
+      cdFlipSet(flipVals, flipLabs); digits.classList.remove("long");
+    } else {
+      if (digits.firstChild !== cdWrap) { digits.textContent = ""; digits.appendChild(cdWrap); }
+      cdSetText(cdBig, big); cdSetText(cdLab, lab); cdSetText(cdSub, sub);
+      cdLab.hidden = !lab; cdSub.hidden = !sub;
+      digits.classList.toggle("long", big.length > 5);
+    }
     cd.pipText = big + (lab ? " " + lab : "") + (sub ? " " + sub : "");
     ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio)); ringFg.style.opacity = ratio > 0.002 ? "1" : "0";
     if (look === "ticks") renderTicks(ratio);
@@ -732,9 +758,14 @@
     return h ? h + " h" + (m % 60 ? " " + pad(m % 60) : "") : m + " min";
   }
   /* Une session menée jusqu'au bout vaut 1 (récompensée dans le suivi) ; une session arrêtée avant la fin compte quand même dans le temps travaillé (0). */
-  var KEY_PROG = "minuteur-encours", progAt = 0;
+  /* Plusieurs onglets : chaque onglet garde SON avancement dans « minuteur-encours » (une entrée par onglet, avec un signe de vie).
+     Une entrée n'est reprise dans le suivi que si son onglet est fermé ou muet depuis plus de 3 minutes : jamais deux fois, jamais un onglet encore actif. */
+  var KEY_PROG = "minuteur-encours", progAt = 0, TAB = Math.random().toString(36).slice(2, 10);
+  function progRead() { try { var o = JSON.parse(load(KEY_PROG) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function progWrite(o) { if (Object.keys(o).length) store(KEY_PROG, JSON.stringify(o)); else try { localStorage.removeItem(KEY_PROG); } catch (e) {} }
+  function progDrop() { var o = progRead(); if (o[TAB]) { delete o[TAB]; progWrite(o); } }
   function logSession(sec, name, done, at) {
-    try { localStorage.removeItem(KEY_PROG); } catch (e) {}
+    progDrop();
     if (!(sec >= (done ? 10 : 30))) return;   // les essais de quelques secondes ne comptent pas
     var a = readLog();
     a.push([at || Date.now(), Math.round(sec), String(name || "").trim().slice(0, 40), done === false ? 0 : 1]);
@@ -749,16 +780,27 @@
     var rem = state === "running" ? Math.max(0, endAt - Date.now()) : remaining;
     return { sec: Math.max(0, (total - rem) / 1000), name: nm };
   }
-  function flushPartial() { var w = curWork(); if (w) logSession(w.sec, w.name, false); else { try { localStorage.removeItem(KEY_PROG); } catch (e) {} } }
-  function progSave(force) {   // garde l'avancement : si la page se ferme, le temps déjà travaillé n'est pas perdu
+  function flushPartial() { var w = curWork(); if (w) logSession(w.sec, w.name, false); else progDrop(); }
+  function progSave(force) {   // garde l'avancement : si l'onglet se ferme, le temps déjà travaillé n'est pas perdu
     var now = Date.now(); if (!force && now - progAt < 10000) return; progAt = now;
     var w = curWork(); if (!w) return;
-    store(KEY_PROG, JSON.stringify({ sec: Math.round(w.sec), name: String(w.name || "").trim().slice(0, 40), t: now }));
+    var o = progRead(); o[TAB] = { sec: Math.round(w.sec), name: String(w.name || "").trim().slice(0, 40), t: now };
+    progWrite(o);
   }
-  (function () {   // au chargement : une session interrompue (page fermée) est ajoutée au suivi
-    var o = null; try { o = JSON.parse(load(KEY_PROG) || "null"); } catch (e) {}
-    if (o && o.sec >= 30 && o.t) logSession(o.sec, o.name, false, o.t); else try { localStorage.removeItem(KEY_PROG); } catch (e) {}
+  (function () {   // au chargement : les sessions d'onglets fermés (ou disparus) sont ajoutées au suivi
+    var o = progRead(), now = Date.now(), keep = {}, k;
+    for (k in o) {
+      var e = o[k];
+      if (k !== TAB && e && (e.closed || now - e.t > 180000)) { if (e.sec >= 30 && e.t) logSession(e.sec, e.name, false, e.t); }
+      else keep[k] = e;
+    }
+    progWrite(keep);
   })();
+  setInterval(function () {   // signe de vie (même en pause) tant que l'onglet a un avancement
+    var o = progRead(); if (o[TAB]) { o[TAB].t = Date.now(); progWrite(o); }
+  }, 20000);
+  window.addEventListener("pagehide", function () { var o = progRead(); if (o[TAB]) { o[TAB].closed = true; progWrite(o); } });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { var o = progRead(); if (o[TAB]) { delete o[TAB].closed; o[TAB].t = Date.now(); progWrite(o); } } });
   function showLogged(a) {
     var link = $("suiviLink"); if (!link) return;
     if (!loggedEl) {

@@ -9,6 +9,20 @@
     try { var a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a.filter(ok) : []; } catch (e) { return []; }
   }
   function fin(r) { return r[3] !== 0; }   // session menée jusqu'au bout (les anciennes entrées le sont toutes)
+  /* Sessions arrêtées sans passer par « Réinitialiser » (page quittée, onglet fermé) : reprises ici aussi, pour apparaître tout de suite. */
+  (function () {
+    var KP = "minuteur-encours", o = null, now = Date.now(), keep = {}, k, add = [];
+    try { o = JSON.parse(localStorage.getItem(KP) || "{}"); } catch (e) {}
+    if (!o || typeof o !== "object" || Array.isArray(o)) return;
+    for (k in o) { var e = o[k]; if (e && (e.closed || now - e.t > 180000)) { if (e.sec >= 30 && e.t) add.push([Math.round(e.t), Math.round(e.sec), String(e.name || "").slice(0, 40), 0]); } else keep[k] = e; }
+    if (!add.length && Object.keys(keep).length === Object.keys(o).length) return;
+    try {
+      var cur = JSON.parse(localStorage.getItem(KEY) || "[]"); if (!Array.isArray(cur)) cur = [];
+      cur = cur.concat(add).sort(function (a, b) { return a[0] - b[0]; }).slice(-5000);
+      localStorage.setItem(KEY, JSON.stringify(cur));
+      if (Object.keys(keep).length) localStorage.setItem(KP, JSON.stringify(keep)); else localStorage.removeItem(KP);
+    } catch (e2) {}
+  })();
   function ok(r) { return r && r.length >= 2 && isFinite(r[0]) && isFinite(r[1]) && r[1] > 0; }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
   function fmt(sec) {
@@ -301,6 +315,7 @@
     $("clrConfirm").hidden = true; $("clrBtn").hidden = false; render(); msg("Suivi effacé.");
   });
   render();
+  window.addEventListener("storage", function (e) { if (e.key === KEY || e.key === null) render(); });   // un autre onglet vient d'ajouter une session
 
   /* Bouton en haut à gauche : porte le nom du dernier outil utilisé et y ramène */
   (function () {
