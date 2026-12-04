@@ -603,6 +603,7 @@ body.hr .only-set, body.cd .only-set { display: none; }
 .cdf { display: flex; flex-direction: column; align-items: center; gap: 0.12em; }
 .cdf .fc { margin: 0; }
 .cdf.d3 .fc { width: 2.8em; }
+.cdfl.unit { text-transform: none; letter-spacing: 0.06em; font-size: 0.2em; }
 .cdf.sec .fc { font-size: 0.58em; }
 .cdfl { font-size: 0.16em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .cdtail { align-self: flex-end; margin: 0 0 0.1em 0.12em; font-size: 0.2em; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }

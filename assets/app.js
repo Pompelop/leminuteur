@@ -629,6 +629,7 @@
       f.col.classList.toggle("d3", str.length >= 3);
       f.card.set(str.length < 2 ? "0" + str : str);
       if (f.lab.textContent !== labs[i]) f.lab.textContent = labs[i];
+      f.lab.classList.toggle("unit", labs[i].length <= 3);   // h, min, s en minuscules
       f.col.classList.toggle("sec", i === vals.length - 1 && vals.length > 2);   // les secondes : carte plus petite
     });
   }
@@ -668,14 +669,14 @@
       if (rem <= 0) { big = cd.ev === "date" && -rem < 864e5 ? "Jour J" : "Terminé"; state = "done"; }
       else {
         var days = Math.floor(rem / 864e5), r = rem % 864e5, hh = Math.floor(r / 36e5), mm = Math.floor(r % 36e5 / 6e4), ss = Math.floor(r % 6e4 / 1000);
-        var clock = pad(hh) + " H " + pad(mm) + " min " + pad(ss) + " S";
+        var clock = pad(hh) + " h " + pad(mm) + " min " + pad(ss) + " s";
         if (days >= 14) {   // loin de la date : semaines + jours restants (chaque durée écrite une seule fois)
           var wk = Math.floor(days / 7), rd = days % 7;
           big = String(wk); lab = (wk > 1 ? "semaines" : "semaine") + (rd ? " · " + rd + (rd > 1 ? " jours" : " jour") : ""); sub = clock;
           flipVals = [wk, rd, hh, mm, ss]; flipLabs = [wk > 1 ? "semaines" : "semaine", rd > 1 ? "jours" : "jour", "h", "min", "s"];
         } else if (days >= 1) { big = String(days); lab = days > 1 ? "jours" : "jour"; sub = clock; }
-        else if (hh >= 1) { big = pad(hh) + " H"; sub = pad(mm) + " min " + pad(ss) + " S"; }
-        else { big = pad(mm) + " min"; sub = pad(ss) + " S"; }   // dernière heure : minutes et secondes
+        else if (hh >= 1) { big = pad(hh) + " h"; sub = pad(mm) + " min " + pad(ss) + " s"; }
+        else { big = pad(mm) + " min"; sub = pad(ss) + " s"; }   // dernière heure : minutes et secondes
         if (days < 14) { flipVals = days >= 1 ? [days, hh, mm, ss] : [hh, mm, ss]; flipLabs = days >= 1 ? [days > 1 ? "jours" : "jour", "h", "min", "s"] : ["h", "min", "s"]; }
         ratio = Math.min(1, rem / (30 * 864e5));   // l'anneau se vide pendant les 30 derniers jours
       }
