@@ -283,6 +283,11 @@
   function swRender() {
     var ms = swElapsed(), p = swParts(ms), turn = swTurn * 60000, ratio = (ms % turn) / turn;
     swMain.nodeValue = p.main; swCs.textContent = swOpt.cs ? "." + p.cs : "";
+    if (look === "flip") {
+      var sg = p.main.split(":");
+      if (digits.firstChild !== cdFlipEl) { digits.textContent = ""; digits.appendChild(cdFlipEl); }
+      cdFlipSet(sg, sg.length > 2 ? ["heures", "min", "sec"] : ["min", "sec"], swOpt.cs ? "." + p.cs : "");
+    } else if (digits.firstChild !== swWrap) { digits.textContent = ""; digits.appendChild(swWrap); }
     if (swOpt.sig > 0 && sw.state === "running") {
       var kk = Math.floor(ms / (swOpt.sig * 60000));
       if (kk > swLastSig) { swLastSig = kk; ensureAudio(); bell(); }
@@ -607,7 +612,11 @@
     col.className = "cdf"; lab.className = "cdfl"; col.appendChild(c.el); col.appendChild(lab); cdFlipEl.appendChild(col);
     return { card: c, lab: lab, col: col };
   });
-  function cdFlipSet(vals, labs) {
+  var cdTail = document.createElement("span"); cdTail.className = "cdtail"; cdFlipEl.appendChild(cdTail);
+  function cdFlipSet(vals, labs, tail) {
+    cdTail.textContent = tail || ""; cdTail.hidden = !tail;
+    cdFlipEl.setAttribute("data-n", String(vals.length));
+    cdFl.forEach(function (f, i) { f.col.hidden = i >= vals.length; });
     vals.forEach(function (v, i) {
       var f = cdFl[i], str = String(v);
       f.col.classList.toggle("d3", str.length >= 3);
@@ -615,9 +624,16 @@
       if (f.lab.textContent !== labs[i]) f.lab.textContent = labs[i];
     });
   }
+  /* « Choisir une date » : le texte sous le compte à rebours ouvre directement le calendrier, sans passer par le menu */
+  var cdPick = document.createElement("input"); cdPick.type = "date"; cdPick.className = "cd-pick"; cdPick.setAttribute("aria-label", "Choisir la date du compte à rebours");
+  cdPick.addEventListener("change", function () {
+    var di = $("cdDate"); if (!di || !cdPick.value) return;
+    di.value = cdPick.value; di.dispatchEvent(new Event("input", { bubbles: true })); cd.key = "";
+  });
+  cdPick.addEventListener("click", function (e) { e.stopPropagation(); try { if (cdPick.showPicker) cdPick.showPicker(); } catch (x) {} });
   function cdRender() {
     var now = new Date(), t = cdTarget(), ev = cd.ev === "date" ? null : cdFind(cd.ev);
-    var big = "", lab = "", sub = "", ratio = 0, state = "running", flipVals = null, flipLabs = null;
+    var big = "", lab = "", sub = "", ratio = 0, state = "running", flipVals = null, flipLabs = null, flipTail = "";
     var d0 = ev ? ev.at(now.getFullYear()) : null;
     if (d0 && now >= d0 && now - d0 < 864e5) { big = "Jour J"; state = "done"; }
     else if (!t) { big = "—"; }
@@ -627,19 +643,20 @@
       else {
         var days = Math.floor(rem / 864e5), r = rem % 864e5, hh = Math.floor(r / 36e5), mm = Math.floor(r % 36e5 / 6e4), ss = Math.floor(r % 6e4 / 1000);
         var clock = pad(hh) + ":" + pad(mm) + ":" + pad(ss);
-        if (days >= 14) {   // loin de la date : on insiste sur les jours (et les semaines), pas sur les secondes
+        if (days >= 14) {   // loin de la date : semaines + jours restants (chaque durée écrite une seule fois)
           var wk = Math.floor(days / 7), rd = days % 7;
-          big = String(days); lab = "jours"; sub = "soit " + wk + (wk > 1 ? " semaines" : " semaine") + (rd ? " et " + rd + (rd > 1 ? " jours" : " jour") : "");
-        } else if (days >= 1) { big = String(days); lab = days > 1 ? "jours" : "jour"; sub = hh + " h " + pad(mm) + " min"; }
+          big = String(wk); lab = wk > 1 ? "semaines" : "semaine"; sub = (rd ? rd + (rd > 1 ? " jours" : " jour") + " · " : "") + clock; flipTail = pad(mm) + ":" + pad(ss);
+          flipVals = [wk, rd, hh]; flipLabs = [lab, rd > 1 ? "jours" : "jour", "heures"];
+        } else if (days >= 1) { big = String(days); lab = days > 1 ? "jours" : "jour"; sub = clock; flipTail = ":" + pad(ss); }
         else if (hh >= 1) { big = clock; }
         else { big = pad(mm) + ":" + pad(ss); }   // dernière heure : minutes et secondes
-        flipVals = days >= 1 ? [days, hh, mm] : [hh, mm, ss]; flipLabs = days >= 1 ? [days > 1 ? "jours" : "jour", "heures", "min"] : ["heures", "min", "sec"];
+        if (days < 14) { flipVals = days >= 1 ? [days, hh, mm] : [hh, mm, ss]; flipLabs = days >= 1 ? [days > 1 ? "jours" : "jour", "heures", "min"] : ["heures", "min", "sec"]; }
         ratio = Math.min(1, rem / (30 * 864e5));   // l'anneau se vide pendant les 30 derniers jours
       }
     }
     if (look === "flip" && flipVals) {
       if (digits.firstChild !== cdFlipEl) { digits.textContent = ""; digits.appendChild(cdFlipEl); }
-      cdFlipSet(flipVals, flipLabs); digits.classList.remove("long");
+      cdFlipSet(flipVals, flipLabs, flipTail); digits.classList.remove("long");
     } else {
       if (digits.firstChild !== cdWrap) { digits.textContent = ""; digits.appendChild(cdWrap); }
       cdSetText(cdBig, big); cdSetText(cdLab, lab); cdSetText(cdSub, sub);
@@ -657,8 +674,10 @@
       if (t) {
         tx = nm + " · " + frCap(t.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
         if (cd.ev === "date" && (t.getHours() || t.getMinutes())) tx += " à " + pad(t.getHours()) + ":" + pad(t.getMinutes());
-      } else tx = ev ? "Dates officielles pas encore publiées" : "Choisissez une date dans le menu";
+      } else tx = ev ? "Dates officielles pas encore publiées" : "Choisir une date";
       endTimeEl.textContent = tx;
+      endTimeEl.classList.toggle("pickable", cd.ev === "date");
+      if (cd.ev === "date") { endTimeEl.appendChild(cdPick); cdPick.value = (cd.date || "").slice(0, 10); endTimeEl.setAttribute("title", "Changer la date"); } else endTimeEl.removeAttribute("title");
     }
     if (interacted) document.title = (days1(t, now) || big) + " · " + nm;
     pipSync();
@@ -876,8 +895,15 @@
     var over = state === "done" && overAt;
     var text = over ? "+" + format2(Date.now() - overAt) : format(remaining);
     var ratio = total > 0 ? Math.max(0, Math.min(1, remaining / total)) : 0;
-    digits.textContent = text;
-    if (over || text.length > 5) digits.classList.add("long"); else digits.classList.remove("long");
+    if (look === "flip") {   // cartes à volets : minutes | secondes (heures | minutes | secondes au-delà d'une heure)
+      var g = text.replace("+", "").split(":"), hl = g.length > 2;
+      if (digits.firstChild !== cdFlipEl) { digits.textContent = ""; digits.appendChild(cdFlipEl); }
+      cdFlipSet(g, hl ? ["heures", "min", "sec"] : ["min", "sec"], over ? "+" : "");
+      digits.classList.remove("long");
+    } else {
+      digits.textContent = text;
+      if (over || text.length > 5) digits.classList.add("long"); else digits.classList.remove("long");
+    }
     stage.setAttribute("data-state", state);
     ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio));
     ringFg.style.opacity = ratio > 0.002 ? "1" : "0";    if (interacted) {
@@ -2199,7 +2225,7 @@
     stylesEl.appendChild(b);
   });
   var savedLook = load("minuteur-style");
-  setLook(STYLES.some(function (s) { return s[0] === savedLook && s[0] !== "words" && s[0] !== "flip"; }) ? savedLook : "ring", false);
+  setLook(STYLES.some(function (s) { return s[0] === savedLook && s[0] !== "words"; }) ? savedLook : "ring", false);
   if (adv.on && look === "clock") setLook("ring", false);
   try { if (sessionStorage.getItem("minuteur-menu")) { sessionStorage.removeItem("minuteur-menu"); setNav(true); } } catch (e) {}
   if (/^#chronometre$/i.test(location.hash) || document.body.getAttribute("data-start") === "chrono") swSet(true);
