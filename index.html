@@ -18,6 +18,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Minuteur en ligne : un cadran sombre et sobre">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <link id="favicon" rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -52,6 +53,51 @@
       "isPartOf": {
         "@id": "https://leminuteur.fr/#website"
       }
+    },
+    {
+          "@type": "FAQPage",
+          "mainEntity": [
+                {
+                      "@type": "Question",
+                      "name": "Comment mettre des secondes ?",
+                      "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Écrivez les secondes après une virgule ou un point : 1,30 ou 1.30 donnent 1 minute et 30 secondes. Une durée sans virgule est comptée en minutes."
+                      }
+                },
+                {
+                      "@type": "Question",
+                      "name": "Le minuteur reste-t-il juste si je change d'onglet ?",
+                      "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Oui. Le temps restant est calculé à partir de l'heure de votre appareil, il ne dérive donc pas quand le navigateur ralentit un onglet. La sonnerie peut toutefois être retardée de quelques secondes si le navigateur met l'onglet en veille : gardez la page ouverte."
+                      }
+                },
+                {
+                      "@type": "Question",
+                      "name": "Mes réglages sont-ils envoyés quelque part ?",
+                      "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Non. La durée, le titre, le style, le fond et votre suivi sont gardés uniquement dans votre navigateur. Pour le détail, voir la politique de confidentialité."
+                      }
+                },
+                {
+                      "@type": "Question",
+                      "name": "Comment l'utiliser en classe ou en réunion ?",
+                      "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Choisissez le style qui vous convient, puis passez en plein écran avec le bouton du menu ou la touche F. L'écran n'affiche alors que le minuteur ; un clic dessus le lance ou le met en pause."
+                      }
+                },
+                {
+                      "@type": "Question",
+                      "name": "Puis-je mettre ma propre image en fond ?",
+                      "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Oui, depuis le menu Fond, avec « Importer une image ». Elle est réduite et enregistrée dans votre navigateur, elle n'est jamais envoyée sur internet."
+                      }
+                }
+          ]
     }
   ]
 }
@@ -107,7 +153,7 @@
         <p class="bg-msg" id="bgMsg" role="status"></p>
       </div>
     </details>
-  <a class="side-btn" id="suiviLink" href="suivi/index.html">Mon suivi</a>
+  <a class="side-btn" id="suiviLink" href="/suivi/">Mon suivi</a>
   <details class="menu" id="shortcuts">
       <summary>Raccourcis</summary>
       <div class="menu-panel">
@@ -194,7 +240,10 @@
     <h2>Fonctionnalités</h2>
     <ul>
       <li><strong>Quatre styles</strong> : anneau, traits, chiffres seuls, ou horloge à aiguilles avec un trait rouge qui marque l'heure de fin.</li>
-      <li><strong>Horloge</strong> : le mode « Horloge » du menu affiche l'heure et la date en grand, en cinq styles. <a href="horloge/index.html">Voir l'horloge en ligne</a>.</li>
+      <li><strong>Chronomètre</strong> : départ, pause, tours et centièmes de seconde. <a href="/chronometre/">Voir le chronomètre en ligne</a>.</li>
+      <li><strong>Mode avancé</strong> : enchaînez plusieurs minuteurs (Pomodoro, Tabata, boxe, respiration) avec des modèles prêts à l'emploi.</li>
+      <li><strong>Fonds esthétiques</strong> : pastel, matcha, boho, cahier, aurore… <a href="/minuteur-aesthetic/">voir les styles</a>.</li>
+      <li><strong>Horloge</strong> : le mode « Horloge » du menu affiche l'heure et la date en grand, en cinq styles. <a href="/horloge/">Voir l'horloge en ligne</a>.</li>
       <li><strong>Plein écran</strong> épuré, pour projeter le minuteur en classe, en réunion ou à l'atelier.</li>
       <li><strong>Fond personnalisable</strong> : couleurs claires, dessins, ou votre propre image, qui reste sur votre appareil.</li>
       <li><strong>Titre facultatif</strong> pour nommer le minuteur, par exemple « Pause » ou « Cuisson ». Il apparaît aussi dans l'onglet.</li>
@@ -205,17 +254,53 @@
     <h2>Minuteurs par durée</h2>
     <p>Une durée toute prête ? Chaque page ouvre le minuteur déjà réglé :</p>
     <p class="durees">
-      <a href="minuteurs/1-minute/index.html">1 minute</a>
-      <a href="minuteurs/2-minutes/index.html">2 minutes</a>
-      <a href="minuteurs/3-minutes/index.html">3 minutes</a>
-      <a href="minuteurs/5-minutes/index.html">5 minutes</a>
-      <a href="minuteurs/10-minutes/index.html">10 minutes</a>
-      <a href="minuteurs/15-minutes/index.html">15 minutes</a>
-      <a href="minuteurs/20-minutes/index.html">20 minutes</a>
-      <a href="minuteurs/25-minutes/index.html">25 minutes</a>
-      <a href="minuteurs/30-minutes/index.html">30 minutes</a>
-      <a href="minuteurs/45-minutes/index.html">45 minutes</a>
-      <a href="minuteurs/1-heure/index.html">1 heure</a>
+      <a href="/minuteurs/10-secondes/">10 secondes</a>
+      <a href="/minuteurs/15-secondes/">15 secondes</a>
+      <a href="/minuteurs/20-secondes/">20 secondes</a>
+      <a href="/minuteurs/30-secondes/">30 secondes</a>
+      <a href="/minuteurs/45-secondes/">45 secondes</a>
+      <a href="/minuteurs/90-secondes/">90 secondes</a>
+      <a href="/minuteurs/1-minute/">1 minute</a>
+      <a href="/minuteurs/2-minutes/">2 minutes</a>
+      <a href="/minuteurs/3-minutes/">3 minutes</a>
+      <a href="/minuteurs/4-minutes/">4 minutes</a>
+      <a href="/minuteurs/5-minutes/">5 minutes</a>
+      <a href="/minuteurs/6-minutes/">6 minutes</a>
+      <a href="/minuteurs/7-minutes/">7 minutes</a>
+      <a href="/minuteurs/8-minutes/">8 minutes</a>
+      <a href="/minuteurs/10-minutes/">10 minutes</a>
+      <a href="/minuteurs/12-minutes/">12 minutes</a>
+      <a href="/minuteurs/15-minutes/">15 minutes</a>
+      <a href="/minuteurs/20-minutes/">20 minutes</a>
+      <a href="/minuteurs/25-minutes/">25 minutes</a>
+      <a href="/minuteurs/30-minutes/">30 minutes</a>
+      <a href="/minuteurs/40-minutes/">40 minutes</a>
+      <a href="/minuteurs/45-minutes/">45 minutes</a>
+      <a href="/minuteurs/50-minutes/">50 minutes</a>
+      <a href="/minuteurs/1-heure/">1 heure</a>
+      <a href="/minuteurs/90-minutes/">90 minutes</a>
+      <a href="/minuteurs/2-heures/">2 heures</a>
+    </p>
+    <p><a href="/minuteurs/">Voir toutes les durées</a></p>
+
+    <h2>Un minuteur pour chaque usage</h2>
+    <p>Pomodoro, cuisine, révisions, sport, thé… des pages pensées pour chaque situation :</p>
+    <p class="durees">
+      <a href="/chronometre/">Chronomètre en ligne</a>
+      <a href="/compte-a-rebours/">Compte à rebours</a>
+      <a href="/minuteur-pomodoro/">Minuteur Pomodoro</a>
+      <a href="/minuteur-revision/">Minuteur révisions</a>
+      <a href="/minuteur-cuisine/">Minuteur cuisine</a>
+      <a href="/minuteur-oeuf/">Minuteur œuf</a>
+      <a href="/minuteur-the/">Minuteur thé</a>
+      <a href="/minuteur-brossage-dents/">Minuteur brossage de dents</a>
+      <a href="/minuteur-examen/">Minuteur examen</a>
+      <a href="/minuteur-classe/">Minuteur classe</a>
+      <a href="/minuteur-enfant/">Minuteur enfants</a>
+      <a href="/minuteur-sport/">Minuteur sport</a>
+      <a href="/minuteur-meditation/">Minuteur méditation</a>
+      <a href="/minuteur-sieste/">Minuteur sieste</a>
+      <a href="/minuteur-aesthetic/">Minuteur esthétique</a>
     </p>
     <!-- DUREES:FIN -->
 
@@ -225,7 +310,7 @@
     <h3>Le minuteur reste-t-il juste si je change d'onglet ?</h3>
     <p>Oui. Le temps restant est calculé à partir de l'heure de votre appareil, il ne dérive donc pas quand le navigateur ralentit un onglet. La sonnerie peut toutefois être retardée de quelques secondes si le navigateur met l'onglet en veille : gardez la page ouverte.</p>
     <h3>Mes réglages sont-ils envoyés quelque part ?</h3>
-    <p>Non. La durée, le titre, le style, le fond et votre suivi sont gardés uniquement dans votre navigateur. Pour le détail, voir la <a href="confidentialite/index.html">politique de confidentialité</a>.</p>
+    <p>Non. La durée, le titre, le style, le fond et votre suivi sont gardés uniquement dans votre navigateur. Pour le détail, voir la <a href="/confidentialite/">politique de confidentialité</a>.</p>
     <h3>Comment l'utiliser en classe ou en réunion ?</h3>
     <p>Choisissez le style qui vous convient, puis passez en plein écran avec le bouton du menu ou la touche <kbd>F</kbd>. L'écran n'affiche alors que le minuteur ; un clic dessus le lance ou le met en pause.</p>
     <h3>Puis-je mettre ma propre image en fond ?</h3>
@@ -254,11 +339,11 @@
 <footer class="foot">
   <div class="foot-in">
     <nav aria-label="Informations sur le site">
-      <a href="">Minuteur</a>
-      <a href="a-propos/index.html">À propos</a>
-      <a href="confidentialite/index.html">Confidentialité</a>
-      <a href="mentions-legales/index.html">Mentions légales</a>
-      <a href="contact/index.html">Contact</a>
+      <a href="/">Minuteur</a>
+      <a href="/a-propos/">À propos</a>
+      <a href="/confidentialite/">Confidentialité</a>
+      <a href="/mentions-legales/">Mentions légales</a>
+      <a href="/contact/">Contact</a>
     </nav>
     <p>© 2026 Minuteur</p>
   </div>

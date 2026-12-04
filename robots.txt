@@ -2,7 +2,3 @@ User-agent: *
 Allow: /
 
 Sitemap: https://leminuteur.fr/sitemap.xml
-
-# DUREES:DEBUT
-Sitemap: https://leminuteur.fr/sitemap-durees.xml
-# DUREES:FIN

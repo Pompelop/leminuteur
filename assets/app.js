@@ -522,6 +522,7 @@
   }
   (function () {
     var onClockPage = document.body.getAttribute("data-start") === "horloge";
+    var onChronoPage = document.body.getAttribute("data-start") === "chrono";
     // Racine du site, déduite de l'adresse du script (« assets/app.js » est toujours à la racine) : ne dépend d'aucun autre lien.
     function root() {
       var sc = document.querySelector('script[src$="assets/app.js"]'), r = sc ? (sc.getAttribute("src") || "").replace(/assets\/app\.js.*$/, "") : "";
@@ -534,11 +535,11 @@
     }
     var t = $("tmBtn"), s = $("swBtn"), h = $("hrBtn");
     if (t) t.addEventListener("click", function () {
-      if (onClockPage) { go(""); return; }
+      if (onClockPage || onChronoPage) { go(""); return; }
       if (hr.on) hrSet(false); if (sw.on) swSet(false); clearHash();
     });
     if (s) s.addEventListener("click", function () {
-      if (onClockPage) { go("#chronometre"); return; }
+      if (onClockPage) { go("chronometre/"); return; }
       if (!sw.on) swSet(true);
     });
     if (h) h.addEventListener("click", function () {
@@ -1599,7 +1600,90 @@
     return svgWrap(d);
   }
 
+  /* Fonds « esthétiques » (palettes douces, formes simples) */
+  function sceneSoleil() {
+    var d = '<rect width="1600" height="1000" fill="url(#sk)"/>';
+    d += '<circle cx="800" cy="600" r="470" fill="#ffd0bd" opacity=".28"/><circle cx="800" cy="600" r="350" fill="#ffc0a8" opacity=".4"/><circle cx="800" cy="600" r="240" fill="#ff9f84"/>';
+    d += cloud(260, 220, 1.5) + cloud(1280, 170, 1.3) + cloud(1060, 380, 0.9) + cloud(420, 430, 0.8);
+    d += '<g fill="none" stroke="#7a6aa6" stroke-width="5" stroke-linecap="round" opacity=".6"><path d="M610 300q16-18 32 0q16-18 32 0"/><path d="M700 250q12-14 24 0q12-14 24 0"/><path d="M930 330q14-16 28 0q14-16 28 0"/></g>';
+    d += '<path d="M0 640Q300 540 620 640T1240 620T1600 600V1000H0z" fill="#f4a8b8" opacity=".9"/>';
+    d += '<path d="M0 730Q380 640 760 730T1600 700V1000H0z" fill="#c9a0d6"/>';
+    d += '<path d="M0 830Q420 750 860 830T1600 800V1000H0z" fill="#9a84c8"/>';
+    d += '<path d="M0 920Q500 870 1000 925T1600 900V1000H0z" fill="#7a68b0"/>';
+    return svgWrap(d, '<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfb0ee"/><stop offset=".55" stop-color="#f6c7d4"/><stop offset="1" stop-color="#ffdcc4"/></linearGradient>');
+  }
+  function leaf(x, y, r, s, c) {
+    return '<g transform="translate(' + x + " " + y + ") rotate(" + r + ") scale(" + s + ')"><path d="M0 0C60-70 160-70 230 0C160 70 60 70 0 0z" fill="' + c + '"/><path d="M0 0H220" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none"/></g>';
+  }
+  function sceneMatcha() {
+    var d = '<rect width="1600" height="1000" fill="url(#sk)"/>';
+    d += '<circle cx="1220" cy="230" r="150" fill="#f4f7e4" opacity=".7"/><circle cx="1220" cy="230" r="100" fill="#fbfdf0"/>';
+    d += leaf(-20, 110, 20, 1.6, "#8fb27a") + leaf(10, 260, 50, 1.3, "#a6c490") + leaf(-40, 420, 30, 1.1, "#7ea46a");
+    d += leaf(1640, 760, 200, 1.7, "#8fb27a") + leaf(1620, 600, 230, 1.3, "#a6c490") + leaf(1650, 900, 170, 1.2, "#7ea46a");
+    d += '<path d="M0 860Q400 790 820 850T1600 830V1000H0z" fill="#c4d8b0"/><path d="M0 930Q500 890 1000 935T1600 915V1000H0z" fill="#a9c394"/>';
+    d += '<ellipse cx="260" cy="900" rx="130" ry="22" fill="#6d8a5c" opacity=".35"/><path d="M150 810h220q-8 90-110 100q-102-10-110-100z" fill="#f5efe0"/><ellipse cx="260" cy="812" rx="110" ry="16" fill="#9cc07a"/><ellipse cx="260" cy="812" rx="92" ry="10" fill="#b4d28f"/>';
+    d += '<g stroke="#b79a6a" stroke-width="5" stroke-linecap="round"><path d="M470 905l70-42"/><path d="M470 905l86-24"/></g>';
+    return svgWrap(d, gradDef("sk", "#eaf1d6", "#bfd3a9"));
+  }
+  function arch(x, y, w, h, c) {
+    return '<path d="M' + x + " " + y + "v-" + (h - w / 2) + "a" + (w / 2) + " " + (w / 2) + " 0 0 1 " + w + " 0v" + (h - w / 2) + 'z" fill="' + c + '"/>';
+  }
+  function sceneBoho() {
+    var d = '<rect width="1600" height="1000" fill="#f3e6d6"/><rect y="800" width="1600" height="200" fill="#e7d3bb"/>';
+    var cs = ["#d79f86", "#e6bda3", "#efd3bb", "#f7e7d5"];
+    [[110, 800, 360, 620], [1130, 800, 360, 620]].forEach(function (a) {
+      for (var i = 0; i < 4; i++) { var inset = i * 45; d += arch(a[0] + inset, a[1], a[2] - inset * 2, a[3] - inset * 1.3, cs[i]); }
+    });
+    d += '<g fill="none" stroke="#c8a77f" stroke-width="5" stroke-linecap="round">';
+    [[1440, 800, 1470, 560], [1470, 800, 1520, 540], [1500, 800, 1540, 600], [1410, 800, 1400, 580], [1380, 800, 1340, 610]].forEach(function (s) { d += '<path d="M' + s[0] + " " + s[1] + "Q" + (s[0] + (s[2] - s[0]) * 0.2) + " " + (s[1] - 120) + " " + s[2] + " " + s[3] + '"/>'; });
+    d += '</g><g fill="#e3cfae" opacity=".9">';
+    [[1470, 560], [1520, 540], [1540, 600], [1400, 580], [1340, 610]].forEach(function (s) { d += '<ellipse cx="' + s[0] + '" cy="' + s[1] + '" rx="22" ry="58" transform="rotate(' + ((s[0] - 1440) / 3) + " " + s[0] + " " + s[1] + ')"/>'; });
+    d += '</g><path d="M1360 800h140l-14 90h-112z" fill="#c98a6b"/>';
+    d += '<path d="M270 800h70l-8 60h-54z" fill="#b97b5c"/><g fill="#8fa27a"><ellipse cx="305" cy="760" rx="16" ry="44" transform="rotate(-18 305 760)"/><ellipse cx="305" cy="750" rx="16" ry="48"/><ellipse cx="305" cy="760" rx="16" ry="44" transform="rotate(18 305 760)"/></g>';
+    return svgWrap(d);
+  }
+  function sceneNuageRose() {
+    var d = '<rect width="1600" height="1000" fill="url(#sk)"/><mask id="mk"><rect width="1600" height="1000" fill="#fff"/><circle cx="1130" cy="200" r="92" fill="#000"/></mask>';
+    d += '<circle cx="1090" cy="220" r="120" fill="#fff3d4" mask="url(#mk)"/>';
+    var st = [[300, 140], [520, 260], [700, 110], [980, 300], [1300, 120], [1440, 330], [180, 380], [860, 190], [1210, 410]];
+    st.forEach(function (s, i) { d += '<path d="M' + s[0] + " " + (s[1] - 16) + "l4 12 12 4-12 4-4 12-4-12-12-4 12-4z\" fill=\"#fff\" opacity=\"" + (0.7 + (i % 3) * 0.1) + '"/>'; });
+    d += cloud(300, 640, 2.4) + cloud(1300, 600, 2.1) + cloud(800, 760, 3) + cloud(120, 860, 2.2) + cloud(1480, 880, 2.4);
+    d += '<path d="M0 900Q400 840 800 900T1600 880V1000H0z" fill="#fff" opacity=".85"/>';
+    return svgWrap(d, '<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5c4dc"/><stop offset=".6" stop-color="#fbd7e5"/><stop offset="1" stop-color="#ffe9ef"/></linearGradient>');
+  }
+  function sceneCahier() {
+    var d = '<rect width="1600" height="1000" fill="#f8f2e4"/><rect width="1600" height="1000" fill="url(#dots)"/>';
+    d += '<g transform="rotate(-6 200 150)"><rect x="40" y="110" width="330" height="62" fill="#f4b6c2" opacity=".85"/><g fill="#fff" opacity=".6"><circle cx="90" cy="141" r="6"/><circle cx="150" cy="141" r="6"/><circle cx="210" cy="141" r="6"/><circle cx="270" cy="141" r="6"/><circle cx="330" cy="141" r="6"/></g></g>';
+    d += '<g transform="rotate(5 1400 130)"><rect x="1230" y="100" width="340" height="62" fill="#b7d8c3" opacity=".9"/><path d="M1230 100l340 62M1230 162l340-62" stroke="#fff" stroke-opacity=".35" stroke-width="3"/></g>';
+    d += '<g transform="rotate(-4 1380 760)"><rect x="1250" y="640" width="250" height="250" fill="#00000012" transform="translate(8 10)"/><rect x="1250" y="640" width="250" height="250" fill="#ffe28a"/><g stroke="#c9ab4a" stroke-width="4" stroke-linecap="round"><path d="M1285 700h150"/><path d="M1285 745h120"/><path d="M1285 790h150"/></g></g>';
+    d += '<g transform="rotate(-24 300 800)"><rect x="90" y="780" width="420" height="40" rx="6" fill="#f2c14e"/><path d="M510 780l60 20-60 20z" fill="#f3d9ae"/><path d="M552 794l18 6-18 6z" fill="#3b3b3b"/><rect x="90" y="780" width="40" height="40" rx="6" fill="#e58a8a"/></g>';
+    d += '<g transform="translate(160 330)"><g fill="#f0a4c0">';
+    for (var i = 0; i < 5; i++) { d += '<ellipse cx="0" cy="-34" rx="22" ry="34" transform="rotate(' + (i * 72) + ')"/>'; }
+    d += '</g><circle r="15" fill="#f6d36b"/><path d="M0 50V230" stroke="#79a36a" stroke-width="7"/><path d="M0 150q-60-30-72-10q22 36 72 10z" fill="#8fb87e"/></g>';
+    d += '<circle cx="1180" cy="880" r="70" fill="none" stroke="#b58863" stroke-width="10" opacity=".25"/>';
+    return svgWrap(d, '<pattern id="dots" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="2.2" fill="#c9bda4"/></pattern>');
+  }
+  function sceneAurore() {
+    var d = '<rect width="1600" height="1000" fill="url(#sk)"/>';
+    for (var i = 0; i < 50; i++) { d += '<circle cx="' + ((i * 277 + 53) % 1600) + '" cy="' + ((i * 89 + 20) % 520) + '" r="' + (1.5 + (i % 3)) + '" fill="#fff" opacity="' + (0.6 + (i % 3) * 0.12).toFixed(2) + '"/>'; }
+    d += '<g filter="url(#bl)" fill="none" stroke-linecap="round">';
+    d += '<path d="M-50 330Q300 120 650 300T1300 220T1700 330" stroke="#8fe3c0" stroke-width="130" opacity=".55"/>';
+    d += '<path d="M-50 430Q380 230 760 400T1450 330T1700 420" stroke="#c6a8f2" stroke-width="110" opacity=".5"/>';
+    d += '<path d="M-50 240Q250 80 600 200T1250 120T1700 230" stroke="#a8e6f2" stroke-width="80" opacity=".5"/></g>';
+    d += '<path d="M0 740Q320 640 640 730T1280 700T1600 720V1000H0z" fill="#e9f1fb"/><path d="M0 840Q420 760 860 840T1600 800V1000H0z" fill="#d3e1f3"/><path d="M0 930Q500 890 1000 935T1600 915V1000H0z" fill="#bccfe9"/>';
+    [[140, 790, 1.2], [260, 810, 0.9], [1330, 780, 1.3], [1460, 810, 1], [1210, 820, 0.8]].forEach(function (t) {
+      d += '<g transform="translate(' + t[0] + " " + t[1] + ") scale(" + t[2] + ')"><path d="M0-170l55 100h-30l50 80h-40l55 90H-95l55-90h-40l50-80h-30z" fill="#7fa5a0"/><path d="M0-170l55 100h-30l50 80h-40l55 90" fill="#fff" opacity=".35"/><rect x="-9" y="10" width="18" height="40" fill="#8a6f5a"/></g>';
+    });
+    return svgWrap(d, gradDef("sk", "#cfe5fb", "#ece0fb") + '<filter id="bl" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>');
+  }
+
   var SCENES = [
+    { id: "soleil", name: "Soleil pastel", draw: sceneSoleil },
+    { id: "matcha", name: "Matcha", draw: sceneMatcha },
+    { id: "boho", name: "Boho", draw: sceneBoho },
+    { id: "nuagerose", name: "Nuage rose", draw: sceneNuageRose },
+    { id: "cahier", name: "Cahier", draw: sceneCahier },
+    { id: "aurore", name: "Aurore", draw: sceneAurore },
     { id: "classe", name: "Classe", draw: sceneClasse },
     { id: "vacances", name: "Vacances", draw: sceneVacances },
     { id: "montagne", name: "Montagne", draw: sceneMontagne },
@@ -1617,11 +1701,12 @@
   ];
   var COLORS = [
     ["Sombre", null], ["Citron", "#fff3c4"], ["Corail", "#ffd6cc"], ["Rose", "#ffdcea"], ["Lavande", "#e4dcff"], ["Ciel", "#d3ebff"],
-    ["Menthe", "#d0f3e4"], ["Pistache", "#e0f4bf"], ["Pêche", "#ffe4bd"], ["Aqua", "#c9eef2"], ["Lilas", "#f1d9f7"], ["Sable", "#f6e8cf"]
+    ["Menthe", "#d0f3e4"], ["Pistache", "#e0f4bf"], ["Pêche", "#ffe4bd"], ["Aqua", "#c9eef2"], ["Lilas", "#f1d9f7"], ["Sable", "#f6e8cf"],
+    ["Matcha", "#dde8c9"], ["Beige", "#efe4d4"], ["Rose poudré", "#f4d8de"], ["Bleu brume", "#dae5ef"]
   ];
   var sceneUris = {}, scenePUris = {};
   /* Couleur moyenne de chaque décor : la fenêtre flottante n'affiche pas le dessin, seulement cette teinte, avec le texte foncé qui va avec */
-  var SCENE_AVG = { classe: "#cbc6a8", vacances: "#bbd8cb", montagne: "#aed1cf", jardin: "#cbe8ce", ville: "#e9d5d5", salle: "#e0dedd", piste: "#c3c1ba", bibli: "#c5a789", cuisine: "#e3e6e3", nuit: "#b6bfe0", noel: "#e1ecf8", foret: "#abd7b1", lac: "#ddcec7", boxe: "#dfd1c4" };
+  var SCENE_AVG = { classe: "#cbc6a8", vacances: "#bbd8cb", montagne: "#aed1cf", jardin: "#cbe8ce", ville: "#e9d5d5", salle: "#e0dedd", piste: "#c3c1ba", bibli: "#c5a789", cuisine: "#e3e6e3", nuit: "#b6bfe0", noel: "#e1ecf8", foret: "#abd7b1", lac: "#ddcec7", boxe: "#dfd1c4", soleil: "#f2c6d2", matcha: "#d3e2c0", boho: "#f0ddc9", nuagerose: "#fad5e3", cahier: "#f4ecdc", aurore: "#dfe6fa" };
   var imgAvg = "";
   function imageAverage(uri) {
     imgAvg = "";
@@ -1675,6 +1760,12 @@
     if (savedBg && savedBg.type) bg = savedBg;
   } catch (e) {}
   if (bg.type === "image" && !userImage) bg = { type: "dark", value: "" };
+  /* Page « minuteur esthétique » : un décor est proposé d'emblée (sans écraser le choix déjà fait), et #nom change de décor */
+  var fondAttr = document.body.getAttribute("data-fond");
+  function hashFond() { var h = location.hash.slice(1); return SCENES.some(function (x) { return x.id === h; }) ? h : ""; }
+  if (fondAttr && bg.type === "dark") bg = { type: "scene", value: fondAttr };
+  if (fondAttr && hashFond()) bg = { type: "scene", value: hashFond() };
+  if (fondAttr) window.addEventListener("hashchange", function () { if (hashFond()) { bg = { type: "scene", value: hashFond() }; applyBg(); } });
 
   function say(t) { bgMsg.textContent = t || ""; }
 
@@ -1873,7 +1964,7 @@
   setLook(STYLES.some(function (s) { return s[0] === savedLook && s[0] !== "words" && s[0] !== "flip"; }) ? savedLook : "ring", false);
   if (adv.on && look === "clock") setLook("ring", false);
   try { if (sessionStorage.getItem("minuteur-menu")) { sessionStorage.removeItem("minuteur-menu"); setNav(true); } } catch (e) {}
-  if (/^#chronometre$/i.test(location.hash)) swSet(true);
+  if (/^#chronometre$/i.test(location.hash) || document.body.getAttribute("data-start") === "chrono") swSet(true);
   else if (/^#horloge$/i.test(location.hash) || document.body.getAttribute("data-start") === "horloge") hrSet(true);   // lien direct / page « horloge »
 
 
@@ -1928,6 +2019,7 @@
       { name: "Pomodoro 25/5", cfg: { steps: [S("Travail", "25"), S("Pause", "5", "bell"), S("Travail", "25"), S("Pause", "5", "bell"), S("Travail", "25"), S("Pause", "5", "bell"), S("Travail", "25"), S("Pause longue", "15", "bell")], cycles: 1, auto: true } },
       { name: "Pomodoro 50/10", cfg: { steps: [S("Travail", "50"), S("Pause", "10", "bell")], cycles: 3, auto: true } },
       { name: "Méthode 52/17", cfg: { steps: [S("Travail", "52"), S("Pause", "17", "bell")], cycles: 3, auto: true } },
+      { name: "Tabata 20/10", cfg: { steps: [S("Effort", "0,20", "bip"), S("Repos", "0,10", "bip")], cycles: 8, auto: true, prep: 5 } },
       { name: "Intervalles 40/20", cfg: { steps: [S("Effort", "0,40", "bip"), S("Repos", "0,20", "bip")], cycles: 8, auto: true, prep: 5, warn: 10 } },
       { name: "Boxe 3 min / 1 min", cfg: { steps: [S("Round", "3", "bell"), S("Repos", "1", "bell")], cycles: 6, auto: true, prep: 10, warn: 10 } },
       { name: "Respiration 4-7-8", cfg: { steps: [S("Inspirer", "0,04", "bip"), S("Retenir", "0,07", "bip"), S("Expirer", "0,08", "bip")], cycles: 4, auto: true } },

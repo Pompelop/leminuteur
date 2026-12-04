@@ -11,7 +11,7 @@ Minuteur en ligne sobre, gratuit et sans publicité. Site statique : HTML, CSS e
 - **Fenêtre flottante** : Picture-in-Picture de document sur ordinateur, petite vidéo flottante en repli sur téléphone.
 - **Mon suivi** (`/suivi/`) : temps travaillé, calendrier sur 26 semaines, séries, export/import. Tout reste dans le navigateur.
 - **Poser mon téléphone** (`/focus/`) : le téléphone scanne un QR code et garde une page ouverte ; s'il la quitte, le minuteur se met en pause.
-- Pages par durée (`/minuteurs/…`), pages d'information et légales, SEO (sitemaps, données structurées).
+- Pages par durée (`/minuteurs/…`) et par usage (`/chronometre/`, `/minuteur-pomodoro/`…), pages d'information et légales, SEO (sitemap, données structurées).
 
 ## Structure
 
@@ -108,3 +108,14 @@ Le `noindex` a été retiré : les moteurs de recherche peuvent indexer le site.
 - Mise à jour automatique : le serveur va chercher lui-même les modifications sur GitHub (tâche cron toutes les 5 minutes, `git fetch` puis copie dans le dossier du site). GitHub ne peut pas se connecter à o2switch (le SSH est fermé aux adresses inconnues et le FTP coupe la connexion).
 - Mise à jour manuelle possible : télécharger le dépôt en ZIP et déposer son contenu dans le dossier du site, sans oublier le fichier caché `.htaccess`.
 - Certificat HTTPS : AutoSSL de cPanel.
+
+
+## Générer les pages (durées et usages)
+
+Les pages `minuteurs/*`, `chronometre/`, `minuteur-*/`, `compte-a-rebours/`, le hub `minuteurs/`, le bloc de liens de l'accueil, `sitemap.xml` et `robots.txt` sont produits par un script :
+
+```
+python3 scripts/build-pages.py
+```
+
+Le contenu des pages est dans `scripts/pages_content.py` (une entrée par durée ou par usage). Pour ajouter une page, ajouter une entrée puis relancer le script ; le menu et le cadran sont recopiés depuis `index.html`, donc relancer le script après toute modification du menu les met à jour partout. Le dossier `scripts/` n'est pas servi par le site (voir `.htaccess`).

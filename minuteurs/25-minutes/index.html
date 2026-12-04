@@ -4,20 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minuteur 25 minutes en ligne : compte à rebours gratuit</title>
-<meta name="description" content="Minuteur 25 minutes en ligne, prêt à démarrer : la durée d'un cycle de travail de la technique Pomodoro. Gratuit, en plein écran, sans publicité.">
+<meta name="description" content="Minuteur 25 minutes en ligne, prêt à démarrer : la durée d&#x27;un cycle de travail de la technique Pomodoro. Gratuit, en plein écran, sans publicité.">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://leminuteur.fr/minuteurs/25-minutes/">
 <meta name="theme-color" content="#0e1013">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="Minuteur">
 <meta property="og:title" content="Minuteur 25 minutes en ligne : compte à rebours gratuit">
-<meta property="og:description" content="Minuteur 25 minutes en ligne, prêt à démarrer : la durée d'un cycle de travail de la technique Pomodoro. Gratuit, en plein écran, sans publicité.">
+<meta property="og:description" content="Minuteur 25 minutes en ligne, prêt à démarrer : la durée d&#x27;un cycle de travail de la technique Pomodoro. Gratuit, en plein écran, sans publicité.">
 <meta property="og:url" content="https://leminuteur.fr/minuteurs/25-minutes/">
 <meta property="og:image" content="https://leminuteur.fr/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Minuteur en ligne : un cadran sombre et sobre">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Minuteur 25 minutes en ligne : compte à rebours gratuit">
+<meta name="twitter:description" content="Minuteur 25 minutes en ligne, prêt à démarrer : la durée d&#x27;un cycle de travail de la technique Pomodoro. Gratuit, en plein écran, sans publicité.">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
 <link rel="manifest" href="../../site.webmanifest">
 <link id="favicon" rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
@@ -26,24 +29,57 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
+  "@graph": [
     {
-      "@type": "ListItem",
-      "position": 1,
-      "name": "Minuteur",
-      "item": "https://leminuteur.fr/"
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Minuteur",
+          "item": "https://leminuteur.fr/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Minuteurs par durée",
+          "item": "https://leminuteur.fr/minuteurs/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "25 minutes"
+        }
+      ]
     },
     {
-      "@type": "ListItem",
-      "position": 2,
-      "name": "Minuteurs par durée",
-      "item": "https://leminuteur.fr/minuteurs/"
-    },
-    {
-      "@type": "ListItem",
-      "position": 3,
-      "name": "25 minutes"
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Comment régler un minuteur de 25 minutes ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Il est déjà réglé : la page affiche 25:00. Il suffit d'appuyer sur Démarrer. Pour changer la durée, tapez-la dans le champ « min » et validez avec Entrée."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Qu'est-ce que la technique Pomodoro ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "C'est une méthode de travail qui découpe le temps en cycles de 25 minutes de concentration suivis de 5 minutes de pause."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Comment enchaîner travail et pause ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "À la sonnerie, cliquez sur « 5 minutes » pour la pause, puis tapez 25 dans le champ et appuyez sur Entrée pour reprendre. Ou utilisez le mode avancé : tout s'enchaîne seul."
+          }
+        }
+      ]
     }
   ]
 }
@@ -99,7 +135,7 @@
         <p class="bg-msg" id="bgMsg" role="status"></p>
       </div>
     </details>
-  <a class="side-btn" id="suiviLink" href="../../suivi/index.html">Mon suivi</a>
+  <a class="side-btn" id="suiviLink" href="/suivi/">Mon suivi</a>
   <details class="menu" id="shortcuts">
       <summary>Raccourcis</summary>
       <div class="menu-panel">
@@ -172,9 +208,10 @@
 
 <section class="info" id="contenu">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="../../index.html">Minuteur</a> › <a href="../index.html">Minuteurs par durée</a> › 25 minutes</nav>
+    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="/">Minuteur</a> › <a href="/minuteurs/">Minuteurs par durée</a> › 25 minutes</nav>
     <h1>Minuteur 25 minutes en ligne</h1>
     <p>Vingt-cinq minutes : un cycle de travail de la technique Pomodoro. Le minuteur est déjà réglé, il ne reste qu'à vous concentrer sur une seule chose.</p>
+    <p>Cette page ouvre le minuteur déjà réglé sur 25 minutes : appuyez sur Démarrer (ou sur la barre d'espace). Pour une autre durée, tapez-la dans le champ puis appuyez sur Entrée ; les secondes s'écrivent après une virgule.</p>
 
     <h2>À quoi sert un minuteur de 25 minutes ?</h2>
     <ul>
@@ -184,29 +221,64 @@
       <li>Enchaîner des cycles de travail et de pause tout au long de la journée.</li>
     </ul>
 
-    <h2>Astuce</h2>
-    <p>La technique Pomodoro, créée par Francesco Cirillo à la fin des années 1980, alterne 25 minutes de travail et 5 minutes de pause. Après quatre cycles, on prend généralement une pause plus longue de 15 à 30 minutes.</p>
-
+    <h2>Technique Pomodoro</h2>
+    <p>Créée par Francesco Cirillo à la fin des années 1980, elle alterne 25 minutes de travail et 5 minutes de pause. Après quatre cycles, on prend une pause plus longue, de 15 à 30 minutes. Le <a href="/#seq=eyJzdGVwcyI6W3sibiI6IlRyYXZhaWwiLCJkIjoiMjUiLCJzbmQiOiJzb2Z0In0seyJuIjoiUGF1c2UiLCJkIjoiNSIsInNuZCI6ImJlbGwifSx7Im4iOiJUcmF2YWlsIiwiZCI6IjI1Iiwic25kIjoic29mdCJ9LHsibiI6IlBhdXNlIiwiZCI6IjUiLCJzbmQiOiJiZWxsIn0seyJuIjoiVHJhdmFpbCIsImQiOiIyNSIsInNuZCI6InNvZnQifSx7Im4iOiJQYXVzZSIsImQiOiI1Iiwic25kIjoiYmVsbCJ9LHsibiI6IlRyYXZhaWwiLCJkIjoiMjUiLCJzbmQiOiJzb2Z0In0seyJuIjoiUGF1c2UgbG9uZ3VlIiwiZCI6IjE1Iiwic25kIjoiYmVsbCJ9XSwiY3ljbGVzIjoxLCJsb29wIjpmYWxzZSwiYXV0byI6dHJ1ZSwicHJlcCI6MCwid2FybiI6MCwib3ZlciI6ZmFsc2V9">modèle Pomodoro 25/5</a> du mode avancé enchaîne tout automatiquement. Voir aussi <a href="/minuteur-pomodoro/">minuteur Pomodoro</a>.</p>
     <h2>Questions fréquentes</h2>
-    <h3>Qu'est-ce que la technique Pomodoro ?</h3>
+    <h3>Comment régler un minuteur de 25 minutes ?</h3>
+    <p>Il est déjà réglé : la page affiche 25:00. Il suffit d'appuyer sur Démarrer. Pour changer la durée, tapez-la dans le champ « min » et validez avec Entrée.</p>
+    <h3>Qu&#x27;est-ce que la technique Pomodoro ?</h3>
     <p>C'est une méthode de travail qui découpe le temps en cycles de 25 minutes de concentration suivis de 5 minutes de pause.</p>
     <h3>Comment enchaîner travail et pause ?</h3>
-    <p>À la sonnerie, cliquez sur « 5 minutes » pour la pause, puis tapez <strong>25</strong> dans le champ et appuyez sur Entrée pour reprendre.</p>
+    <p>À la sonnerie, cliquez sur « 5 minutes » pour la pause, puis tapez <strong>25</strong> dans le champ et appuyez sur Entrée pour reprendre. Ou utilisez le mode avancé : tout s'enchaîne seul.</p>
 
     <h2>Autres durées</h2>
     <p class="durees">
-      <a href="../1-minute/index.html">1 minute</a>
-      <a href="../2-minutes/index.html">2 minutes</a>
-      <a href="../3-minutes/index.html">3 minutes</a>
-      <a href="../5-minutes/index.html">5 minutes</a>
-      <a href="../10-minutes/index.html">10 minutes</a>
-      <a href="../15-minutes/index.html">15 minutes</a>
-      <a href="../20-minutes/index.html">20 minutes</a>
-      <a href="../30-minutes/index.html">30 minutes</a>
-      <a href="../45-minutes/index.html">45 minutes</a>
-      <a href="../1-heure/index.html">1 heure</a>
+      <a href="/minuteurs/10-secondes/">10 secondes</a>
+      <a href="/minuteurs/15-secondes/">15 secondes</a>
+      <a href="/minuteurs/20-secondes/">20 secondes</a>
+      <a href="/minuteurs/30-secondes/">30 secondes</a>
+      <a href="/minuteurs/45-secondes/">45 secondes</a>
+      <a href="/minuteurs/90-secondes/">90 secondes</a>
+      <a href="/minuteurs/1-minute/">1 minute</a>
+      <a href="/minuteurs/2-minutes/">2 minutes</a>
+      <a href="/minuteurs/3-minutes/">3 minutes</a>
+      <a href="/minuteurs/4-minutes/">4 minutes</a>
+      <a href="/minuteurs/5-minutes/">5 minutes</a>
+      <a href="/minuteurs/6-minutes/">6 minutes</a>
+      <a href="/minuteurs/7-minutes/">7 minutes</a>
+      <a href="/minuteurs/8-minutes/">8 minutes</a>
+      <a href="/minuteurs/10-minutes/">10 minutes</a>
+      <a href="/minuteurs/12-minutes/">12 minutes</a>
+      <a href="/minuteurs/15-minutes/">15 minutes</a>
+      <a href="/minuteurs/20-minutes/">20 minutes</a>
+      <a href="/minuteurs/30-minutes/">30 minutes</a>
+      <a href="/minuteurs/40-minutes/">40 minutes</a>
+      <a href="/minuteurs/45-minutes/">45 minutes</a>
+      <a href="/minuteurs/50-minutes/">50 minutes</a>
+      <a href="/minuteurs/1-heure/">1 heure</a>
+      <a href="/minuteurs/90-minutes/">90 minutes</a>
+      <a href="/minuteurs/2-heures/">2 heures</a>
     </p>
     <p>Une autre durée ? Tapez-la dans le champ du minuteur, en minutes (avec une virgule pour les secondes), puis appuyez sur Entrée.</p>
+
+    <h2>Minuteurs pour chaque usage</h2>
+    <p class="durees">
+      <a href="/chronometre/">Chronomètre en ligne</a>
+      <a href="/compte-a-rebours/">Compte à rebours</a>
+      <a href="/minuteur-pomodoro/">Minuteur Pomodoro</a>
+      <a href="/minuteur-revision/">Minuteur révisions</a>
+      <a href="/minuteur-cuisine/">Minuteur cuisine</a>
+      <a href="/minuteur-oeuf/">Minuteur œuf</a>
+      <a href="/minuteur-the/">Minuteur thé</a>
+      <a href="/minuteur-brossage-dents/">Minuteur brossage de dents</a>
+      <a href="/minuteur-examen/">Minuteur examen</a>
+      <a href="/minuteur-classe/">Minuteur classe</a>
+      <a href="/minuteur-enfant/">Minuteur enfants</a>
+      <a href="/minuteur-sport/">Minuteur sport</a>
+      <a href="/minuteur-meditation/">Minuteur méditation</a>
+      <a href="/minuteur-sieste/">Minuteur sieste</a>
+      <a href="/minuteur-aesthetic/">Minuteur esthétique</a>
+    </p>
 
     <h2>Recherches associées</h2>
     <ul class="tags">
@@ -217,7 +289,9 @@
       <li>minuteur 25 minutes plein écran</li>
       <li>minuteur 25 minutes gratuit</li>
       <li>chrono 25 minutes</li>
-      <li>minuteur Pomodoro 25 minutes</li>
+      <li>minuteur pomodoro 25 minutes</li>
+      <li>minuteur 25 min</li>
+      <li>minuteur 25 5</li>
       <li>minuteur en ligne</li>
     </ul>
   </div>
@@ -225,11 +299,11 @@
 <footer class="foot">
   <div class="foot-in">
     <nav aria-label="Informations sur le site">
-      <a href="../../index.html">Minuteur</a>
-      <a href="../../a-propos/index.html">À propos</a>
-      <a href="../../confidentialite/index.html">Confidentialité</a>
-      <a href="../../mentions-legales/index.html">Mentions légales</a>
-      <a href="../../contact/index.html">Contact</a>
+      <a href="/">Minuteur</a>
+      <a href="/a-propos/">À propos</a>
+      <a href="/confidentialite/">Confidentialité</a>
+      <a href="/mentions-legales/">Mentions légales</a>
+      <a href="/contact/">Contact</a>
     </nav>
     <p>© 2026 Minuteur</p>
   </div>
