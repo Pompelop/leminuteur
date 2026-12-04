@@ -67,6 +67,46 @@
     }
   }
 
+
+  /* Carte « ma semaine » : une image à partager. Elle ne contient que les totaux par jour, jamais les titres des sessions. */
+  function weekCard() {
+    var per = S.per, week0 = addDays(mondayOf(S.today), -7 * st.w), W = 1080, H = 1350, i;
+    var c = document.createElement("canvas"); c.width = W; c.height = H; var g = c.getContext("2d");
+    var cs = getComputedStyle(document.body), bg = "#0e1013", fg = "#f2f4f7", mu = "#8b93a1", ac = "#7fd1a8", tr = "#1d2128";
+    var F = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    var vals = [], tot = 0, days = 0, mx = GOAL || 1800;
+    for (i = 0; i < 7; i++) { var v = per[dkey(addDays(week0, i))] || 0; vals.push(v); tot += v; if (v) days++; if (v > mx) mx = v; }
+    g.textAlign = "left"; g.fillStyle = mu; g.font = "500 38px " + F;
+    g.fillText(st.w === 0 ? "MA SEMAINE" : "SEMAINE DU " + short(week0).toUpperCase(), 90, 140);
+    g.fillStyle = fg; g.font = "300 190px " + F; g.fillText(fmt(tot) || "0 min", 90, 360);
+    g.fillStyle = mu; g.font = "400 42px " + F; g.fillText(days ? days + (days > 1 ? " jours" : " jour") + " de travail" : "Pas encore de séance", 90, 430);
+    var x0 = 90, bw = 100, gap = (W - 180 - 7 * bw) / 6, top = 520, bh = 560, names = ["L", "M", "M", "J", "V", "S", "D"];
+    for (i = 0; i < 7; i++) {
+      var x = x0 + i * (bw + gap), h = vals[i] ? Math.max(14, Math.round(bh * Math.min(1, vals[i] / mx))) : 0;
+      g.fillStyle = tr; g.beginPath(); g.roundRect ? g.roundRect(x, top, bw, bh, 18) : g.rect(x, top, bw, bh); g.fill();
+      if (h) { g.fillStyle = GOAL && vals[i] >= GOAL ? ac : "#5f6b7d"; g.beginPath(); g.roundRect ? g.roundRect(x, top + bh - h, bw, h, 18) : g.rect(x, top + bh - h, bw, h); g.fill(); }
+      g.fillStyle = mu; g.textAlign = "center"; g.font = "500 40px " + F; g.fillText(names[i], x + bw / 2, top + bh + 70);
+      if (S.star[dkey(addDays(week0, i))]) { g.fillStyle = ac; g.font = "500 36px " + F; g.fillText("★", x + bw / 2, top + bh + 125); }
+    }
+    g.textAlign = "left"; g.fillStyle = mu; g.font = "400 36px " + F; g.fillText("leminuteur.fr", 90, H - 80);
+    g.textAlign = "right"; g.fillText("★ session terminée", W - 90, H - 80);
+    return c;
+  }
+  (function () {
+    var b = $("wShare"); if (!b) return;
+    b.addEventListener("click", function () {
+      var c = weekCard();
+      c.toBlob(function (blob) {
+        if (!blob) return;
+        var f; try { f = new File([blob], "ma-semaine.png", { type: "image/png" }); } catch (e) { f = null; }
+        if (f && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: "Ma semaine sur Minuteur" }).catch(function () {}); return; }
+        var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ma-semaine.png"; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      }, "image/png");
+    });
+  })();
+
   /* Année en cours : un carré par semaine (du lundi au dimanche), rangé mois par mois, pour que tout tienne sans défiler */
   function drawYear() {
     var per = S.per, today = S.today, yr = today.getFullYear(), heat = $("heat"); heat.textContent = "";
