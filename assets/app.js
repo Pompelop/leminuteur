@@ -2092,6 +2092,39 @@
     scenesEl.appendChild(t);
   });
 
+  /* Changer de fond sans ouvrir le menu : double clic (ou double toucher) sur le fond, ou touche B (Maj + B : le précédent) */
+  var bgToast = null, bgToastT = 0;
+  function bgList() {
+    var l = [{ type: "dark", value: "", n: "Sombre" }];
+    COLORS.forEach(function (c) { if (c[1]) l.push({ type: "color", value: c[1], n: c[0] }); });
+    SCENES.forEach(function (x) { l.push({ type: "scene", value: x.id, n: x.name }); });
+    if (userImage) l.push({ type: "image", value: "", n: "Mon image" });
+    return l;
+  }
+  function bgStep(dir) {
+    var l = bgList(), i = -1;
+    l.forEach(function (x, k) { if (x.type === bg.type && x.value === bg.value) i = k; });
+    var nx = l[(i + dir + l.length) % l.length];
+    setBg({ type: nx.type, value: nx.value });
+    if (!bgToast) { bgToast = document.createElement("div"); bgToast.className = "bg-toast"; bgToast.setAttribute("role", "status"); document.body.appendChild(bgToast); }
+    bgToast.textContent = "Fond : " + nx.n; bgToast.classList.add("show");
+    clearTimeout(bgToastT); bgToastT = setTimeout(function () { bgToast.classList.remove("show"); }, 1400);
+  }
+  var lastTap = { t: 0, x: 0, y: 0 };
+  document.addEventListener("pointerup", function (e) {
+    if (e.button > 0 || document.body.classList.contains("nav-open")) return;
+    if (e.target.closest && e.target.closest(".dial, button, input, select, textarea, a, label, summary, details, dialog, nav, .info, .foot, .setup, .controls, .endrow, .laps, .adv-bar, .logged, .phone-line, .endtime")) { lastTap.t = 0; return; }
+    var now = Date.now();
+    if (now - lastTap.t < 380 && Math.abs(e.clientX - lastTap.x) < 40 && Math.abs(e.clientY - lastTap.y) < 40) { lastTap.t = 0; bgStep(1); }
+    else lastTap = { t: now, x: e.clientX, y: e.clientY };
+  });
+  document.addEventListener("keydown", function (e) {
+    if ((e.key !== "b" && e.key !== "B") || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if ($("setMenu") && $("setMenu").open) return;
+    bgStep(e.shiftKey ? -1 : 1);
+  });
+
   bgUse = document.createElement("button");
   bgUse.type = "button"; bgUse.className = "chip"; bgUse.textContent = "Utiliser mon image"; bgUse.hidden = true;
   bgUse.addEventListener("click", function () { say(""); setBg({ type: "image", value: "" }); });
