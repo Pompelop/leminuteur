@@ -475,8 +475,7 @@ body:not(.hr) .style-opt[data-id="words"], body:not(.hr) .style-opt[data-id="fli
 .hrdots i:nth-child(1) { top: 0.1em; left: 0.1em; } .hrdots i:nth-child(2) { top: 0.1em; right: 0.1em; }
 .hrdots i:nth-child(3) { bottom: 0.1em; right: 0.1em; } .hrdots i:nth-child(4) { bottom: 0.1em; left: 0.1em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-body[data-style="words"] .digits { font-size: calc(var(--d) * 0.056); letter-spacing: 0; font-weight: 500; }
-body.fs[data-style="words"] .digits { font-size: calc(var(--d) * 0.082); }
+body[data-style="words"] .digits { font-size: calc(var(--d) * 0.058); letter-spacing: 0; font-weight: 500; }
 body.hr[data-style="clock"] .digits { visibility: hidden; }
 
 /* Mode horloge : bouton « Minuteur » en haut à gauche, à côté du menu */
