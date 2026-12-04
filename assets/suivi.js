@@ -1,6 +1,7 @@
 /* Page « Mon suivi » : lit l'historique enregistré par le minuteur (navigateur uniquement). */
 (function () {
-  var KEY = "minuteur-suivi";
+  var KEY = "minuteur-suivi", KEYG = "minuteur-objectif", GOAL = 3600;
+  try { var gv = parseInt(localStorage.getItem(KEYG), 10); if (gv >= 0 && gv <= 86400) GOAL = gv; } catch (e) {}   // objectif par jour, en secondes (0 = aucun)
   var $ = function (id) { return document.getElementById(id); };
   var DAY = 86400000, WEEKS = 52, S = { data: [], per: {}, cnt: {}, today: startOfDay(Date.now()) }, st = { w: 0, m: 0, d: 0, tab: "year" };
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -23,6 +24,8 @@
   function longDate(d) { return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
+  function glevel(v) { return v ? (GOAL ? (v >= GOAL ? 4 : Math.max(1, Math.ceil(3 * v / GOAL))) : 2) : 0; }   // jour : 4 = objectif atteint
+  function wlevel(days, tot) { return !tot ? 0 : !GOAL ? Math.min(4, 1 + Math.ceil(days / 2)) : days >= 5 ? 4 : days >= 3 ? 3 : days >= 1 ? 2 : 1; }   // semaine : selon le nombre de jours où l'objectif est atteint
   function level(v, max) { return v ? Math.max(1, Math.min(4, Math.ceil(4 * v / max))) : 0; }
   function short(d) { return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", ""); }
   function arrows(prev, next, canNext) {   // met à jour les flèches ‹ › d'une vue
@@ -35,14 +38,14 @@
     $("wTitle").textContent = st.w === 0 ? "Cette semaine" : "Semaine du " + short(week0) + " au " + short(addDays(week0, 6));
     arrows("wPrev", "wNext", st.w > 0);
     var bars = $("bars"); bars.textContent = "";
-    var wmax = 1800, tot = 0;
+    var wmax = GOAL || 1800, tot = 0;
     for (i = 0; i < 7; i++) { var q = per[dkey(addDays(week0, i))] || 0; tot += q; if (q > wmax) wmax = q; }
     $("wTotal").textContent = tot ? fmt(tot) + " au total" : "";
     var names = ["L", "M", "M", "J", "V", "S", "D"];
     for (i = 0; i < 7; i++) {
-      var dd = addDays(week0, i), sv = per[dkey(dd)] || 0, col = el("div", "bcol" + (dkey(dd) === dkey(today) ? " now" : ""));
+      var dd = addDays(week0, i), sv = per[dkey(dd)] || 0, col = el("div", "bcol" + (dkey(dd) === dkey(today) ? " now" : "") + (GOAL && sv >= GOAL ? " done" : ""));
       col.appendChild(el("span", "bval", sv ? fmt(sv) : ""));
-      var track = el("div", "btrack"), fill = el("i"); fill.style.height = (sv ? Math.max(4, Math.round(100 * sv / wmax)) : 0) + "%";
+      var track = el("div", "btrack"), fill = el("i"); fill.style.height = (sv ? Math.min(100, Math.max(4, Math.round(100 * sv / wmax))) : 0) + "%";
       track.appendChild(fill); col.appendChild(track); col.appendChild(el("span", "bname", names[i]));
       col.title = cap(longDate(dd)) + " : " + fmt(sv);
       bars.appendChild(col);
@@ -64,20 +67,18 @@
       if (tot > max) max = tot;
       mon = addDays(mon, 7);
     }
-    var cur = mondayOf(today), box = el("div", "ymonths"), blocks = [];
-    for (k = 0; k < 12; k++) {
-      var bl = el("div", "ym"), lab = el("span", "yl", new Date(yr, k, 1).toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""));
-      bl.appendChild(lab); bl.appendChild(el("div", "yw")); blocks.push(bl); box.appendChild(bl);
-    }
+    var cur = mondayOf(today), box = el("div", "yflat");
     weeks.forEach(function (w) {
-      var fut = w.mon > today, b = el("button", "c " + (fut ? "fut" : "l" + level(w.tot, max)));
+      var fut = w.mon > today, gd = 0, jj;
+      if (!fut) for (jj = 0; jj < 7; jj++) { var dy = addDays(w.mon, jj); if (dy.getFullYear() === yr && dy <= today && GOAL && (per[dkey(dy)] || 0) >= GOAL) gd++; else if (dy.getFullYear() === yr && dy <= today && !GOAL && (per[dkey(dy)] || 0)) gd++; }
+      var b = el("button", "c " + (fut ? "fut" : "l" + wlevel(gd, w.tot)));
       b.type = "button";
       if (!fut) {
-        var end = addDays(w.mon, 6), txt = "Semaine du " + w.mon.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " au " + end.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " : " + (w.tot ? fmt(w.tot) + " · " + w.days + (w.days > 1 ? " jours" : " jour") : "rien");
+        var end = addDays(w.mon, 6), txt = "Semaine du " + w.mon.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " au " + end.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " : " + (w.tot ? fmt(w.tot) + " · " + (GOAL ? "objectif atteint " + gd + (gd > 1 ? " jours" : " jour") : w.days + (w.days > 1 ? " jours" : " jour")) : "rien");
         b.setAttribute("aria-label", txt); b.title = txt; b.setAttribute("data-t", txt);
         if (dkey(w.mon) === dkey(cur)) b.className += " today";
       } else b.disabled = true;
-      blocks[w.month].lastChild.appendChild(b);
+      box.appendChild(b);
     });
     heat.appendChild(box);
     heat.onclick = heat.onfocusin = heat.onmouseover = function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("data-t")) $("dayInfo").textContent = t.getAttribute("data-t"); };
@@ -96,7 +97,7 @@
     for (i = 0; i < (ref.getDay() + 6) % 7; i++) cal.appendChild(el("span", "mc empty"));
     for (i = 1; i <= last; i++) {
       var d = new Date(ref.getFullYear(), ref.getMonth(), i), k = dkey(d); v = per[k] || 0; tot += v; if (v) days++;
-      var cell = el("button", "mc l" + level(v, max) + (d > today ? " fut" : "") + (k === dkey(today) ? " today" : ""));
+      var cell = el("button", "mc l" + glevel(v) + (d > today ? " fut" : "") + (k === dkey(today) ? " today" : ""));
       cell.type = "button"; cell.appendChild(el("span", "n", String(i)));
       if (d <= today) {
         var txt = cap(longDate(d)) + " : " + (v ? fmt(v) + ((cnt[k] || 0) > 1 ? " · " + cnt[k] + " sessions" : "") : "rien");
@@ -173,6 +174,24 @@
   });
   document.addEventListener("click", function (e) { var d = $("vSel"); if (d.open && !d.contains(e.target)) d.open = false; });
 
+  var recOpen = false;
+  $("recMore").addEventListener("click", function () { recOpen = !recOpen; render(); });
+
+  /* Objectif par jour */
+  var gsel = $("goalSel");
+  gsel.value = String(GOAL);
+  if (gsel.value !== String(GOAL)) { var op = el("option", "", fmt(GOAL)); op.value = String(GOAL); gsel.appendChild(op); gsel.value = String(GOAL); }
+  gsel.addEventListener("change", function () { GOAL = parseInt(gsel.value, 10) || 0; try { localStorage.setItem(KEYG, String(GOAL)); } catch (e) {} render(); });
+  function drawGoal(todaySec) {
+    var box = $("goalBar"), txt = $("goalTxt");
+    if (!GOAL) { box.hidden = true; txt.textContent = "Aucun objectif : choisissez une durée pour suivre votre progression chaque jour."; return; }
+    box.hidden = false;
+    var pc = Math.min(100, Math.round(100 * todaySec / GOAL));
+    box.style.width = pc + "%";
+    $("goalBar").closest(".goal").classList.toggle("reached", todaySec >= GOAL);
+    txt.textContent = todaySec >= GOAL ? "Objectif du jour atteint : " + fmt(todaySec) + " sur " + fmt(GOAL) + ". Bravo !" : "Aujourd'hui : " + fmt(todaySec) + " sur " + fmt(GOAL) + (todaySec ? ". Encore " + fmt(GOAL - todaySec) + "." : ".");
+  }
+
   function render() {
     var data = load(), per = {}, cnt = {}, total = 0, byName = {}, today = startOfDay(Date.now());
     data.forEach(function (r) {
@@ -208,6 +227,7 @@
     });
 
     S = { data: data, per: per, cnt: cnt, today: today };
+    drawGoal(todaySec);
     drawWeek(); drawMore();
 
     // Par titre
@@ -228,7 +248,9 @@
     // Dernières sessions
     var rec = $("recent"); rec.textContent = "";
     $("recentBox").hidden = !data.length;
-    data.slice(-10).reverse().forEach(function (r) {
+    var recAll = data.slice(-30).reverse(), recN = recOpen ? recAll.length : 3;
+    var more = $("recMore"); more.hidden = recAll.length <= 3; more.textContent = recOpen ? "Voir moins" : "Voir plus";
+    recAll.slice(0, recN).forEach(function (r) {
       var t = new Date(r[0]), dayN = Math.round((today - startOfDay(t)) / DAY);
       var when = (dayN === 0 ? "Aujourd'hui" : dayN === 1 ? "Hier" : cap(t.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }).replace(".", ""))) + ", " + pad(t.getHours()) + ":" + pad(t.getMinutes());
       var li = el("li"); li.appendChild(el("span", "w", when)); li.appendChild(el("span", "n", r[2] || "")); li.appendChild(el("span", "d", fmt(r[1]))); rec.appendChild(li);
@@ -273,4 +295,14 @@
     $("clrConfirm").hidden = true; $("clrBtn").hidden = false; render(); msg("Suivi effacé.");
   });
   render();
+
+  /* Bouton en haut à gauche : porte le nom du dernier outil utilisé et y ramène */
+  (function () {
+    var back = $("backTool"), nm = $("backName"); if (!back || !nm) return;
+    var ok = { "/": "Minuteur", "/chronometre/": "Chronomètre", "/horloge/": "Horloge" };
+    try {
+      var d = JSON.parse(localStorage.getItem("minuteur-dernier") || "null");
+      if (d && typeof d.n === "string" && typeof d.u === "string" && /^\/[a-z0-9\-\/]*$/.test(d.u) && d.u.indexOf("//") < 0 && d.n.length < 30) { nm.textContent = d.n; back.setAttribute("href", d.u); }
+    } catch (e) {}
+  })();
 })();

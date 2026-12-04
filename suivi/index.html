@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mon suivi – Minuteur</title>
-<meta name="description" content="Votre suivi du temps de travail avec le minuteur, enregistré uniquement sur votre appareil.">
-<meta name="robots" content="noindex">
+<title>Suivi du temps de travail et objectif par jour – Minuteur</title>
+<meta name="description" content="Suivez votre temps de travail, fixez un objectif par jour et restez motivé : séries, semaines, mois et année. Gratuit, sans compte, enregistré sur votre appareil.">
+<meta name="robots" content="index,follow">
 <link rel="canonical" href="https://leminuteur.fr/suivi/">
 <meta name="theme-color" content="#0e1013">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="Minuteur">
-<meta property="og:title" content="Mon suivi – Minuteur">
+<meta property="og:title" content="Suivi du temps de travail et objectif par jour – Minuteur">
 <meta property="og:description" content="Votre suivi du temps de travail avec le minuteur.">
 <meta property="og:url" content="https://leminuteur.fr/suivi/">
 <meta property="og:image" content="https://leminuteur.fr/assets/og-image.png">
@@ -21,31 +21,21 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
-<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/icon-96.png">
 <link rel="stylesheet" href="../assets/pages.css">
 <link rel="stylesheet" href="../assets/menu.css">
 <script src="../assets/theme.js"></script>
 <script src="../assets/suivi.js" defer></script>
-<script src="../assets/menu.js" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Minuteur", "item": "https://leminuteur.fr/"}, {"@type": "ListItem", "position": 2, "name": "Mon suivi", "item": "https://leminuteur.fr/suivi/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Comment suivre mon temps de travail ?", "acceptedAnswer": {"@type": "Answer", "text": "Lancez un minuteur et laissez-le aller jusqu'au bout : la session s'ajoute automatiquement à votre suivi, avec le total du jour, de la semaine, du mois et de l'année."}}, {"@type": "Question", "name": "Comment fixer un objectif de travail par jour ?", "acceptedAnswer": {"@type": "Answer", "text": "Choisissez une durée dans la liste « Objectif par jour » (1 heure par défaut). Quand vous l'atteignez, la barre du jour se remplit, et plus vous l'atteignez au fil de la semaine, plus la case de la semaine devient foncée."}}, {"@type": "Question", "name": "Mon suivi est-il gratuit et privé ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui. Il n'y a ni compte ni publicité : tout est enregistré uniquement dans votre navigateur, sur votre appareil. Vous pouvez l'exporter ou l'effacer à tout moment."}}, {"@type": "Question", "name": "Le suivi du temps aide-t-il à rester motivé ?", "acceptedAnswer": {"@type": "Answer", "text": "Voir sa série de jours consécutifs et ses semaines se remplir rend l'effort visible. C'est un petit moteur de motivation pour travailler ou réviser régulièrement."}}]}]}</script>
 </head>
 <body class="page">
-<button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="side"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Menu</span></button>
-<div class="scrim" id="scrim"></div>
-<nav class="side" id="side" aria-label="Menu">
-  <p class="side-h">Changer d'affichage</p>
-  <div class="grp modes">
-    <a class="side-btn" href="../" data-go>Minuteur</a>
-    <a class="side-btn" href="../chronometre/" data-go>Chronomètre</a>
-    <a class="side-btn" href="../horloge/" data-go>Horloge</a>
-    <a class="side-btn" href="../compte-a-rebours/" data-go>Compte à rebours</a>
-  </div>
-  <p class="side-h">Général</p>
-  <a class="side-btn" href="/suivi/" aria-current="page">Mon suivi</a>
-</nav>
+<a class="burger back" id="backTool" href="/" aria-label="Retour à l'outil"><span class="bars" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span><span id="backName">Minuteur</span></a>
 <header class="top wide"></header>
 <main class="doc wide">
-<h1>Mon suivi</h1>
-<p class="lead">Le temps passé à travailler avec le minuteur. Chaque minuteur mené jusqu'au bout s'ajoute ici.</p>
+<h1>Mon suivi du temps de travail</h1>
+<p class="lead">Le temps passé à travailler avec le minuteur. Chaque minuteur mené jusqu'au bout s'ajoute ici : voyez votre progression, jour après jour.</p>
 
 <section class="hero" aria-label="Total">
   <div class="big" id="bigTotal">0 min</div>
@@ -54,6 +44,15 @@
 <p class="cheer" id="cheer"></p>
 
 <div class="cards" id="cards"></div>
+
+<section class="goal" aria-labelledby="gTitle">
+  <div class="goal-h"><h2 id="gTitle">Objectif par jour</h2>
+    <select id="goalSel" aria-label="Objectif de travail par jour">
+      <option value="0">Aucun</option><option value="1800">30 min</option><option value="3600">1 h</option><option value="7200">2 h</option><option value="10800">3 h</option><option value="14400">4 h</option><option value="21600">6 h</option><option value="28800">8 h</option>
+    </select></div>
+  <div class="gbar"><i id="goalBar"></i></div>
+  <p class="goal-t" id="goalTxt" role="status"></p>
+</section>
 
 <section aria-labelledby="wTitle">
   <div class="vh"><h2 id="wTitle">Cette semaine</h2><span class="vt" id="wTotal"></span>
@@ -77,7 +76,7 @@
   <div id="yearBox">
     <div class="heat" id="heat" role="group" aria-label="Calendrier du temps travaillé"></div>
     <div class="heat-foot">
-      <p class="dayinfo" id="dayInfo" role="status">Touchez une semaine pour voir le détail.</p>
+      <p class="dayinfo" id="dayInfo" role="status">Chaque carré est une semaine, de janvier à décembre. Plus il est foncé, plus votre objectif a été atteint cette semaine.</p>
       <div class="legend" aria-hidden="true"><span>Moins</span><i class="c l0"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><i class="c l4"></i><span>Plus</span></div>
     </div>
   </div>
@@ -93,7 +92,23 @@
 <div id="recentBox" hidden>
   <h2>Dernières sessions</h2>
   <ul class="recent" id="recent"></ul>
+  <button class="act" id="recMore" type="button" hidden>Voir plus</button>
 </div>
+
+<section class="about-suivi" aria-labelledby="sTitle">
+<h2 id="sTitle">Suivre son temps de travail pour rester motivé</h2>
+<p>Mesurer ce que l'on fait, c'est déjà avancer. Avec le minuteur, chaque session terminée alimente votre suivi du temps de travail : total du jour, série de jours consécutifs, semaines, mois et année entière. Voir ses efforts s'additionner donne envie de continuer, pour réviser, travailler en indépendant ou tenir un rythme d'étude régulier.</p>
+<p>Fixez un <strong>objectif de travail par jour</strong> (une heure par défaut, modifiable) : la barre du jour se remplit à mesure que vous travaillez, et les semaines deviennent plus foncées quand vous tenez votre objectif plusieurs jours de suite. Un suivi simple, sans compte, gratuit et privé : tout reste sur votre appareil.</p>
+<h2>Questions fréquentes</h2>
+<h3>Comment suivre mon temps de travail ?</h3>
+<p>Lancez un minuteur et laissez-le aller jusqu'au bout : la session s'ajoute automatiquement à votre suivi, avec le total du jour, de la semaine, du mois et de l'année.</p>
+<h3>Comment fixer un objectif de travail par jour ?</h3>
+<p>Choisissez une durée dans la liste « Objectif par jour » (1 heure par défaut). Quand vous l'atteignez, la barre du jour se remplit, et plus vous l'atteignez au fil de la semaine, plus la case de la semaine devient foncée.</p>
+<h3>Mon suivi est-il gratuit et privé ?</h3>
+<p>Oui. Il n'y a ni compte ni publicité : tout est enregistré uniquement dans votre navigateur, sur votre appareil. Vous pouvez l'exporter ou l'effacer à tout moment.</p>
+<h3>Le suivi du temps aide-t-il à rester motivé ?</h3>
+<p>Voir sa série de jours consécutifs et ses semaines se remplir rend l'effort visible. C'est un petit moteur de motivation pour travailler ou réviser régulièrement.</p>
+</section>
 
 <h2>Mes données</h2>
 <p>Votre suivi est enregistré uniquement dans ce navigateur, sur cet appareil : personne d'autre ne le voit. Pour le garder ou le déplacer sur un autre appareil, exportez-le puis importez-le là-bas.</p>

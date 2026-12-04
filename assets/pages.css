@@ -177,3 +177,24 @@ section + section { margin-top: 30px; }
 .info .tags { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .info .tags li { margin: 0; padding: 4px 12px; font-size: 13px; line-height: 1.5; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; }
 .info .tm { font-size: 12.5px; color: var(--muted); }
+
+/* Mon suivi : objectif du jour, semaines serrées, texte d'aide */
+.goal { margin: 22px 0 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.goal-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.goal-h h2 { margin: 0; font-size: 17px; }
+.goal select { font: inherit; font-size: 15px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+.gbar { height: 12px; margin: 12px 0 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.gbar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width 0.4s ease; }
+.goal.reached .gbar i { box-shadow: 0 0 12px var(--accent); }
+.goal-t { margin: 0; color: var(--muted); font-size: 14px; }
+.yflat { display: grid; grid-template-columns: repeat(auto-fill, minmax(15px, 1fr)); gap: 3px; }
+.yflat .c { width: 100%; height: auto; aspect-ratio: 1; cursor: pointer; border-radius: 3px; }
+.yflat .c.fut { cursor: default; }
+.bcol.done .btrack { border-color: var(--accent); }
+.bcol.done .btrack i { opacity: 1; }
+.act + .act { margin-left: 8px; }
+#recMore { margin-top: 4px; }
+.about-suivi { margin-top: 36px; }
+.about-suivi h3 { margin: 18px 0 4px; font-size: 16px; }
+.about-suivi p { margin: 0 0 10px; }
+a.burger.back { text-decoration: none; }

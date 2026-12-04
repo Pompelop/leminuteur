@@ -137,7 +137,7 @@
   }
 
   // Son : volume du mode avancé (1 en mode simple).
-  function volK() { return adv.on ? (adv.mute ? 0 : adv.vol / 0.6) : 0.25 / 0.6; }
+  function volK() { return adv.mute ? 0 : adv.vol / 0.6; }
   function tone(f, t, g, att, dur) {
     var k = volK();
     if (!audio || k <= 0) return;
@@ -253,12 +253,15 @@
     return { main: (h > 0 ? h + ":" + pad(m) : pad(m)) + ":" + pad(r), cs: pad(Math.floor(ms / 10) % 100) };
   }
   function swText(ms) { var p = swParts(ms); return p.main + "." + p.cs; }
+  var swOpt = { sig: 0, cs: true };   // signal sonore régulier (minutes, 0 = aucun) ; centièmes affichés
+  try { var so = JSON.parse(localStorage.getItem("minuteur-chrono") || "{}"); if ([0, 1, 5, 10, 15, 30].indexOf(so.sig) >= 0) swOpt.sig = so.sig; if (so.cs === false) swOpt.cs = false; } catch (e) {}
+  var swLastSig = 0;
   var swTurn = 1;   // durée d'un tour complet du rond, en minutes
   try { var tt = parseInt(localStorage.getItem("minuteur-tour"), 10); if ([1, 5, 10, 15, 30, 60].indexOf(tt) >= 0) swTurn = tt; } catch (e) {}
   function swTurnUi() {
     var box = $("turns"), sum = $("turnSum"); if (!box) return;
     if (!box.firstChild) [1, 5, 10, 15, 30, 60].forEach(function (m) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "side-btn"; b.setAttribute("data-m", m);
+      var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.setAttribute("data-m", m);
       b.textContent = m === 60 ? "1 heure" : m + (m === 1 ? " minute" : " minutes");
       b.addEventListener("click", function () {
         swTurn = m; try { localStorage.setItem("minuteur-tour", String(m)); } catch (e) {}
@@ -278,7 +281,11 @@
   }
   function swRender() {
     var ms = swElapsed(), p = swParts(ms), turn = swTurn * 60000, ratio = (ms % turn) / turn;
-    swMain.nodeValue = p.main; swCs.textContent = "." + p.cs;
+    swMain.nodeValue = p.main; swCs.textContent = swOpt.cs ? "." + p.cs : "";
+    if (swOpt.sig > 0 && sw.state === "running") {
+      var kk = Math.floor(ms / (swOpt.sig * 60000));
+      if (kk > swLastSig) { swLastSig = kk; ensureAudio(); bell(); }
+    }
     digits.classList.toggle("long", p.main.length > 5);
     stage.setAttribute("data-state", sw.state);
     ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio));
@@ -308,6 +315,7 @@
     });
   }
   function swToggle() {
+    swLastSig = swOpt.sig > 0 ? Math.floor(swElapsed() / (swOpt.sig * 60000)) : 0;
     if (sw.state === "running") {
       sw.acc += Date.now() - sw.t0; sw.state = "paused";
       clearInterval(sw.timer); releaseWake();
@@ -326,7 +334,7 @@
   }
   function swReset() {
     clearInterval(sw.timer); releaseWake();
-    sw.state = "idle"; sw.acc = 0; sw.laps = [];
+    sw.state = "idle"; sw.acc = 0; sw.laps = []; swLastSig = 0;
     renderLaps(); lastLit = -1; swRender();
   }
   function swSet(on) {
@@ -640,15 +648,16 @@
      Un seul bouton par affichage, dans le menu. L'horloge a sa propre page (/horloge/), le minuteur et le chronomètre
      partagent la page d'accueil. */
   var advApi = {};
-  var modeTag = document.createElement("div"); modeTag.className = "mode-tag"; modeTag.setAttribute("aria-hidden", "true");
-  var modeTagText = document.createElement("span"); modeTag.appendChild(modeTagText); document.body.appendChild(modeTag);
+  var burgerLabel = $("burger") && $("burger").lastElementChild;
   function modeUi() {
     var m = (typeof sw !== "undefined" && sw.on) ? "sw" : (typeof cd !== "undefined" && cd.on) ? "cd" : (typeof hr !== "undefined" && hr.on) ? "hr" : "timer";
     [["tmBtn", "timer"], ["swBtn", "sw"], ["hrBtn", "hr"], ["cdBtn", "cd"]].forEach(function (p) { var e = $(p[0]); if (e) e.setAttribute("aria-pressed", String(m === p[1])); });
-    modeTagText.textContent = m === "sw" ? "Chronomètre" : m === "hr" ? "Horloge" : m === "cd" ? "Compte à rebours" : "Minuteur";
+    var toolName = m === "sw" ? "Chronomètre" : m === "hr" ? "Horloge" : m === "cd" ? "Compte à rebours" : "Minuteur";
+    if (burgerLabel && burgerLabel.textContent !== toolName) burgerLabel.textContent = toolName;   // le bouton en haut à gauche porte le nom de l'outil
+    try { localStorage.setItem("minuteur-dernier", JSON.stringify({ n: toolName, u: m === "sw" ? "/chronometre/" : m === "hr" ? "/horloge/" : m === "cd" ? location.pathname : location.pathname })); } catch (e) {}
+    var ss = $("setSum"); if (ss) ss.textContent = m === "sw" ? "Réglages" : "Réglages et étapes";
+    if (advApi.mode) advApi.mode();
     var h = $("setHead"); if (h) h.textContent = "Réglages " + (m === "sw" ? "du chronomètre" : m === "hr" ? "de l'horloge" : m === "cd" ? "du compte à rebours" : "du minuteur");
-    var on = typeof adv !== "undefined" && adv.on;
-    var a = $("advAdv"), b = $("advSimple"); if (a) a.setAttribute("aria-pressed", String(on)); if (b) b.setAttribute("aria-pressed", String(!on));
   }
   (function () {
     var onClockPage = document.body.getAttribute("data-start") === "horloge";
@@ -685,9 +694,6 @@
       applyHand(); pipSync();
     });
     applyHand(); swTurnUi();
-    var as = $("advSimple"), aa = $("advAdv");
-    if (as) as.addEventListener("click", function () { if (advApi.close) advApi.close(); if (adv.on) advApi.simple(); });
-    if (aa) aa.addEventListener("click", function () { advApi.open(); });
   })();
 
   function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -782,7 +788,7 @@
   function render() {
     if (hr.on) { hrRender(); return; }
     if (sw.on) { swRender(); return; }
-    var over = adv.on && state === "done" && overAt;
+    var over = state === "done" && overAt;
     var text = over ? "+" + format2(Date.now() - overAt) : format(remaining);
     var ratio = total > 0 ? Math.max(0, Math.min(1, remaining / total)) : 0;
     digits.textContent = text;
@@ -834,6 +840,7 @@
     if (state === "done") { render(); return; }   // dépassement (mode avancé)
     remaining = Math.max(0, endAt - Date.now());
     if (adv.on) advTicks();
+    else if (adv.warn > 0 && !warned && remaining <= adv.warn * 1000 && total > adv.warn * 1000 + 2000) { warned = true; ensureAudio(); tick1(); }
     if (remaining <= 0) { finish(); return; }
     render();
   }
@@ -841,6 +848,7 @@
     if (hr.on) return;
     if (focusBlocked()) { focusOpen(); return; }
     hideLogged();
+    if (state === "idle" || state === "done") { warned = false; overAt = 0; }
     if (adv.on && (state === "idle" || state === "done")) { advBegin(); return; }
     if ((state === "idle" || state === "done") && untilStr) { var uu = untilMs(untilStr); if (uu > 0) durEl.value = fmtDur(uu); }
     // À l'arrêt, on part de la durée écrite dans le champ ; après une pause, on reprend où on en était.
@@ -870,7 +878,9 @@
     state = "done";
     releaseWake();
     chime();
+    notify("Minuteur terminé");
     logSession(total / 1000, titleEl.value);
+    if (adv.over) { overAt = Date.now(); tick = setInterval(loop, 500); }   // continuer en positif après la fin
     render();
   }
   function reset() {
@@ -966,7 +976,7 @@
   }
   function pipTick() {
     if (sw.on) { if (sw.state === "running") swRender(); else pipSync(); }
-    else if (state === "running" || (state === "done" && adv.on && overAt)) loop();
+    else if (state === "running" || (state === "done" && overAt)) loop();
     else render();
   }
   function pipBtnState() {
@@ -1429,7 +1439,7 @@
   });
   document.addEventListener("keydown", function (e) {
     var tag = (e.target && e.target.tagName) || "";
-    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || document.body.classList.contains("adv-open") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || ($("setMenu") && $("setMenu").open) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Space") {
       if (tag === "BUTTON" || tag === "SUMMARY") return;
       e.preventDefault();
@@ -1460,7 +1470,7 @@
     });
   });
   document.addEventListener("click", function (e) {
-    menus.forEach(function (m) { if (m.open && !m.contains(e.target)) m.open = false; });
+    menus.forEach(function (m) { if (m.open && e.target.isConnected && !m.contains(e.target)) m.open = false; });
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { menus.forEach(function (m) { m.open = false; }); setNav(false); }
@@ -1472,6 +1482,7 @@
   /* ----- Arrière-plan : couleurs, dessins intégrés, image personnelle ----- */
   var KEY_BG = "minuteur-fond", KEY_IMG = "minuteur-fond-image";
   var swatchesEl = $("swatches"), scenesEl = $("scenes"), bgMsg = $("bgMsg");
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-close]"); if (!b) return; var d = b.closest("details"); if (d) d.open = false; });
   if ($("bgDone")) $("bgDone").addEventListener("click", function () { $("bgMenu").open = false; });
   var bgUpload = $("bgUpload"), bgUse = null, bgClear = $("bgClear"), bgFile = $("bgFile");
   var userImage = load(KEY_IMG) || "";
@@ -2105,13 +2116,25 @@
   /* ===== Mode avancé : fenêtre de réglage ===== */
   (function () {
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
-    var sheet = el("section", "adv-sheet only-timer"); sheet.hidden = true;
-    sheet.setAttribute("aria-labelledby", "advTitle");
+    var sheet = $("setPanel");
+    if (!sheet) return;
     var opts = function (list, cur) { return list.map(function (o) { return '<option value="' + o[0] + '"' + (String(o[0]) === String(cur) ? " selected" : "") + ">" + o[1] + "</option>"; }).join(""); };
     // Contenu fixe : aucune donnée de l'utilisateur n'est insérée ici.
+    sheet.setAttribute("data-tab", "reg");
     sheet.innerHTML =
-      '<header class="adv-head"><h2 id="advTitle">Mode avancé</h2><button type="button" class="adv-x" id="advX" aria-label="Fermer">×</button></header>' +
-      '<div class="adv-body">' +
+      '<div class="bg-head"><span id="advTitle">Réglages</span><button class="chip" type="button" data-close>Terminé</button></div>' +
+      '<div class="set-tabs" role="tablist"><button type="button" role="tab" data-tab="reg" aria-selected="true">Réglages</button><button type="button" role="tab" data-tab="steps" aria-selected="false">Étapes</button></div>' +
+      // --- Réglages du minuteur (une seule durée) ---
+      '<div class="pane pane-reg adv-body" id="paneReg">' +
+      '<h3>Fin du minuteur</h3>' +
+      '<label class="adv-check"><input type="checkbox" id="advOver"> Continuer en positif après la fin</label>' +
+      '<p class="adv-hint adv-sub">Quand le temps est écoulé, le compteur repart de zéro en positif (+00:12) pour mesurer le dépassement.</p>' +
+      '<div class="adv-line"><label>Signal avant la fin <select id="advWarn">' + opts([[0, "Aucun"], [10, "10 s avant"], [60, "1 min avant"]], 0) + '</select></label></div>' +
+      '<label class="adv-check"><input type="checkbox" id="advNotif"> Notification si l\'onglet est en arrière-plan</label>' +
+      '</div>' +
+      // --- Étapes : enchaîner plusieurs minuteurs ---
+      '<div class="pane pane-steps adv-body" id="paneSteps">' +
+      '<p class="adv-state" id="advState"></p>' +
       '<div class="adv-top"><p class="adv-intro">Enchaînez plusieurs minuteurs à la suite, par exemple pour la technique Pomodoro.</p>' +
       '<details class="adv-tpl" id="advTplMenu"><summary>Modèles</summary><div class="adv-tpl-list" id="advTpl"></div></details></div>' +
       '<h3>Étapes</h3><div class="adv-steps" id="advSteps"></div>' +
@@ -2122,14 +2145,7 @@
       '<label class="adv-check"><input type="checkbox" id="advLoop"> en boucle, sans fin</label></div>' +
       '<h3>Déroulement</h3>' +
       '<label class="adv-check"><input type="checkbox" id="advAuto"> Enchaîner automatiquement les étapes</label>' +
-      '<label class="adv-check"><input type="checkbox" id="advOver"> Poursuivre le chronométrage après l\'échéance</label>' +
-      '<p class="adv-hint adv-sub">Une fois la séquence terminée, le compteur repart de zéro en positif (+00:12) pour mesurer le dépassement.</p>' +
-      '<label class="adv-check"><input type="checkbox" id="advNotif"> Notification à chaque étape si l\'onglet est en arrière-plan</label>' +
       '<div class="adv-line"><label>Compte à rebours avant le départ <select id="advPrep">' + opts([[0, "Aucun"], [3, "3 s"], [5, "5 s"], [10, "10 s"]], 0) + '</select></label></div>' +
-      '<div class="adv-line"><label>Signal avant la fin d\'une étape <select id="advWarn">' + opts([[0, "Aucun"], [10, "10 s avant"], [60, "1 min avant"]], 0) + '</select></label></div>' +
-      '<h3>Son</h3>' +
-      '<div class="adv-line"><label>Volume <input type="range" id="advVol" min="0" max="1" step="0.05"></label>' +
-      '<label class="adv-check"><input type="checkbox" id="advMute"> Muet</label><button type="button" class="chip" id="advTest">Écouter</button></div>' +
       '<h3>Mes séquences</h3>' +
       '<div class="adv-line"><input type="text" id="advName" maxlength="24" placeholder="Nom de la séquence" autocomplete="off"><button type="button" class="chip" id="advSave">Enregistrer</button></div>' +
       '<div class="adv-saved" id="advSaved"></div>' +
@@ -2137,14 +2153,39 @@
       '<div class="adv-line"><button type="button" class="chip" id="advShare">Copier le lien</button></div>' +
       '<input type="text" id="advLink" class="adv-link" readonly hidden aria-label="Lien de la séquence">' +
       '<p class="adv-msg" id="advMsg" role="status"></p>' +
+      '<div class="adv-foot"><button type="button" class="btn primary" id="advUse">Utiliser cette séquence</button><button type="button" class="btn" id="advOff" hidden>Revenir à une seule durée</button></div>' +
       '</div>' +
-      '<footer class="adv-foot"><button type="button" class="btn primary" id="advUse">Utiliser cette séquence</button></footer>';
-    var advAnchor = $("advAdv") && $("advAdv").parentNode;
-    if (advAnchor) advAnchor.parentNode.insertBefore(sheet, advAnchor.nextSibling); else document.body.appendChild(sheet);   // l'éditeur est dans le menu, sous « Simple / Avancé »
+      // --- Réglages du chronomètre ---
+      '<div class="pane pane-sw adv-body" id="paneSw">' +
+      '<h3>Tour du rond</h3><p class="adv-hint">Temps que met l\'anneau à faire un tour complet.</p><div class="turns" id="turns"></div>' +
+      '<h3>Signal sonore régulier</h3><div class="adv-line"><label>Un signal <select id="swSig">' + opts([[0, "Aucun"], [1, "toutes les minutes"], [5, "toutes les 5 min"], [10, "toutes les 10 min"], [15, "toutes les 15 min"], [30, "toutes les 30 min"]], 0) + '</select></label></div>' +
+      '<h3>Affichage</h3><label class="adv-check"><input type="checkbox" id="swCs"> Afficher les centièmes de seconde</label>' +
+      '</div>' +
+      // --- Son (partagé : placé sous les réglages du minuteur ou du chronomètre) ---
+      '<div class="adv-body adv-sound" id="advSound"><h3>Son</h3>' +
+      '<div class="adv-line"><label>Volume <input type="range" id="advVol" min="0" max="1" step="0.05"></label>' +
+      '<label class="adv-check"><input type="checkbox" id="advMute"> Muet</label><button type="button" class="chip" id="advTest">Écouter</button></div></div>';
+    sheet.querySelector(".set-tabs").addEventListener("click", function (e) {
+      var t = e.target.closest("button[data-tab]"); if (!t) return;
+      sheet.setAttribute("data-tab", t.getAttribute("data-tab"));
+      Array.prototype.forEach.call(sheet.querySelectorAll(".set-tabs button"), function (x) { x.setAttribute("aria-selected", String(x === t)); });
+      place();
+    });
+    function place() {   // le bloc « Son » suit l'onglet visible
+      var host = document.body.classList.contains("sw") ? $("paneSw") : sheet.getAttribute("data-tab") === "steps" ? $("paneSteps") : $("paneReg");
+      var snd = $("advSound");
+      if (host && snd && snd.parentNode !== host) host.appendChild(snd);
+      if (host === $("paneSteps")) { var foot = host.querySelector(".adv-foot"); if (foot) host.appendChild(foot); }
+    }
+    advApi.mode = function () { place(); if (advApi.state) advApi.state(); };
 
     var g = function (id) { return document.getElementById(id); };
     var KEY_SAVED = "minuteur-sequences";
-    function persist() { store(KEY_ADV, JSON.stringify(adv)); }
+    function persist() {
+      var o = JSON.parse(JSON.stringify(adv));
+      if (document.body.hasAttribute("data-default-min")) { try { var pv = JSON.parse(load(KEY_ADV) || "null"); o.on = !!(pv && pv.on); } catch (e) { o.on = false; } }   // pages à durée imposée : on garde le choix mémorisé
+      store(KEY_ADV, JSON.stringify(o));
+    }
     function msg(t) { g("advMsg").textContent = t || ""; }
 
     /* Modèles prêts à l'emploi */
@@ -2342,20 +2383,18 @@
     });
 
     /* Ouverture, fermeture, activation */
-    function refresh() { sync(); renderSteps(); renderSaved(); }
-    function open() {
-      msg(""); g("advLink").hidden = true; refresh();
-      sheet.hidden = false;
-      document.body.classList.add("adv-open");
-      if (!document.body.classList.contains("nav-open")) $("burger").click();
-      try { sheet.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    var setMenu = $("setMenu");
+    function refresh() { sync(); renderSteps(); renderSaved(); state(); }
+    function state() {
+      var st = g("advState"), off = g("advOff"), use = g("advUse");
+      if (st) st.textContent = adv.on ? "Séquence active : elle remplace la durée simple." : "Séquence non utilisée : le minuteur garde sa durée simple.";
+      if (off) off.hidden = !adv.on;
+      if (use) use.textContent = adv.on ? "Appliquer les changements" : "Utiliser cette séquence";
     }
-    function close() {
-      sheet.hidden = true;
-      document.body.classList.remove("adv-open");
-    }
-    g("advX").addEventListener("click", close);
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) close(); });
+    advApi.state = state;
+    function open() { msg(""); g("advLink").hidden = true; refresh(); if (setMenu) setMenu.open = true; }
+    function close() { if (setMenu) setMenu.open = false; }
+    if (setMenu) setMenu.addEventListener("toggle", function () { if (setMenu.open) { msg(""); g("advLink").hidden = true; refresh(); place(); } });
     g("advUse").addEventListener("click", function () {
       buildSeq();
       if (!seq.length) { msg("Ajoutez au moins une étape avec une durée valide (par exemple 25 ou 0,45)."); return; }
@@ -2364,9 +2403,20 @@
       reset(); close();
       if (document.body.classList.contains("nav-open")) $("burger").click();   // on voit le minuteur
     });
+    g("advOff").addEventListener("click", function () {
+      adv.on = false; persist(); reset(); state(); msg("Retour à une seule durée.");
+    });
 
     advApi.open = open; advApi.close = close;
     advApi.simple = function () { adv.on = false; persist(); reset(); };
+    refresh(); place();
+
+    /* Réglages du chronomètre */
+    function swSave() { try { localStorage.setItem("minuteur-chrono", JSON.stringify(swOpt)); } catch (e) {} }
+    g("swSig").value = String(swOpt.sig); g("swCs").checked = swOpt.cs;
+    g("swSig").addEventListener("change", function () { swOpt.sig = +this.value; swLastSig = Math.floor(swElapsed() / (Math.max(swOpt.sig, 1) * 60000)); swSave(); });
+    g("swCs").addEventListener("change", function () { swOpt.cs = this.checked; swSave(); swRender(); });
+    swTurnUi();
 
     /* Barre sous les boutons : avancer, reculer, passer */
     var bar = el("div", "adv-bar"); bar.id = "advBar";

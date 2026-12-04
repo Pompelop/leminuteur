@@ -488,18 +488,13 @@ body.hr[data-style="clock"] .digits { visibility: hidden; }
 .side-btn[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
 .only-timer { display: flex; }
 .grp.only-timer { display: flex; }
-body.sw .only-timer, body.hr .only-timer, body[data-default-min] .only-adv { display: none; }
+body.sw .only-timer, body.hr .only-timer { display: none; }
 .only-hr, .side-opts.only-hr { display: none; }
 body.hr .side-opts.only-hr { display: grid; gap: 0; padding: 0 6px 4px; }
 .side-opts .opt-line { display: flex; align-items: center; gap: 10px; height: 32px; margin: 0; padding: 0 4px; font-size: 14px; color: var(--muted); cursor: pointer; }
 .side-opts input { accent-color: var(--accent); }
 body.has-image .side-h { width: fit-content; padding: 4px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.62); }
 
-/* Titre du mode, en haut au centre : Minuteur, Chronomètre ou Horloge */
-.mode-tag { position: fixed; z-index: 15; top: max(12px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; height: 30px; padding: 0 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); pointer-events: none; white-space: nowrap; }
-.mode-tag span { display: inline-flex; align-items: center; height: 22px; padding: 0 11px; font: 600 11px/1 var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); background: rgba(157, 187, 216, 0.16); border-radius: 999px; }
-body.has-image .mode-tag { background: rgba(255, 255, 255, 0.7); }
-body.fs .mode-tag { display: none; }
 
 /* L'horloge n'a pas de titre à saisir */
 body.hr .title-input { display: none; }
@@ -540,9 +535,7 @@ body.sw .only-sw { display: block; }
 }
 
 /* Menu : « Changer d'affichage » (on choisit une fonction) et « Réglages » (on règle la fonction en cours) bien distincts */
-.modes .side-btn { justify-content: flex-start; gap: 12px; }
-.modes .side-btn::before { content: ""; flex: none; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--muted); border-radius: 50%; }
-.modes .side-btn[aria-pressed="true"]::before, .modes .side-btn[aria-current="page"]::before { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 38%, transparent 42%); }
+.modes .side-btn { justify-content: flex-start; }
 .set-card { margin: 14px 0 6px; padding: 10px 8px 8px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; border-left: 3px solid var(--accent); }
 .set-card .side-h.set-title { margin: 0 4px 6px; color: var(--accent); }
 .set-card .menu-panel { background: var(--panel); }
@@ -565,25 +558,9 @@ body:not(.fs) .stage { padding-top: 54px; }
 }
 .bg-panel .swatch { width: 100%; max-width: 38px; justify-self: center; }
 
-/* Mode avancé : l'éditeur est dans le menu, sous « Simple / Avancé » (le menu s'élargit pendant la modification) */
-.side .adv-sheet { position: static; transform: none; width: auto; max-height: none; margin: 8px 0 12px; border-radius: 12px; box-shadow: none; background: var(--surface); }
-.side .adv-head { padding: 8px 10px 8px 14px; }
-.side .adv-head h2 { font-size: 15px; }
 .side .adv-body { padding: 2px 12px 8px; overflow: visible; }
 .side .adv-foot { position: sticky; bottom: 0; padding: 10px 12px; background: var(--surface); border-radius: 0 0 12px 12px; }
 .side .adv-foot .btn { flex: 1 1 100%; }
-.side .adv-top { flex-direction: column; }
-.side .adv-tpl-list { right: auto; left: 0; }
-.side .adv-row { grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 32px; gap: 6px; }
-.side .adv-row .adv-grip { grid-column: 1; grid-row: 1; }
-.side .adv-row input[data-f="n"] { grid-column: 2 / 4; grid-row: 1; min-width: 0; }
-.side .adv-row .adv-del { grid-column: 4; grid-row: 1; }
-.side .adv-row input[data-f="d"] { grid-column: 2; grid-row: 2; min-width: 0; width: 100%; }
-.side .adv-row select { grid-column: 3 / 5; grid-row: 2; min-width: 0; width: 100%; }
-.side .adv-row .adv-opts, .side .adv-row .adv-sub, .side .adv-row .adv-mode { grid-column: 1 / -1; grid-row: auto; }
-.side .adv-body input[type="text"], .side .adv-body input[type="number"], .side .adv-body select { min-width: 0; }
-@media (min-width: 900px) { body.adv-open .side { width: 380px; } body.adv-open .bg-panel { left: calc(max(12px, env(safe-area-inset-left, 0px)) + 380px + 10px); } }
-@media (max-width: 899.98px) { body.adv-open .side { width: min(420px, 100vw); } }
 
 /* Compte à rebours jusqu'à une date (même écran que l'horloge) */
 .only-cd, .side-opts.only-cd { display: none; }
@@ -597,3 +574,24 @@ body.cd .style-opt[data-id="clock"], body.cd .style-opt[data-id="words"], body.c
 .cdwrap .cdl { margin-top: 0.12em; font-size: 0.2em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 .cdwrap .cdt { margin-top: 0.22em; font-size: 0.3em; letter-spacing: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cdwrap [hidden] { display: none; }
+
+/* Panneau « Réglages et étapes » : s'ouvre à droite du menu, comme Fond, Style et Raccourcis */
+.set-panel { padding-bottom: 0; }
+@media (min-width: 900px) { .set-panel { width: 440px; } }
+.set-tabs { display: flex; gap: 6px; margin: 0 0 4px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.set-tabs button { flex: 1; height: 34px; font: inherit; font-size: 14px; color: var(--muted); background: transparent; border: 0; border-radius: 9px; cursor: pointer; }
+.set-tabs button[aria-selected="true"] { color: var(--accent); font-weight: 700; background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.set-panel .pane { display: none; }
+.set-panel[data-tab="reg"] .pane-reg, .set-panel[data-tab="steps"] .pane-steps { display: block; }
+body.sw .set-panel .pane-reg, body.sw .set-panel .pane-steps, body.sw .set-tabs { display: none; }
+body.sw .set-panel .pane-sw { display: block; }
+.set-panel .adv-body { padding: 4px 2px 10px; }
+.set-panel .adv-body h3 { margin: 14px 0 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.set-panel .adv-sound { border-top: 1px solid var(--line); margin-top: 6px; }
+.set-panel .pane-sw .turns { display: flex; flex-wrap: wrap; gap: 6px; }
+.set-panel .adv-state { margin: 4px 0 8px; padding: 8px 10px; font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.set-panel .adv-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border-top: 1px solid var(--line); }
+.set-panel .adv-foot .btn { flex: 1 1 auto; }
+.set-panel .adv-row { grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 32px; gap: 6px; }
+.set-panel .adv-body input[type="text"], .set-panel .adv-body input[type="number"], .set-panel .adv-body select { min-width: 0; }
+body.hr .only-set, body.cd .only-set { display: none; }

@@ -81,6 +81,8 @@ def head(title, desc, path, depth, ld):
 <link rel="apple-touch-icon" href="{pre}assets/apple-touch-icon.png">
 <link rel="manifest" href="{pre}site.webmanifest">
 <link id="favicon" rel="icon" type="image/svg+xml" href="{pre}assets/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/icon-96.png">
 <link rel="stylesheet" href="{pre}assets/pages.css">
 <link rel="stylesheet" href="{pre}assets/app.css">
 <script type="application/ld+json">
@@ -293,7 +295,7 @@ home2 = re.sub(r"    <!-- DUREES:DEBUT -->.*?<!-- DUREES:FIN -->", lambda m: hom
 open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(home2)
 
 # ---------- sitemap ----------
-static = [("/", "2026-12-04"), ("/horloge/", "2026-12-04"), ("/minuteurs/", TODAY), ("/a-propos/", "2026-11-25"),
+static = [("/", "2026-12-04"), ("/horloge/", "2026-12-04"), ("/minuteurs/", TODAY), ("/suivi/", TODAY), ("/a-propos/", "2026-11-25"),
           ("/confidentialite/", "2026-11-25"), ("/mentions-legales/", "2026-11-25"), ("/contact/", "2026-11-25")]
 urls = static + [(usage_path(u), TODAY) for u in ALL_USAGES] + [(dur_path(d), TODAY) for d in DURATIONS]
 sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

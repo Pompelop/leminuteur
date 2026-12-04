@@ -123,3 +123,10 @@ Le contenu des pages est dans `scripts/pages_content.py` (une entrée par durée
 ## Compte à rebours : dates à mettre à jour
 
 Les événements à date variable sont calculés dans `assets/app.js` (Pâques, fête des mères, Black Friday). Les **dates des vacances scolaires** sont écrites à la main (`CD_EVENTS`, fonction `listAt`) d'après le calendrier officiel (service-public.gouv.fr). Chaque année, ajouter la nouvelle année dans `listAt` (Noël, été, Toussaint, rentrée) et mettre à jour les textes des pages dans `scripts/pages_content.py`, puis relancer `python3 scripts/build-pages.py`.
+
+## Menu, réglages et suivi
+
+- Le bouton en haut à gauche porte le nom de l'outil (Minuteur, Chronomètre, Horloge, Compte à rebours). Sur `/suivi/`, il porte le nom du dernier outil (`localStorage` `minuteur-dernier`) et y ramène.
+- Style, Fond, Raccourcis et « Réglages et étapes » s'ouvrent à droite du menu (en bas sur téléphone). Plus de mode Simple/Avancé : onglet « Réglages » (fin du minuteur, signal, notification, son) et onglet « Étapes » (séquences). Le chronomètre a ses propres réglages (tour du rond, signal régulier, centièmes).
+- Suivi : objectif par jour (`minuteur-objectif`, 1 h par défaut) ; la case d'une semaine est plus foncée quand l'objectif est atteint plus de jours.
+- Favicon : `favicon.ico` à la racine + PNG 48/96/192 pour Google.

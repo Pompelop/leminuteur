@@ -24,6 +24,8 @@
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
 <link id="favicon" rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/icon-96.png">
 <link rel="stylesheet" href="../assets/pages.css">
 <link rel="stylesheet" href="../assets/app.css">
 <script type="application/ld+json">
@@ -74,7 +76,7 @@
 </head>
 <body data-style="ring" data-default-min="45">
 
-<button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="side"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Menu</span></button>
+<button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="side"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Minuteur</span></button>
 <div class="scrim" id="scrim"></div>
 <button class="fs-corner" id="fsCorner" type="button" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <button class="fs-corner pip-corner" id="pipCorner" type="button" aria-label="Fenêtre flottante" aria-pressed="false" title="Fenêtre flottante"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg></button>
@@ -89,18 +91,9 @@
   </div>
   <section class="set-card" aria-labelledby="setHead">
   <p class="side-h set-title" id="setHead">Réglages du minuteur</p>
-  <div class="grp only-timer only-adv" role="group" aria-label="Type de minuteur">
-    <button class="side-btn" type="button" id="advSimple" aria-pressed="true">Simple</button>
-    <button class="side-btn" type="button" id="advAdv" aria-pressed="false">Avancé</button>
-  </div>
-  <details class="menu" id="styleMenu">
-      <summary>Style</summary>
-      <div class="menu-panel style-panel">
-        <div class="styles" id="styles"></div>
-      </div>
-    </details>
+  <details class="menu" id="styleMenu"><summary>Style</summary><div class="menu-panel bg-panel"><div class="bg-head"><span>Style</span><button class="chip" type="button" data-close>Terminé</button></div><div class="styles" id="styles"></div></div></details>
   <div class="side-opts hand-opt"><label class="opt-line"><input type="checkbox" id="handOpt" checked><span>Aiguille des secondes</span></label></div>
-  <details class="menu only-sw" id="turnMenu"><summary id="turnSum">Tour du rond</summary><div class="menu-panel" id="turns"></div></details>
+  <details class="menu only-set" id="setMenu"><summary id="setSum">Réglages et étapes</summary><div class="menu-panel bg-panel set-panel" id="setPanel"></div></details>
   <div class="side-opts only-hr" id="hrOpts"></div>
   <div class="side-opts only-cd" id="cdOpts"></div>
   <button class="side-btn only-timer" id="focusBtn" type="button">Poser mon téléphone</button>
@@ -126,11 +119,11 @@
   <a class="side-btn" id="suiviLink" href="/suivi/">Mon suivi</a>
   <details class="menu" id="shortcuts">
       <summary>Raccourcis</summary>
-      <div class="menu-panel">
+      <div class="menu-panel bg-panel"><div class="bg-head"><span>Raccourcis</span><button class="chip" type="button" data-close>Terminé</button></div>
         <div class="menu-row"><span>Lancer / pause</span><span class="keys"><kbd>Espace</kbd><i>ou</i><kbd>Clic</kbd></span></div>
         <div class="menu-row"><span>Appliquer la durée</span><kbd>Entrée</kbd></div>
         <div class="menu-row"><span>Réinitialiser</span><kbd>R</kbd></div>
-        <div class="menu-row"><span>Étape suivante (mode avancé)</span><kbd>N</kbd></div>
+        <div class="menu-row"><span>Étape suivante (étapes)</span><kbd>N</kbd></div>
         <div class="menu-row"><span>Tour (chronomètre)</span><kbd>L</kbd></div>
         <div class="menu-row"><span>Plein écran</span><kbd>F</kbd></div>
         <div class="menu-row"><span>Quitter le plein écran</span><kbd>Échap</kbd></div>
