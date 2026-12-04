@@ -2317,6 +2317,20 @@
   else if (document.body.getAttribute("data-start") === "cdate" || cdFromHash) { cd.on = true; hrSet(true); }
   else if (/^#horloge$/i.test(location.hash) || document.body.getAttribute("data-start") === "horloge") hrSet(true);   // lien direct / page « horloge »
 
+  /* ===== Page d'intégration (/embed/) : réglages passés dans l'adresse, pour un iframe ou une source navigateur OBS ===== */
+  if (document.body.classList.contains("embed")) (function () {
+    var q = {}; (location.search || "").replace(/^\?/, "").split("&").forEach(function (kv) { var a = kv.split("="); if (a[0]) { try { q[a[0]] = decodeURIComponent((a[1] || "").replace(/\+/g, " ")); } catch (e) { q[a[0]] = ""; } } });
+    if (q.bg === "clear") document.body.classList.add("clear");
+    if (q.ui === "0") document.body.classList.add("noui");
+    var m = q.m || (q.cd ? "cd" : "timer");
+    if (m === "chrono") swSet(true);
+    else if (m === "horloge") hrSet(true);
+    else if (m === "cd" && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(q.cd || "")) { cd.ev = "date"; cd.date = q.cd; cd.name = (q.n || "").slice(0, 40); cd.showDate = q.d !== "0"; cd.key = ""; cd.on = true; hrSet(true); }
+    else if (m === "timer" && q.t && parse(q.t)) { durEl.value = q.t; reset(); }
+    var st = q.s; if (st && STYLES.some(function (x) { return x[0] === st; })) { try { setLook(st, false); } catch (e) {} }
+    if (q.go === "1" && (m === "timer" || m === "chrono")) setTimeout(function () { if (!startBtn.disabled) startBtn.click(); }, 400);
+  })();
+
 
   /* ===== Mode avancé : fenêtre de réglage ===== */
   (function () {

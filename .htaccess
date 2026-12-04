@@ -24,10 +24,12 @@ RewriteRule ^(README\.md|\.gitignore)$ - [R=404,L]
 <IfModule mod_headers.c>
 Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
-Header always set X-Frame-Options "DENY"
+# La page /embed/ (et elle seule) peut être affichée dans un iframe sur d'autres sites
+Header always set X-Frame-Options "DENY" "expr=%{REQUEST_URI} !~ m#^/embed(/|$)#"
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), screen-wake-lock=(self)"
 Header always set Strict-Transport-Security "max-age=31536000"
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ntfy.sh; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ntfy.sh; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" "expr=%{REQUEST_URI} !~ m#^/embed(/|$)#"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://ntfy.sh; base-uri 'self'; form-action 'self'; frame-ancestors *" "expr=%{REQUEST_URI} =~ m#^/embed(/|$)#"
 
 # Le navigateur revérifie les fichiers à chaque visite (mise à jour immédiate, sans retélécharger si rien n'a changé)
 <FilesMatch "\.(js|css|html|svg|webmanifest|xml|txt)$">

@@ -638,3 +638,9 @@ body.fs .bg-toast { bottom: 24px; }
 .cdflip[data-n="4"] { font-size: 0.45em; }
 .cdflip[data-n="5"] { font-size: 0.36em; }
 .cdflip[data-n="4"] .cdfl, .cdflip[data-n="5"] .cdfl { font-size: 0.24em; }
+
+/* Page d'intégration : seulement le cadran, sans menu ni texte autour */
+body.embed .burger, body.embed .fs-corner, body.embed .side, body.embed .scrim, body.embed .info, body.embed .foot, body.embed .tip, body.embed .presets, body.embed .exit-btn { display: none !important; }
+body.embed.noui .controls { display: none; }
+body.embed { overflow: hidden; }
+body.embed.clear, body.embed.clear .stage, body.embed.clear main { background: transparent !important; }

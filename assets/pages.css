@@ -210,3 +210,14 @@ a.burger.back { text-decoration: none; }
 .hl { height: 1em; font-size: 11px; line-height: 1; }
 @media (max-width: 480px) { .ht { height: 90px; } .hbars { gap: 2px; padding: 10px 6px 6px; } .yflat { max-width: 100%; } }
 .foot-in nav.foot-tools { flex: 1 0 100%; padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+
+.emb-form { display: grid; gap: 12px; margin: 18px 0; }
+.emb-form label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.emb-form label[hidden] { display: none; }
+.emb-form select, .emb-form input[type=text], .emb-form input[type=date] { font: inherit; font-size: 15px; color: var(--fg); background: var(--surface, var(--panel)); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+.emb-form .emb-check { display: flex; align-items: center; gap: 8px; }
+.emb-preview { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: repeating-conic-gradient(#1a1d23 0 25%, #14171c 0 50%) 0 0 / 20px 20px; }
+.emb-preview iframe { display: block; width: 100%; height: min(70vw, 420px); border: 0; }
+.emb-code { width: 100%; box-sizing: border-box; font: 13px/1.5 ui-monospace, monospace; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
+.emb-btn { font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; margin: 4px 6px 4px 0; }
+.emb-btn:hover { border-color: var(--muted); }

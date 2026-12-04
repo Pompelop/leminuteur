@@ -295,9 +295,33 @@ home_blocks = ("    <!-- DUREES:DEBUT -->\n    <h2>Minuteurs par durée</h2>\n  
 home2 = re.sub(r"    <!-- DUREES:DEBUT -->.*?<!-- DUREES:FIN -->", lambda m: home_blocks, home, flags=re.S)
 open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(home2)
 
+# ---------- page d'intégration /embed/ (iframe, OBS) : sans index, sans menu ----------
+def build_embed():
+    fs = os.path.join(ROOT, "embed", "index.html")
+    os.makedirs(os.path.dirname(fs), exist_ok=True)
+    out = """<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minuteur intégré</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="%s/integrer/">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/pages.css">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/app.js" defer></script>
+</head>
+""" % SITE
+    out += '<body data-style="ring" class="embed">' + SHELL + "</body>\n</html>\n"
+    open(fs, "w", encoding="utf-8").write(out)
+
+
+build_embed()
+
 # ---------- sitemap ----------
 static = [("/", "2026-12-04"), ("/horloge/", "2026-12-04"), ("/minuteurs/", TODAY), ("/suivi/", TODAY), ("/a-propos/", "2026-11-25"),
-          ("/confidentialite/", "2026-11-25"), ("/mentions-legales/", "2026-11-25"), ("/contact/", "2026-11-25")]
+          ("/confidentialite/", "2026-11-25"), ("/mentions-legales/", "2026-11-25"), ("/contact/", "2026-11-25"), ("/integrer/", TODAY)]
 urls = static + [(usage_path(u), TODAY) for u in ALL_USAGES] + [(dur_path(d), TODAY) for d in DURATIONS]
 sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
 for p, lm in urls:

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intégrer un minuteur sur son site ou dans OBS – Minuteur</title>
+<meta name="description" content="Copiez un code pour afficher un minuteur, un chronomètre, une horloge ou un compte à rebours sur votre site, votre blog, un cours en ligne ou une source navigateur OBS, avec fond transparent.">
+<link rel="canonical" href="https://leminuteur.fr/integrer/">
+<meta name="theme-color" content="#0e1013">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Minuteur">
+<meta property="og:title" content="Intégrer un minuteur sur son site ou dans OBS – Minuteur">
+<meta property="og:description" content="Un minuteur à intégrer sur votre site ou dans OBS, avec fond transparent. Gratuit, sans publicité.">
+<meta property="og:url" content="https://leminuteur.fr/integrer/">
+<meta property="og:image" content="https://leminuteur.fr/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Minuteur en ligne : un cadran sombre et sobre">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/icon-96.png">
+<link rel="stylesheet" href="../assets/pages.css">
+<script src="../assets/theme.js"></script>
+<script src="../assets/integrer.js" defer></script>
+</head>
+<body class="page">
+<header class="top"><a class="home" href="/">← Retour au minuteur</a></header>
+<main class="doc">
+<h1>Intégrer un minuteur sur son site ou dans OBS</h1>
+<p>Choisissez l'outil et ses réglages : le code à copier se met à jour tout seul. Il fonctionne sur un blog, un site de classe, un cours en ligne, une page Notion qui accepte l'intégration, ou comme source navigateur dans OBS pour un direct.</p>
+
+<form class="emb-form" id="embForm" onsubmit="return false">
+  <label>Outil
+    <select id="eM"><option value="timer">Minuteur</option><option value="chrono">Chronomètre</option><option value="cd">Compte à rebours jusqu'à une date</option><option value="horloge">Horloge</option></select>
+  </label>
+  <label id="eTWrap">Durée (en minutes)
+    <input id="eT" type="text" value="10" inputmode="decimal">
+  </label>
+  <label id="eCdWrap" hidden>Date
+    <input id="eCd" type="date">
+  </label>
+  <label id="eNWrap" hidden>Titre (facultatif)
+    <input id="eN" type="text" maxlength="40">
+  </label>
+  <label>Style
+    <select id="eS"><option value="ring">Anneau</option><option value="ticks">Traits</option><option value="digits">Chiffres</option><option value="flip">Flip</option></select>
+  </label>
+  <label class="emb-check"><input type="checkbox" id="eBg"> Fond transparent (pour OBS ou un fond de page)</label>
+  <label class="emb-check"><input type="checkbox" id="eUi"> Masquer les boutons (affichage seul)</label>
+  <label class="emb-check" id="eGoWrap"><input type="checkbox" id="eGo"> Démarrer automatiquement</label>
+</form>
+
+<h2>Aperçu</h2>
+<div class="emb-preview"><iframe id="ePrev" title="Aperçu du minuteur" loading="lazy"></iframe></div>
+
+<h2>Code à copier</h2>
+<p>Pour un site ou un blog :</p>
+<textarea id="eCode" class="emb-code" readonly rows="3"></textarea>
+<p><button type="button" class="emb-btn" id="eCopy">Copier le code</button> <button type="button" class="emb-btn" id="eCopyUrl">Copier seulement l'adresse (pour OBS)</button></p>
+
+<h2>Dans OBS</h2>
+<ol>
+  <li>Ajoutez une source « Navigateur ».</li>
+  <li>Collez l'adresse (bouton « Copier seulement l'adresse ») et réglez la largeur et la hauteur, par exemple 800 × 800.</li>
+  <li>Cochez « Fond transparent » ci-dessus pour que seul le cadran apparaisse sur votre image.</li>
+</ol>
+
+<h2>Conditions</h2>
+<p>L'intégration est gratuite, sans publicité et sans suivi. Un lien vers le site est apprécié mais n'est pas obligatoire.</p>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <nav class="foot-tools" aria-label="Outils">
+      <a href="/">Minuteur</a>
+      <a href="/chronometre/">Chronomètre</a>
+      <a href="/compte-a-rebours/">Compte à rebours</a>
+      <a href="/horloge/">Horloge</a>
+      <a href="/minuteur-pomodoro/">Pomodoro</a>
+      <a href="/minuteurs/">Tous les minuteurs</a>
+      <a href="/integrer/">Intégrer</a>
+    </nav>
+    <nav aria-label="Informations sur le site">
+      <a href="/a-propos/">À propos</a>
+      <a href="/confidentialite/">Confidentialité</a>
+      <a href="/mentions-legales/">Mentions légales</a>
+      <a href="/contact/">Contact</a>
+    </nav>
+    <p>© 2026 Minuteur</p>
+  </div>
+</footer>
+</body>
+</html>
