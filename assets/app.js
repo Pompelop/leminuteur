@@ -530,7 +530,9 @@
     var b = stylesEl.querySelector('.style-opt[data-id="clock"] span'); if (b) b.textContent = hr.on ? "Aiguilles" : "Horloge";
   }
   (function () {   // réglages propres à l'horloge : dans le menu, rubrique « Réglages »
-    var host = $("hrOpts"); if (!host) return;
+    var panel = $("hrOpts"); if (!panel) return;
+    panel.innerHTML = '<div class="bg-head"><span>Horloge</span><button class="chip" type="button" data-close>Terminé</button></div><div class="cd-body"></div>';
+    var host = panel.querySelector(".cd-body");
     [["hrSec", "Secondes", "sec"], ["hrDate", "Date", "date"]].forEach(function (c) {
       var lab = document.createElement("label"); lab.className = "opt-line opt-" + c[2];
       var inp = document.createElement("input"); inp.type = "checkbox"; inp.id = c[0]; inp.checked = hr[c[2]];
@@ -2358,7 +2360,7 @@
     if (live.host && window.MinuteurLink) MinuteurLink.send(live.topic, { f: "lv", s: "end" });
     if (live.listener) live.listener.close(); clearInterval(live.hb);
     live.host = false; live.listener = null; live.topic = "";
-    var b = $("liveBtn"); if (b) b.textContent = "Partager en direct (lien)"; liveSay("");
+    var b = $("liveBtn"); if (b) b.textContent = "Copier le lien en direct de ce minuteur"; liveSay("");
   }
   function liveCopy(url) {
     function ok() { liveSay("Lien copié : toute personne qui l'ouvre voit ce minuteur en direct."); }
@@ -2373,7 +2375,7 @@
         live.topic = MinuteurLink.newTopic(); live.host = true; live.key = "";
         live.listener = MinuteurLink.listen(live.topic, function (m) { if (m && m.f === "lvh") liveSync(true); });
         live.hb = setInterval(function () { liveSync(true); }, 20000);
-        b.textContent = "Arrêter le partage"; liveCopy(location.origin + "/#live=" + live.topic); liveSync(true);
+        b.textContent = "Arrêter le partage en direct"; liveCopy(location.origin + "/#live=" + live.topic); liveSync(true);
       });
     });
     var hm = /^#live=(mnt-[A-Za-z0-9_-]{22})$/.exec(location.hash);
@@ -2429,6 +2431,8 @@
       '<p class="adv-hint adv-sub">Quand le temps est écoulé, le compteur repart de zéro en positif (+00:12) pour mesurer le dépassement.</p>' +
       '<div class="adv-line"><label>Signal avant la fin <select id="advWarn">' + opts([[0, "Aucun"], [10, "10 s avant"], [60, "1 min avant"]], 0) + '</select></label></div>' +
       '<label class="adv-check"><input type="checkbox" id="advNotif"> Notification si l\'onglet est en arrière-plan</label>' +
+      '<h3>Téléphone</h3><div id="advPhone"></div>' +
+      '<h3>Partager</h3><div id="advDevices"></div>' +
       '</div>' +
       // --- Étapes : enchaîner plusieurs minuteurs ---
       '<div class="pane pane-steps adv-body" id="paneSteps">' +
@@ -2448,7 +2452,7 @@
       '<div class="adv-line"><input type="text" id="advName" maxlength="24" placeholder="Nom de la séquence" autocomplete="off"><button type="button" class="chip" id="advSave">Enregistrer</button></div>' +
       '<div class="adv-saved" id="advSaved"></div>' +
       '<h3>Partager</h3>' +
-      '<div class="adv-line"><button type="button" class="chip" id="advShare">Copier le lien</button></div>' +
+      '<div class="adv-line"><button type="button" class="chip" id="advShare">Copier le lien de cette séquence</button></div>' +
       '<input type="text" id="advLink" class="adv-link" readonly hidden aria-label="Lien de la séquence">' +
       '<p class="adv-msg" id="advMsg" role="status"></p>' +
       '<div class="adv-foot"><button type="button" class="btn primary" id="advUse">Utiliser cette séquence</button><button type="button" class="btn" id="advOff" hidden>Revenir à une seule durée</button></div>' +
@@ -2463,6 +2467,12 @@
       '<div class="adv-body adv-sound" id="advSound"><h3>Son</h3>' +
       '<div class="adv-line"><label>Volume <input type="range" id="advVol" min="0" max="1" step="0.05"></label>' +
       '<label class="adv-check"><input type="checkbox" id="advMute"> Muet</label><button type="button" class="chip" id="advTest">Écouter</button></div></div>';
+    (function () {   // « Poser mon téléphone » et « Partager en direct » : rangés dans ce panneau, pour ne pas allonger le menu
+      var dv = $("advDevices"); if (!dv) return;
+      var ph = $("advPhone"), fb = $("focusBtn"); if (ph && fb) { ph.appendChild(fb); fb.className = "btn cd-share only-timer"; }
+      ["liveBtn", "liveMsg"].forEach(function (id) { var e = $(id); if (e) dv.appendChild(e); });
+      var lb = $("liveBtn"); if (lb) lb.className = "btn cd-share only-timer";
+    })();
     sheet.querySelector(".set-tabs").addEventListener("click", function (e) {
       var t = e.target.closest("button[data-tab]"); if (!t) return;
       sheet.setAttribute("data-tab", t.getAttribute("data-tab"));
