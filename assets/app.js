@@ -592,6 +592,7 @@
     return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), 0) : null;
   }
   function cdTarget() { if (cd.ev === "date") return cdCustom(); var e = cdFind(cd.ev); return e ? cdNext(e) : null; }
+  var cdFromHash = false;
   function cdSave() { try { localStorage.setItem("minuteur-cd", JSON.stringify({ ev: cd.ev, date: cd.date, name: cd.name, sd: cd.showDate ? 1 : 0 })); } catch (e) {} }
   (function () {   // réglage mémorisé, puis événement imposé par la page (ex. « Compte à rebours Noël »)
     var o = {}; try { o = JSON.parse(localStorage.getItem("minuteur-cd") || "{}") || {}; } catch (e) {}
@@ -599,6 +600,12 @@
     cd.date = typeof o.date === "string" ? o.date : ""; cd.name = typeof o.name === "string" ? o.name.slice(0, 40) : ""; cd.showDate = o.sd !== 0;
     var pe = document.body.getAttribute("data-event");
     if (pe && (pe === "date" || cdFind(pe))) cd.ev = pe;
+    var hm = /^#cd=(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2})?)(?:&n=([^&]*))?$/.exec(location.hash);   // lien partagé : #cd=date&n=titre
+    if (hm) {
+      cd.ev = "date"; cd.date = hm[1]; cd.showDate = true; cdFromHash = true;
+      try { cd.name = decodeURIComponent(hm[2] || "").slice(0, 40); } catch (e) { cd.name = ""; }
+      cdSave(); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    }
   })();
   var cdWrap = document.createElement("div"); cdWrap.className = "cdwrap";
   var cdBig = document.createElement("div"), cdLab = document.createElement("div"), cdSub = document.createElement("div");
@@ -728,10 +735,19 @@
     var f1 = field("Date", di), f2 = field("Heure (facultatif)", ti), f3 = field("Nom", ni);
     var sdc = document.createElement("input"); sdc.type = "checkbox"; sdc.id = "cdShowDate";
     var f4 = field("Afficher la date sous le compte à rebours", sdc); f4.classList.add("cd-check");
+    var shareBtn = document.createElement("button"); shareBtn.type = "button"; shareBtn.className = "btn cd-share"; shareBtn.textContent = "Copier le lien de ce compte à rebours";
+    host.appendChild(shareBtn);
+    shareBtn.addEventListener("click", function () {
+      if (!cd.date) return;
+      var url = location.origin + "/compte-a-rebours/#cd=" + cd.date + (cd.name ? "&n=" + encodeURIComponent(cd.name) : "");
+      function ok() { shareBtn.textContent = "Lien copié ✓"; setTimeout(function () { shareBtn.textContent = "Copier le lien de ce compte à rebours"; }, 2000); }
+      function fb() { var t = document.createElement("textarea"); t.value = url; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) { window.prompt("Copie ce lien :", url); } t.remove(); }
+      try { navigator.clipboard.writeText(url).then(ok, fb); } catch (e) { fb(); }
+    });
     sdc.addEventListener("change", function () { cd.showDate = sdc.checked; cd.key = ""; cdSave(); if (cd.on) cdRender(); });
     function show() {
       sel.value = cd.ev;
-      var c = cd.ev === "date"; f1.hidden = f2.hidden = f3.hidden = f4.hidden = !c; sdc.checked = cd.showDate;
+      var c = cd.ev === "date"; f1.hidden = f2.hidden = f3.hidden = f4.hidden = shareBtn.hidden = !c; sdc.checked = cd.showDate;
       var m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?$/.exec(cd.date || "");
       di.value = m ? m[1] : ""; ti.value = m && m[2] ? m[2] : ""; ni.value = cd.name;
     }
@@ -2298,7 +2314,7 @@
   if (adv.on && look === "clock") setLook("ring", false);
   try { if (sessionStorage.getItem("minuteur-menu")) { sessionStorage.removeItem("minuteur-menu"); setNav(true); } } catch (e) {}
   if (/^#chronometre$/i.test(location.hash) || document.body.getAttribute("data-start") === "chrono") swSet(true);
-  else if (document.body.getAttribute("data-start") === "cdate") { cd.on = true; hrSet(true); }
+  else if (document.body.getAttribute("data-start") === "cdate" || cdFromHash) { cd.on = true; hrSet(true); }
   else if (/^#horloge$/i.test(location.hash) || document.body.getAttribute("data-start") === "horloge") hrSet(true);   // lien direct / page « horloge »
 
 

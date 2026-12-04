@@ -209,3 +209,4 @@ a.burger.back { text-decoration: none; }
 .hb:hover .ht, .hb:focus-visible .ht { opacity: 1; }
 .hl { height: 1em; font-size: 11px; line-height: 1; }
 @media (max-width: 480px) { .ht { height: 90px; } .hbars { gap: 2px; padding: 10px 6px 6px; } .yflat { max-width: 100%; } }
+.foot-in nav.foot-tools { flex: 1 0 100%; padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
