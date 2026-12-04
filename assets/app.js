@@ -968,7 +968,7 @@
     if (look === "ticks") renderTicks(ratio);
     if (look === "clock") renderClock();
 
-    startBtn.textContent = state === "running" ? "Pause" : state === "paused" ? "Reprendre" : "Démarrer";
+    startBtn.textContent = state === "running" ? "Pause" : state === "paused" ? "Reprendre" : (state === "done" && overAt) ? "Arrêter" : "Démarrer";
     startBtn.disabled = total === 0 && !(parse(durEl.value) > 0);
     resetBtn.disabled = state === "idle" && remaining === total;
     advRender();
@@ -1068,8 +1068,20 @@
     if (adv.on) advPrepare(); else readInput();
     render();
   }
+  function stopOver() {   // arrêt pendant le temps en positif : ce temps en plus compte dans le suivi
+    var sec = (Date.now() - overAt) / 1000, ref = overAt;
+    clearInterval(tick); releaseWake(); overAt = 0;
+    if (sec >= 5 && !live.viewer) {
+      var a = readLog(), i = a.length - 1;
+      if (i >= 0 && a[i][3] && Math.abs(a[i][0] - ref) < 15000) { a[i][1] = Math.round(a[i][1] + sec); store(KEY_LOG, JSON.stringify(a)); showLogged(a); }
+      else logSession(sec, titleEl.value, true);
+    }
+    state = "idle"; if (adv.on) advPrepare(); else readInput();
+    render();
+  }
   function toggle() {
     if (hr.on) return;
+    if (state === "done" && overAt) { stopOver(); return; }
     if (sw.on) { if (sw.state !== "running" && focusBlocked()) { focusArm(); return; } focus.armed = false; swToggle(); return; }
     if (state === "running") pause(); else start();
   }
