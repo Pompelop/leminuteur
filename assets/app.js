@@ -200,7 +200,7 @@
   function advFinish() {
     if (phase === "prep") { beginStep(0, true); return; }
     var st = posStep(seqIdx), next = seqIdx + 1, last = next >= seqTotal();
-    if (!/^\s*(pause|repos|break|rest|r[ée]cup)/i.test(st.n || "")) logSession(total / 1000, st.n || titleEl.value);
+    if (!/^\s*(pause|repos|break|rest|r[ée]cup)/i.test(st.n || "")) logSession(total / 1000, st.n || titleEl.value, true);
     play(st.snd);
     notify(last ? "Séquence terminée" : "Étape suivante : " + (posStep(next).n || "Étape " + (next % seq.length + 1)));
     if (last) { advEnd(); return; }
@@ -231,6 +231,7 @@
     var p = phase === "prep" ? 0 : seqIdx + dir;
     if (phase !== "prep" && dir < 0 && total - rem > 3000) p = seqIdx;   // « Précédent » recommence d'abord l'étape en cours
     if (p < 0) p = 0;
+    if (phase !== "prep") flushPartial();
     if (p >= seqTotal()) { advEnd(); return; }
     beginStep(p, go);
   }
@@ -730,14 +731,34 @@
     if (sec < 60) return Math.round(sec) + " s";
     return h ? h + " h" + (m % 60 ? " " + pad(m % 60) : "") : m + " min";
   }
-  function logSession(sec, name) {
-    if (!(sec >= 10)) return;   // les essais de quelques secondes ne comptent pas
+  /* Une session menée jusqu'au bout vaut 1 (récompensée dans le suivi) ; une session arrêtée avant la fin compte quand même dans le temps travaillé (0). */
+  var KEY_PROG = "minuteur-encours", progAt = 0;
+  function logSession(sec, name, done, at) {
+    try { localStorage.removeItem(KEY_PROG); } catch (e) {}
+    if (!(sec >= (done ? 10 : 30))) return;   // les essais de quelques secondes ne comptent pas
     var a = readLog();
-    a.push([Date.now(), Math.round(sec), String(name || "").trim().slice(0, 40)]);
+    a.push([at || Date.now(), Math.round(sec), String(name || "").trim().slice(0, 40), done === false ? 0 : 1]);
     if (a.length > 5000) a = a.slice(-5000);
     store(KEY_LOG, JSON.stringify(a));
     showLogged(a);
   }
+  function curWork() {   // temps réellement passé sur le minuteur ou l'étape en cours
+    if (hr.on || sw.on || (state !== "running" && state !== "paused")) return null;
+    var nm = titleEl.value;
+    if (adv.on) { if (phase === "prep") return null; var st = posStep(seqIdx); if (/^\s*(pause|repos|break|rest|r[ée]cup)/i.test(st.n || "")) return null; nm = st.n || nm; }
+    var rem = state === "running" ? Math.max(0, endAt - Date.now()) : remaining;
+    return { sec: Math.max(0, (total - rem) / 1000), name: nm };
+  }
+  function flushPartial() { var w = curWork(); if (w) logSession(w.sec, w.name, false); else { try { localStorage.removeItem(KEY_PROG); } catch (e) {} } }
+  function progSave(force) {   // garde l'avancement : si la page se ferme, le temps déjà travaillé n'est pas perdu
+    var now = Date.now(); if (!force && now - progAt < 10000) return; progAt = now;
+    var w = curWork(); if (!w) return;
+    store(KEY_PROG, JSON.stringify({ sec: Math.round(w.sec), name: String(w.name || "").trim().slice(0, 40), t: now }));
+  }
+  (function () {   // au chargement : une session interrompue (page fermée) est ajoutée au suivi
+    var o = null; try { o = JSON.parse(load(KEY_PROG) || "null"); } catch (e) {}
+    if (o && o.sec >= 30 && o.t) logSession(o.sec, o.name, false, o.t); else try { localStorage.removeItem(KEY_PROG); } catch (e) {}
+  })();
   function showLogged(a) {
     var link = $("suiviLink"); if (!link) return;
     if (!loggedEl) {
@@ -864,6 +885,7 @@
     if (adv.on) advTicks();
     else if (adv.warn > 0 && !warned && remaining <= adv.warn * 1000 && total > adv.warn * 1000 + 2000) { warned = true; ensureAudio(); tick1(); }
     if (remaining <= 0) { finish(); return; }
+    progSave();
     render();
   }
   function start() {
@@ -892,6 +914,7 @@
     remaining = Math.max(0, endAt - Date.now());
     state = "paused";
     releaseWake();
+    progSave(true);
     render();
   }
   function finish() {
@@ -902,7 +925,7 @@
     releaseWake();
     chime();
     notify("Minuteur terminé");
-    logSession(total / 1000, titleEl.value);
+    logSession(total / 1000, titleEl.value, true);
     if (adv.over) { overAt = Date.now(); tick = setInterval(loop, 500); }   // continuer en positif après la fin
     render();
   }
@@ -910,6 +933,7 @@
     focus.auto = false; focus.armed = false;
     if (hr.on) return;
     if (sw.on) { swReset(); return; }
+    flushPartial();
     clearInterval(tick);
     releaseWake();
     hideLogged();

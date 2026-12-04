@@ -3,11 +3,12 @@
   var KEY = "minuteur-suivi", KEYG = "minuteur-objectif", GOAL = 3600;
   try { var gv = parseInt(localStorage.getItem(KEYG), 10); if (gv >= 0 && gv <= 86400) GOAL = gv; } catch (e) {}   // objectif par jour, en secondes (0 = aucun)
   var $ = function (id) { return document.getElementById(id); };
-  var DAY = 86400000, WEEKS = 52, S = { data: [], per: {}, cnt: {}, today: startOfDay(Date.now()) }, st = { w: 0, m: 0, d: 0, tab: "year" };
+  var DAY = 86400000, WEEKS = 52, S = { data: [], per: {}, cnt: {}, star: {}, today: startOfDay(Date.now()) }, st = { w: 0, m: 0, d: 0, tab: "year" };
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function load() {
     try { var a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a.filter(ok) : []; } catch (e) { return []; }
   }
+  function fin(r) { return r[3] !== 0; }   // session menée jusqu'au bout (les anciennes entrées le sont toutes)
   function ok(r) { return r && r.length >= 2 && isFinite(r[0]) && isFinite(r[1]) && r[1] > 0; }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
   function fmt(sec) {
@@ -44,7 +45,7 @@
     var names = ["L", "M", "M", "J", "V", "S", "D"];
     for (i = 0; i < 7; i++) {
       var dd = addDays(week0, i), sv = per[dkey(dd)] || 0, col = el("div", "bcol" + (dkey(dd) === dkey(today) ? " now" : "") + (GOAL && sv >= GOAL ? " done" : ""));
-      col.appendChild(el("span", "bval", sv ? fmt(sv) : ""));
+      col.appendChild(el("span", "bval", sv ? fmt(sv) + (S.star[dkey(dd)] ? " ★" : "") : ""));
       var track = el("div", "btrack"), fill = el("i"); fill.style.height = (sv ? Math.min(100, Math.max(4, Math.round(100 * sv / wmax))) : 0) + "%";
       track.appendChild(fill); col.appendChild(track); col.appendChild(el("span", "bname", names[i]));
       col.title = cap(longDate(dd)) + " : " + fmt(sv);
@@ -148,7 +149,7 @@
     list.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (r) {
       var e = new Date(r[0]), b = new Date(r[0] - r[1] * 1000), li = el("li");
       li.appendChild(el("span", "w", pad(b.getHours()) + ":" + pad(b.getMinutes()) + " – " + pad(e.getHours()) + ":" + pad(e.getMinutes())));
-      li.appendChild(el("span", "n", r[2] || "")); li.appendChild(el("span", "d", fmt(r[1]))); ul.appendChild(li);
+      li.appendChild(el("span", "n", (fin(r) ? "★ " : "") + (r[2] || ""))); li.appendChild(el("span", "d", fmt(r[1]))); ul.appendChild(li);
     });
     if (list.length) body.appendChild(ul);
     $("vTotal").textContent = list.length ? fmt(tot) + " au total, en " + list.length + (list.length > 1 ? " sessions" : " session") : "Rien ce jour-là.";
@@ -196,9 +197,10 @@
   }
 
   function render() {
-    var data = load(), per = {}, cnt = {}, total = 0, byName = {}, today = startOfDay(Date.now());
+    var data = load(), per = {}, cnt = {}, star = {}, nfin = 0, total = 0, byName = {}, today = startOfDay(Date.now());
     data.forEach(function (r) {
       var k = dkey(new Date(r[0]));
+      if (fin(r)) { star[k] = (star[k] || 0) + 1; nfin++; }
       per[k] = (per[k] || 0) + r[1]; cnt[k] = (cnt[k] || 0) + 1; total += r[1];
       var n = (r[2] || "").trim(), nk = n.toLowerCase();
       if (!byName[nk]) byName[nk] = { n: n, s: 0, c: 0 };
@@ -216,6 +218,7 @@
     var cheer = "";
     if (!data.length) cheer = "Lancez un minuteur et laissez-le aller jusqu'au bout : il apparaîtra ici.";
     else if (streak >= 3) cheer = streak + " jours d'affilée. Beau rythme, continuez ainsi.";
+    else if (star[dkey(today)] >= 3) cheer = star[dkey(today)] + " sessions menées jusqu'au bout aujourd'hui ★ Bravo !";
     else if (todaySec >= 3600) cheer = "Plus d'une heure aujourd'hui. Bien joué.";
     else if (todaySec > 0) cheer = "Une bonne session aujourd'hui. Chaque minute compte.";
     else cheer = "Content de vous revoir. Prêt pour une nouvelle session ?";
@@ -225,11 +228,11 @@
     var week0 = mondayOf(today), weekSec = 0, i;
     for (i = 0; i < 7; i++) weekSec += per[dkey(addDays(week0, i))] || 0;
     var cards = $("cards"); cards.textContent = "";
-    [[fmt(todaySec), "Aujourd'hui"], [fmt(weekSec), "Cette semaine"], [streak + (streak > 1 ? " jours" : " jour"), "Série en cours"], [String(data.length), data.length > 1 ? "Sessions terminées" : "Session terminée"]].forEach(function (c) {
+    [[fmt(todaySec), "Aujourd'hui"], [fmt(weekSec), "Cette semaine"], [streak + (streak > 1 ? " jours" : " jour"), "Série en cours"], ["★ " + nfin + " / " + data.length, "Sessions menées au bout"]].forEach(function (c) {
       var card = el("div", "card"); card.appendChild(el("b", "", c[0])); card.appendChild(el("span", "", c[1])); cards.appendChild(card);
     });
 
-    S = { data: data, per: per, cnt: cnt, today: today };
+    S = { data: data, per: per, cnt: cnt, star: star, today: today };
     drawGoal(todaySec);
     drawWeek(); drawMore();
 
@@ -256,7 +259,7 @@
     recAll.slice(0, recN).forEach(function (r) {
       var t = new Date(r[0]), dayN = Math.round((today - startOfDay(t)) / DAY);
       var when = (dayN === 0 ? "Aujourd'hui" : dayN === 1 ? "Hier" : cap(t.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }).replace(".", ""))) + ", " + pad(t.getHours()) + ":" + pad(t.getMinutes());
-      var li = el("li"); li.appendChild(el("span", "w", when)); li.appendChild(el("span", "n", r[2] || "")); li.appendChild(el("span", "d", fmt(r[1]))); rec.appendChild(li);
+      var li = el("li"); li.appendChild(el("span", "w", when)); li.appendChild(el("span", "n", (fin(r) ? "★ " : "") + (r[2] || ""))); li.appendChild(el("span", "d", fmt(r[1]))); rec.appendChild(li);
     });
   }
 
@@ -279,7 +282,7 @@
     rd.onload = function () {
       try {
         var j = JSON.parse(rd.result), inc = (j && j.sessions) || (Array.isArray(j) ? j : []);
-        inc = inc.filter(ok).map(function (r) { return [Math.round(r[0]), Math.round(r[1]), String(r[2] || "").slice(0, 40)]; });
+        inc = inc.filter(ok).map(function (r) { return [Math.round(r[0]), Math.round(r[1]), String(r[2] || "").slice(0, 40), r[3] === 0 ? 0 : 1]; });
         var cur = load(), seen = {}, added = 0;
         cur.forEach(function (r) { seen[r[0] + "|" + r[1]] = 1; });
         inc.forEach(function (r) { if (!seen[r[0] + "|" + r[1]]) { cur.push(r); seen[r[0] + "|" + r[1]] = 1; added++; } });
