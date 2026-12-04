@@ -835,8 +835,10 @@
   function progRead() { try { var o = JSON.parse(load(KEY_PROG) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
   function progWrite(o) { if (Object.keys(o).length) store(KEY_PROG, JSON.stringify(o)); else try { localStorage.removeItem(KEY_PROG); } catch (e) {} }
   function progDrop() { var o = progRead(); if (o[TAB]) { delete o[TAB]; progWrite(o); } }
+  var live = { topic: "", host: false, viewer: false, listener: null, key: "", hb: 0, bar: null };   // minuteur partagé en direct
   function logSession(sec, name, done, at) {
     progDrop();
+    if (live.viewer) return;
     if (!(sec >= (done ? 10 : 30))) return;   // les essais de quelques secondes ne comptent pas
     var a = readLog();
     a.push([at || Date.now(), Math.round(sec), String(name || "").trim().slice(0, 40), done === false ? 0 : 1]);
@@ -853,6 +855,7 @@
   }
   function flushPartial() { var w = curWork(); if (w) logSession(w.sec, w.name, false); else progDrop(); }
   function progSave(force) {   // garde l'avancement : si l'onglet se ferme, le temps déjà travaillé n'est pas perdu
+    if (live.viewer) return;
     var now = Date.now(); if (!force && now - progAt < 10000) return; progAt = now;
     var w = curWork(); if (!w) return;
     var o = progRead(); o[TAB] = { sec: Math.round(w.sec), name: String(w.name || "").trim().slice(0, 40), t: now };
@@ -971,6 +974,7 @@
     advRender();
     pipSync();
     focusSync();
+    liveSync();
   }
 
   /* Son */
@@ -1009,7 +1013,7 @@
     render();
   }
   function start() {
-    if (hr.on) return;
+    if (hr.on || live.viewer) return;
     if (focusBlocked()) { focusArm(); return; }
     focus.armed = false;
     hideLogged();
@@ -1029,6 +1033,7 @@
     render();
   }
   function pause() {
+    if (live.viewer) return;
     focus.auto = false; focus.armed = false;
     clearInterval(tick);
     remaining = Math.max(0, endAt - Date.now());
@@ -1050,6 +1055,7 @@
     render();
   }
   function reset() {
+    if (live.viewer) return;
     focus.auto = false; focus.armed = false;
     if (hr.on) return;
     if (sw.on) { swReset(); return; }
@@ -2316,6 +2322,63 @@
   if (/^#chronometre$/i.test(location.hash) || document.body.getAttribute("data-start") === "chrono") swSet(true);
   else if (document.body.getAttribute("data-start") === "cdate" || cdFromHash) { cd.on = true; hrSet(true); }
   else if (/^#horloge$/i.test(location.hash) || document.body.getAttribute("data-start") === "horloge") hrSet(true);   // lien direct / page « horloge »
+
+  /* ===== Minuteur partagé en direct : l'organisateur envoie l'état de son minuteur, les autres l'affichent (lecture seule) ===== */
+  function liveLib(cb) {
+    if (window.MinuteurLink) { cb(); return; }
+    var sc = document.createElement("script"); sc.src = APP_SRC.replace(/[^\/]*$/, "") + "link.js"; sc.onload = cb;
+    sc.onerror = function () { liveSay("Impossible de charger la fonction. Vérifiez votre connexion."); };
+    document.head.appendChild(sc);
+  }
+  function liveSay(t) { var m = $("liveMsg"); if (m) m.textContent = t; if (live.bar) live.bar.textContent = t; }
+  function liveSync(force) {
+    if (!live.host || !window.MinuteurLink) return;
+    var run = state === "running", o = { f: "lv", s: state, total: total, rem: run ? Math.max(0, endAt - Date.now()) : remaining, lab: titleEl.value.trim(), t: Date.now() };
+    var k = o.s + "|" + o.total + "|" + (run ? Math.round(endAt / 1000) : o.rem) + "|" + o.lab;
+    if (!force && k === live.key) return;
+    live.key = k; MinuteurLink.send(live.topic, o);
+  }
+  function liveStop() {
+    if (live.host && window.MinuteurLink) MinuteurLink.send(live.topic, { f: "lv", s: "end" });
+    if (live.listener) live.listener.close(); clearInterval(live.hb);
+    live.host = false; live.listener = null; live.topic = "";
+    var b = $("liveBtn"); if (b) b.textContent = "Partager en direct (lien)"; liveSay("");
+  }
+  function liveCopy(url) {
+    function ok() { liveSay("Lien copié : toute personne qui l'ouvre voit ce minuteur en direct."); }
+    function fb() { var t = document.createElement("textarea"); t.value = url; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) { liveSay(url); } t.remove(); }
+    try { navigator.clipboard.writeText(url).then(ok, fb); } catch (e) { fb(); }
+  }
+  (function () {
+    var b = $("liveBtn");
+    if (b) b.addEventListener("click", function () {
+      if (live.host) { liveStop(); return; }
+      liveLib(function () {
+        live.topic = MinuteurLink.newTopic(); live.host = true; live.key = "";
+        live.listener = MinuteurLink.listen(live.topic, function (m) { if (m && m.f === "lvh") liveSync(true); });
+        live.hb = setInterval(function () { liveSync(true); }, 20000);
+        b.textContent = "Arrêter le partage"; liveCopy(location.origin + "/#live=" + live.topic); liveSync(true);
+      });
+    });
+    var hm = /^#live=(mnt-[A-Za-z0-9_-]{22})$/.exec(location.hash);
+    if (!hm) return;
+    live.viewer = true; document.body.classList.add("live-view");
+    live.bar = document.createElement("div"); live.bar.className = "live-bar"; live.bar.setAttribute("role", "status"); live.bar.textContent = "Connexion au minuteur partagé…"; document.body.appendChild(live.bar);
+    liveLib(function () {
+      live.topic = hm[1];
+      live.listener = MinuteurLink.listen(live.topic, function (m) {
+        if (!m || m.f !== "lv") return;
+        clearInterval(tick);
+        if (m.s === "end") { state = "idle"; remaining = total; live.bar.textContent = "Le partage est terminé."; render(); return; }
+        total = Math.max(0, +m.total || 0); state = m.s === "running" || m.s === "paused" || m.s === "done" ? m.s : "idle";
+        remaining = Math.max(0, +m.rem || 0);
+        if (state === "running") { endAt = Date.now() + remaining; tick = setInterval(loop, 200); }
+        if (typeof m.lab === "string") titleEl.value = m.lab.slice(0, 40);
+        live.bar.textContent = "Minuteur partagé · synchronisé";
+        render();
+      }, function (on) { if (on) MinuteurLink.send(live.topic, { f: "lvh", t: Date.now() }); else live.bar.textContent = "Reconnexion…"; });
+    });
+  })();
 
   /* ===== Page d'intégration (/embed/) : réglages passés dans l'adresse, pour un iframe ou une source navigateur OBS ===== */
   if (document.body.classList.contains("embed")) (function () {

@@ -640,7 +640,11 @@ body.fs .bg-toast { bottom: 24px; }
 .cdflip[data-n="4"] .cdfl, .cdflip[data-n="5"] .cdfl { font-size: 0.24em; }
 
 /* Page d'intégration : seulement le cadran, sans menu ni texte autour */
-body.embed .burger, body.embed .fs-corner, body.embed .side, body.embed .scrim, body.embed .info, body.embed .foot, body.embed .tip, body.embed .presets, body.embed .exit-btn { display: none !important; }
+body.embed .burger, body.embed .fs-corner, body.embed .side, body.embed .scrim, body.embed .info, body.embed .foot, body.embed .tip, body.embed .presets, body.embed .exit-btn, body.live-view .burger, body.live-view .side, body.live-view .scrim, body.live-view .info, body.live-view .foot, body.live-view .tip, body.live-view .presets, body.live-view .controls, body.live-view .exit-btn { display: none !important; }
 body.embed.noui .controls { display: none; }
 body.embed { overflow: hidden; }
 body.embed.clear, body.embed.clear .stage, body.embed.clear main { background: transparent !important; }
+body.live-view { overflow: hidden; }
+.live-bar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 90vw; text-align: center; font-size: 13px; color: var(--muted); letter-spacing: .02em; pointer-events: none; }
+#liveMsg:empty { display: none !important; }
+#liveMsg { margin: 4px 2px 0; font-size: 12px; color: var(--muted); }
