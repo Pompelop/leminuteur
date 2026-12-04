@@ -649,5 +649,6 @@ body.live-view { overflow: hidden; }
 #liveMsg:empty { display: none !important; }
 #liveMsg { margin: 4px 2px 0; font-size: 12px; color: var(--muted); }
 /* Horloge flip : heures, minutes et secondes sur une ligne, un peu plus petites pour rester dans le cadre */
-body.hr[data-style="flip"] .digits { font-size: calc(var(--d) * 0.205); }
-body.fs.hr[data-style="flip"] .digits { font-size: calc(var(--d) * 0.245); }
+body.hr[data-style="flip"] .digits { font-size: min(calc(var(--d) * 0.3), 15vw, 22vh); }
+body.fs.hr[data-style="flip"] .digits { font-size: min(calc(var(--d) * 0.34), 17vw, 25vh); }
+@media (max-width: 600px) { body.hr[data-style="flip"] .digits, body.fs.hr[data-style="flip"] .digits { font-size: calc(var(--d) * 0.205); } }
