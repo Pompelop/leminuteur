@@ -271,7 +271,7 @@
       box.appendChild(b);
     });
     Array.prototype.forEach.call(box.children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-m") === swTurn)); });
-    if (sum) sum.textContent = "Tour du rond : " + (swTurn === 60 ? "1 heure" : swTurn + " min");
+    if (sum) sum.textContent = "Durée de l'anneau : " + (swTurn === 60 ? "1 heure" : swTurn + " min");
   }
   /* Style horloge : les aiguilles partent de 0 (midi) et mesurent le temps écoulé : secondes, minutes, heures */
   function swClockHands(ms) {
@@ -2277,7 +2277,7 @@
       '</div>' +
       // --- Réglages du chronomètre ---
       '<div class="pane pane-sw adv-body" id="paneSw">' +
-      '<h3>Tour du rond</h3><p class="adv-hint">Temps que met l\'anneau à faire un tour complet.</p><div class="turns" id="turns"></div>' +
+      '<h3>Durée de l\'anneau</h3><p class="adv-hint">Temps que met l\'anneau à faire un tour complet.</p><div class="turns" id="turns"></div>' +
       '<h3>Signal sonore régulier</h3><div class="adv-line"><label>Un signal <select id="swSig">' + opts([[0, "Aucun"], [1, "toutes les minutes"], [5, "toutes les 5 min"], [10, "toutes les 10 min"], [15, "toutes les 15 min"], [30, "toutes les 30 min"]], 0) + '</select></label></div>' +
       '<h3>Affichage</h3><label class="adv-check"><input type="checkbox" id="swCs"> Afficher les centièmes de seconde</label>' +
       '</div>' +

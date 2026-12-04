@@ -87,7 +87,7 @@ La fenêtre du mode avancé et la boîte « Poser mon téléphone » prennent la
 ## Options ajoutées (2 décembre)
 
 - **Aiguille des secondes** : case « Aiguille des secondes » du menu, visible quand le style « Horloge » est actif (minuteur ou horloge). Réglage commun, gardé dans `minuteur-aiguille`. Dans l'horloge à aiguilles, la case « Secondes » (chiffres) est masquée.
-- **Chronomètre, tour du rond** : menu « Tour du rond » (1, 5, 10, 15, 30 min ou 1 h), gardé dans `minuteur-tour`. La fenêtre flottante suit automatiquement.
+- **Chronomètre, durée de l'anneau** : réglage « Durée de l'anneau » (1, 5, 10, 15, 30 min ou 1 h), gardé dans `minuteur-tour`. La fenêtre flottante suit automatiquement.
 - **Mon suivi** : « Cette semaine » (avec flèches pour remonter) puis « Les 12 derniers mois » ; le bloc replié « Autres vues » donne le **mois** (calendrier) et le **jour** (heures + sessions). Données : `localStorage` du navigateur uniquement (`minuteur-suivi`), jamais envoyées.
 
 ## Avant le lancement public : indexation bloquée
@@ -127,6 +127,6 @@ Les événements à date variable sont calculés dans `assets/app.js` (Pâques, 
 ## Menu, réglages et suivi
 
 - Le bouton en haut à gauche porte le nom de l'outil (Minuteur, Chronomètre, Horloge, Compte à rebours). Sur `/suivi/`, il porte le nom du dernier outil (`localStorage` `minuteur-dernier`) et y ramène.
-- Style, Fond, Raccourcis et « Réglages et étapes » s'ouvrent à droite du menu (en bas sur téléphone). Plus de mode Simple/Avancé : onglet « Réglages » (fin du minuteur, signal, notification, son) et onglet « Étapes » (séquences). Le chronomètre a ses propres réglages (tour du rond, signal régulier, centièmes).
+- Style, Fond, Raccourcis et « Réglages et étapes » s'ouvrent à droite du menu (en bas sur téléphone). Plus de mode Simple/Avancé : onglet « Réglages » (fin du minuteur, signal, notification, son) et onglet « Étapes » (séquences). Le chronomètre a ses propres réglages (durée de l'anneau, signal régulier, centièmes).
 - Suivi : objectif par jour (`minuteur-objectif`, 1 h par défaut) ; la case d'une semaine est plus foncée quand l'objectif est atteint plus de jours.
 - Favicon : `favicon.ico` à la racine + PNG 48/96/192 pour Google.
