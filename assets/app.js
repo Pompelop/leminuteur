@@ -304,7 +304,7 @@
     lapBtn.disabled = sw.state !== "running";
     resetBtn.disabled = ms === 0 && sw.state === "idle";
     pipSync();
-    focusSync();
+    focusSync();    liveSync();
   }
   function renderLaps() {
     lapsEl.textContent = "";
@@ -321,6 +321,7 @@
     });
   }
   function swToggle() {
+    if (live.viewer) return;
     swLastSig = swOpt.sig > 0 ? Math.floor(swElapsed() / (swOpt.sig * 60000)) : 0;
     if (sw.state === "running") {
       sw.acc += Date.now() - sw.t0; sw.state = "paused";
@@ -333,6 +334,7 @@
     swRender();
   }
   function swLap() {
+    if (live.viewer) return;
     if (sw.state !== "running") return;
     var t = swElapsed(), prev = sw.laps.length ? sw.laps[0].total : 0;
     sw.laps.unshift({ n: sw.laps.length + 1, lap: t - prev, total: t });
@@ -1086,7 +1088,7 @@
     render();
   }
   function toggle() {
-    if (hr.on) return;
+    if (hr.on || live.viewer) return;
     if (state === "done" && overAt) { stopOver(); return; }
     if (sw.on) { if (sw.state !== "running" && focusBlocked()) { focusArm(); return; } focus.armed = false; swToggle(); return; }
     if (state === "running") pause(); else start();
@@ -2350,17 +2352,25 @@
   }
   function liveSay(t) { var m = $("liveMsg"); if (m) m.textContent = t; if (live.bar) live.bar.textContent = t; }
   function liveSync(force) {
-    if (!live.host || !window.MinuteurLink) return;
-    var run = state === "running", o = { f: "lv", s: state, total: total, rem: run ? Math.max(0, endAt - Date.now()) : remaining, lab: titleEl.value.trim(), t: Date.now() };
-    var k = o.s + "|" + o.total + "|" + (run ? Math.round(endAt / 1000) : o.rem) + "|" + o.lab;
+    if (!live.host || !window.MinuteurLink || hr.on) return;
+    var o, k;
+    if (sw.on) {
+      o = { f: "lv", k: "sw", s: sw.state, el: Math.round(swElapsed()), laps: sw.laps.slice(0, 30), cs: swOpt.cs, t: Date.now() };
+      k = "sw|" + o.s + "|" + (o.s === "running" ? Math.round((sw.t0 - sw.acc) / 1000) : o.el) + "|" + sw.laps.length;
+    } else {
+      var run = state === "running";
+      o = { f: "lv", k: "tm", s: state, total: total, rem: run ? Math.max(0, endAt - Date.now()) : remaining, lab: titleEl.value.trim(), t: Date.now() };
+      k = "tm|" + o.s + "|" + o.total + "|" + (run ? Math.round(endAt / 1000) : o.rem) + "|" + o.lab;
+    }
     if (!force && k === live.key) return;
     live.key = k; MinuteurLink.send(live.topic, o);
   }
+  function liveLabel() { var b = $("liveBtn"); if (b && !live.host) b.textContent = "Copier le lien en direct de ce " + (sw.on ? "chronomètre" : "minuteur"); }
   function liveStop() {
     if (live.host && window.MinuteurLink) MinuteurLink.send(live.topic, { f: "lv", s: "end" });
     if (live.listener) live.listener.close(); clearInterval(live.hb);
     live.host = false; live.listener = null; live.topic = "";
-    var b = $("liveBtn"); if (b) b.textContent = "Copier le lien en direct de ce minuteur"; liveSay("");
+    liveLabel(); liveSay("");
   }
   function liveCopy(url) {
     function ok() { liveSay("Lien copié : toute personne qui l'ouvre voit ce minuteur en direct."); }
@@ -2386,8 +2396,21 @@
       live.topic = hm[1];
       live.listener = MinuteurLink.listen(live.topic, function (m) {
         if (!m || m.f !== "lv") return;
+        if (m.s === "end") { clearInterval(tick); clearInterval(sw.timer); state = "idle"; remaining = total; if (sw.on) swSet(false); live.bar.textContent = "Le partage est terminé."; render(); return; }
+        if (m.k === "sw") {   // chronomètre de l'organisateur
+          clearInterval(tick);
+          if (!sw.on) swSet(true);
+          clearInterval(sw.timer);
+          sw.state = m.s === "running" || m.s === "paused" ? m.s : "idle"; sw.acc = Math.max(0, +m.el || 0); sw.t0 = Date.now();
+          swOpt.cs = m.cs !== false;
+          sw.laps = (m.laps || []).slice(0, 30).map(function (l) { return { n: +l.n || 0, lap: +l.lap || 0, total: +l.total || 0 }; });
+          renderLaps();
+          if (sw.state === "running") sw.timer = setInterval(swRender, 40);
+          live.bar.textContent = "Chronomètre partagé · synchronisé";
+          swRender(); return;
+        }
+        if (sw.on) swSet(false);
         clearInterval(tick);
-        if (m.s === "end") { state = "idle"; remaining = total; live.bar.textContent = "Le partage est terminé."; render(); return; }
         total = Math.max(0, +m.total || 0); state = m.s === "running" || m.s === "paused" || m.s === "done" ? m.s : "idle";
         remaining = Math.max(0, +m.rem || 0);
         if (state === "running") { endAt = Date.now() + remaining; tick = setInterval(loop, 200); }
@@ -2432,7 +2455,7 @@
       '<div class="adv-line"><label>Signal avant la fin <select id="advWarn">' + opts([[0, "Aucun"], [10, "10 s avant"], [60, "1 min avant"]], 0) + '</select></label></div>' +
       '<label class="adv-check"><input type="checkbox" id="advNotif"> Notification si l\'onglet est en arrière-plan</label>' +
       '<h3>Téléphone</h3><div id="advPhone"></div>' +
-      '<h3>Partager</h3><div id="advDevices"></div>' +
+      '<div id="advShareBlock"><h3>Partager</h3><div id="advDevices"></div></div>' +
       '</div>' +
       // --- Étapes : enchaîner plusieurs minuteurs ---
       '<div class="pane pane-steps adv-body" id="paneSteps">' +
@@ -2483,6 +2506,9 @@
       var host = document.body.classList.contains("sw") ? $("paneSw") : sheet.getAttribute("data-tab") === "steps" ? $("paneSteps") : $("paneReg");
       var snd = $("advSound");
       if (host && snd && snd.parentNode !== host) host.appendChild(snd);
+      var sb = $("advShareBlock"), shost = document.body.classList.contains("sw") ? $("paneSw") : $("paneReg");
+      if (sb && shost && sb.parentNode !== shost) { var sn = $("advSound"); if (sn && sn.parentNode === shost) shost.insertBefore(sb, sn); else shost.appendChild(sb); }
+      liveLabel();
       if (host === $("paneSteps")) { var foot = host.querySelector(".adv-foot"); if (foot) host.appendChild(foot); }
     }
     advApi.mode = function () { place(); if (advApi.state) advApi.state(); };
