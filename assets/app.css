@@ -584,3 +584,16 @@ body:not(.fs) .stage { padding-top: 54px; }
 .side .adv-body input[type="text"], .side .adv-body input[type="number"], .side .adv-body select { min-width: 0; }
 @media (min-width: 900px) { body.adv-open .side { width: 380px; } body.adv-open .bg-panel { left: calc(max(12px, env(safe-area-inset-left, 0px)) + 380px + 10px); } }
 @media (max-width: 899.98px) { body.adv-open .side { width: min(420px, 100vw); } }
+
+/* Compte à rebours jusqu'à une date (même écran que l'horloge) */
+.only-cd, .side-opts.only-cd { display: none; }
+body.cd .side-opts.only-cd { display: grid; gap: 8px; padding: 2px 6px 6px; }
+body.cd .side-opts.only-hr, body.cd .side-opts.hand-opt, body.cd .hr-opts { display: none; }
+body.cd .style-opt[data-id="clock"], body.cd .style-opt[data-id="words"], body.cd .style-opt[data-id="flip"] { display: none; }
+.cd-field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.cd-field[hidden] { display: none; }
+.cd-field select, .cd-field input { width: 100%; font: inherit; font-size: 15px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+.cdwrap { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.cdwrap .cdl { margin-top: 0.12em; font-size: 0.2em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.cdwrap .cdt { margin-top: 0.22em; font-size: 0.3em; letter-spacing: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cdwrap [hidden] { display: none; }

@@ -119,3 +119,7 @@ python3 scripts/build-pages.py
 ```
 
 Le contenu des pages est dans `scripts/pages_content.py` (une entrée par durée ou par usage). Pour ajouter une page, ajouter une entrée puis relancer le script ; le menu et le cadran sont recopiés depuis `index.html`, donc relancer le script après toute modification du menu les met à jour partout. Le dossier `scripts/` n'est pas servi par le site (voir `.htaccess`).
+
+## Compte à rebours : dates à mettre à jour
+
+Les événements à date variable sont calculés dans `assets/app.js` (Pâques, fête des mères, Black Friday). Les **dates des vacances scolaires** sont écrites à la main (`CD_EVENTS`, fonction `listAt`) d'après le calendrier officiel (service-public.gouv.fr). Chaque année, ajouter la nouvelle année dans `listAt` (Noël, été, Toussaint, rentrée) et mettre à jour les textes des pages dans `scripts/pages_content.py`, puis relancer `python3 scripts/build-pages.py`.

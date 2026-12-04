@@ -11,7 +11,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://leminuteur.fr"
 TODAY = "2026-12-04"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pages_content import DURATIONS, USAGES, SEQS  # noqa: E402
+from pages_content import DURATIONS, USAGES as ALL_USAGES, SEQS  # noqa: E402
+
+USAGES = [u for u in ALL_USAGES if not u.get("cd")]        # minuteurs par usage
+COUNTDOWNS = [u for u in ALL_USAGES if u.get("cd")]        # comptes à rebours jusqu'à une date
 
 
 def esc(s):
@@ -132,6 +135,7 @@ def tags_html(tags):
 def related_html(current):
     dur = [(d["name"], dur_path(d)) for d in DURATIONS]
     usg = [(u["short"], usage_path(u)) for u in USAGES]
+    cdl = [(u["short"], usage_path(u)) for u in COUNTDOWNS]
     return f"""    <h2>Autres durées</h2>
     <p class="durees">
 {chips(dur, current)}
@@ -141,6 +145,11 @@ def related_html(current):
     <h2>Minuteurs pour chaque usage</h2>
     <p class="durees">
 {chips(usg, current)}
+    </p>
+
+    <h2>Comptes à rebours jusqu'à une date</h2>
+    <p class="durees">
+{chips(cdl, current)}
     </p>
 """
 
@@ -222,12 +231,13 @@ for d in DURATIONS:
                [], faq, dur_tags(d), dur_path(d))
 
 # ---------- pages par usage ----------
-for u in USAGES:
+for u in ALL_USAGES:
     attrs = u.get("attrs", "")
     path = usage_path(u)
     ld_extra = [app_ld(u["h1"], path, u["desc"])] if u.get("app") else []
     build_page(path, 1, u["title"], u["desc"], u["h1"], attrs, u["content"],
-               [("Minuteur", "/"), (u["short"], None)], ld_extra, u["faq"], u["tags"], path)
+               ([("Minuteur", "/"), ("Compte à rebours", "/compte-a-rebours/"), (u["short"], None)] if u.get("cd") and not u.get("hub") else [("Minuteur", "/"), (u["short"], None)]),
+               ld_extra, u["faq"], u["tags"], path)
 
 # ---------- hub /minuteurs/ ----------
 hub_path = "/minuteurs/"
@@ -248,6 +258,7 @@ for label, pred in groups:
     li = "\n".join(
         f'  <li><a href="{dur_path(d)}">Minuteur {esc(d["name"])}</a> : {esc(d["blurb"])}</li>' for d in DURATIONS if pred(d))
     sections += f"<h2>{label}</h2>\n<ul>\n{li}\n</ul>\n"
+cd_li = "\n".join(f'  <li><a href="{usage_path(u)}">{esc(u["short"])}</a> : {esc(u["blurb"])}</li>' for u in COUNTDOWNS)
 usage_li = "\n".join(f'  <li><a href="{usage_path(u)}">{esc(u["short"])}</a> : {esc(u["blurb"])}</li>' for u in USAGES)
 hub = hub_hd + f"""<body class="page">
 <header class="top"><a class="home" href="/">← Retour au minuteur</a></header>
@@ -260,6 +271,10 @@ hub = hub_hd + f"""<body class="page">
 <ul>
 {usage_li}
 </ul>
+<h2>Comptes à rebours jusqu'à une date</h2>
+<ul>
+{cd_li}
+</ul>
 <p>Une durée qui n'est pas dans la liste ? Ouvrez le <a href="/">minuteur</a> et tapez-la dans le champ, en minutes. Pour ajouter des secondes, utilisez une virgule : <strong>2,30</strong> donne 2 minutes et 30 secondes.</p>
 </main>
 """ + FOOT
@@ -271,6 +286,8 @@ home_blocks = ("    <!-- DUREES:DEBUT -->\n    <h2>Minuteurs par durée</h2>\n  
                "    <p><a href=\"/minuteurs/\">Voir toutes les durées</a></p>\n\n"
                "    <h2>Un minuteur pour chaque usage</h2>\n    <p>Pomodoro, cuisine, révisions, sport, thé… des pages pensées pour chaque situation :</p>\n"
                "    <p class=\"durees\">\n" + chips([(u["short"], usage_path(u)) for u in USAGES]) + "\n    </p>\n"
+               "\n    <h2>Compte à rebours jusqu'à une date</h2>\n    <p>Noël, Nouvel An, vacances, anniversaire… le temps restant, en jours, heures et secondes :</p>\n"
+               "    <p class=\"durees\">\n" + chips([(u["short"], usage_path(u)) for u in COUNTDOWNS]) + "\n    </p>\n"
                "    <!-- DUREES:FIN -->")
 home2 = re.sub(r"    <!-- DUREES:DEBUT -->.*?<!-- DUREES:FIN -->", lambda m: home_blocks, home, flags=re.S)
 open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(home2)
@@ -278,7 +295,7 @@ open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(home2)
 # ---------- sitemap ----------
 static = [("/", "2026-12-04"), ("/horloge/", "2026-12-04"), ("/minuteurs/", TODAY), ("/a-propos/", "2026-11-25"),
           ("/confidentialite/", "2026-11-25"), ("/mentions-legales/", "2026-11-25"), ("/contact/", "2026-11-25")]
-urls = static + [(usage_path(u), TODAY) for u in USAGES] + [(dur_path(d), TODAY) for d in DURATIONS]
+urls = static + [(usage_path(u), TODAY) for u in ALL_USAGES] + [(dur_path(d), TODAY) for d in DURATIONS]
 sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
 for p, lm in urls:
     sm += f"  <url>\n    <loc>{SITE}{p}</loc>\n    <lastmod>{lm}</lastmod>\n  </url>\n"
@@ -290,4 +307,4 @@ except OSError:
     pass
 open(os.path.join(ROOT, "robots.txt"), "w", encoding="utf-8").write(
     "User-agent: *\nAllow: /\n\nSitemap: https://leminuteur.fr/sitemap.xml\n")
-print(len(DURATIONS), "durées,", len(USAGES), "usages,", len(urls), "adresses dans le sitemap")
+print(len(DURATIONS), "durées,", len(USAGES), "usages,", len(COUNTDOWNS), "comptes à rebours,", len(urls), "adresses dans le sitemap")

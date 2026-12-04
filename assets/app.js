@@ -427,6 +427,7 @@
   var hrFl = { h: flipCard("fh2"), m: flipCard("fm2"), s: flipCard("fs2") };
   hrFlip.appendChild(hrFl.h.el); hrFlip.appendChild(hrFl.m.el); hrFlip.appendChild(hrFl.s.el);
   function hrRender() {
+    if (cd.on) { cdRender(); return; }
     var d = new Date(), h = d.getHours(), m = d.getMinutes(), sec = d.getSeconds();
     if (look === "words") {
       var key = h + ":" + m;
@@ -472,14 +473,15 @@
       clearInterval(tick); releaseWake(); state = "idle";
       hr.title = document.title; hr.on = true; hr.wordsKey = ""; hr.dateKey = ""; hr.lastRatio = 0;
       document.body.classList.remove("adv"); document.body.classList.add("hr");
+      if (cd.on) document.body.classList.add("cd");
       stepLabelEl.hidden = true;
-      var sl = load("minuteur-style-horloge");
-      setLook(["ring", "ticks", "clock", "digits", "words", "flip"].indexOf(sl) >= 0 ? sl : "digits", false);
+      var sl = load(cd.on ? "minuteur-style-compte" : "minuteur-style-horloge");
+      setLook((cd.on ? ["ring", "ticks", "digits"] : ["ring", "ticks", "clock", "digits", "words", "flip"]).indexOf(sl) >= 0 ? sl : (cd.on ? "ring" : "digits"), false);
       clearInterval(hr.timer); hr.timer = setInterval(hrRender, 200);
       requestWake(); hrRender();
     } else {
-      hr.on = false; clearInterval(hr.timer);
-      releaseWake(); document.body.classList.remove("hr");
+      hr.on = false; cd.on = false; clearInterval(hr.timer);
+      releaseWake(); document.body.classList.remove("hr", "cd");
       adv.on = hr.prevAdv;
       digits.textContent = ""; ringFg.style.transition = ""; endTimeEl.textContent = ""; lastLit = -1;
       if (hr.title) document.title = hr.title;
@@ -506,6 +508,134 @@
     });
   })();
 
+  /* ===== Compte à rebours jusqu'à une date : même écran que l'horloge, avec les jours restants ===== */
+  var cd = { on: false, ev: "", date: "", name: "", pipText: "", key: "" };
+  function dAt(y, m, d) { return new Date(y, m, d, 0, 0, 0); }
+  function nthDow(y, m, dow, n) { var d = new Date(y, m, 1); d.setDate(1 + (dow - d.getDay() + 7) % 7 + (n - 1) * 7); return d; }
+  function easterOf(y) {
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+      h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+    return dAt(y, mo - 1, da);
+  }
+  function fixedAt(m, d) { return function (y) { return dAt(y, m, d); }; }
+  function listAt(o) { return function (y) { return o[y] ? dAt(y, o[y][0], o[y][1]) : null; }; }   // dates officielles, à compléter chaque année
+  var CD_EVENTS = [
+    { id: "noel", name: "Noël", at: fixedAt(11, 25) },
+    { id: "nouvel-an", name: "Nouvel An", at: fixedAt(0, 1) },
+    { id: "saint-valentin", name: "Saint-Valentin", at: fixedAt(1, 14) },
+    { id: "paques", name: "Pâques", at: easterOf },
+    { id: "fete-des-meres", name: "Fête des mères", at: function (y) {
+      var d = new Date(y, 5, 0); d.setDate(d.getDate() - d.getDay());   // dernier dimanche de mai
+      var p = easterOf(y); p.setDate(p.getDate() + 49);                 // Pentecôte : la fête passe alors au premier dimanche de juin
+      if (d.getTime() === p.getTime()) d = nthDow(y, 5, 0, 1);
+      return d; } },
+    { id: "fete-des-peres", name: "Fête des pères", at: function (y) { return nthDow(y, 5, 0, 3); } },
+    { id: "fete-de-la-musique", name: "Fête de la musique", at: fixedAt(5, 21) },
+    { id: "14-juillet", name: "Fête nationale", at: fixedAt(6, 14) },
+    { id: "halloween", name: "Halloween", at: fixedAt(9, 31) },
+    { id: "black-friday", name: "Black Friday", at: function (y) { var d = nthDow(y, 10, 4, 4); d.setDate(d.getDate() + 1); return d; } },
+    { id: "vacances-noel", name: "Vacances de Noël", at: listAt({ 2026: [11, 19], 2027: [11, 18] }) },
+    { id: "vacances-ete", name: "Vacances d'été", at: listAt({ 2027: [6, 3], 2028: [6, 4] }) },
+    { id: "vacances-toussaint", name: "Vacances de la Toussaint", at: listAt({ 2026: [9, 17], 2027: [9, 23] }) },
+    { id: "rentree", name: "Rentrée scolaire", at: listAt({ 2027: [8, 2] }) }
+  ];
+  function cdFind(id) { for (var i = 0; i < CD_EVENTS.length; i++) if (CD_EVENTS[i].id === id) return CD_EVENTS[i]; return null; }
+  function cdNext(ev) {
+    var Y = new Date().getFullYear(), now = Date.now();
+    for (var y = Y; y <= Y + 3; y++) { var d = ev.at(y); if (d && d.getTime() > now) return d; }
+    return null;
+  }
+  function cdSoonest() {
+    var best = null, bt = Infinity;
+    CD_EVENTS.forEach(function (e) { var d = cdNext(e); if (d && d.getTime() < bt) { bt = d.getTime(); best = e.id; } });
+    return best || "noel";
+  }
+  function cdCustom() {
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(cd.date || "");
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), 0) : null;
+  }
+  function cdTarget() { if (cd.ev === "date") return cdCustom(); var e = cdFind(cd.ev); return e ? cdNext(e) : null; }
+  function cdSave() { try { localStorage.setItem("minuteur-cd", JSON.stringify({ ev: cd.ev, date: cd.date, name: cd.name })); } catch (e) {} }
+  (function () {   // réglage mémorisé, puis événement imposé par la page (ex. « Compte à rebours Noël »)
+    var o = {}; try { o = JSON.parse(localStorage.getItem("minuteur-cd") || "{}") || {}; } catch (e) {}
+    cd.ev = o.ev === "date" || cdFind(o.ev) ? o.ev : cdSoonest();
+    cd.date = typeof o.date === "string" ? o.date : ""; cd.name = typeof o.name === "string" ? o.name.slice(0, 40) : "";
+    var pe = document.body.getAttribute("data-event");
+    if (pe && (pe === "date" || cdFind(pe))) cd.ev = pe;
+  })();
+  var cdWrap = document.createElement("div"); cdWrap.className = "cdwrap";
+  var cdBig = document.createElement("div"), cdLab = document.createElement("div"), cdSub = document.createElement("div");
+  cdBig.className = "cdd"; cdLab.className = "cdl"; cdSub.className = "cdt";
+  cdWrap.appendChild(cdBig); cdWrap.appendChild(cdLab); cdWrap.appendChild(cdSub);
+  function cdSetText(e, t) { if (e.textContent !== t) e.textContent = t; }
+  function cdRender() {
+    var now = new Date(), t = cdTarget(), ev = cd.ev === "date" ? null : cdFind(cd.ev);
+    var big = "", lab = "", sub = "", ratio = 0, state = "running";
+    if (digits.firstChild !== cdWrap) { digits.textContent = ""; digits.appendChild(cdWrap); }
+    var d0 = ev ? ev.at(now.getFullYear()) : null;
+    if (d0 && now >= d0 && now - d0 < 864e5) { big = "Jour J"; state = "done"; }
+    else if (!t) { big = "—"; }
+    else {
+      var rem = t.getTime() - now.getTime();
+      if (rem <= 0) { big = cd.ev === "date" && -rem < 864e5 ? "Jour J" : "Terminé"; state = "done"; }
+      else {
+        var days = Math.floor(rem / 864e5), r = rem % 864e5, hh = Math.floor(r / 36e5), mm = Math.floor(r % 36e5 / 6e4), ss = Math.floor(r % 6e4 / 1000);
+        var clock = pad(hh) + ":" + pad(mm) + ":" + pad(ss);
+        if (days >= 1) { big = String(days); lab = days > 1 ? "jours" : "jour"; sub = clock; } else { big = clock; }
+        ratio = Math.min(1, rem / (30 * 864e5));   // l'anneau se vide pendant les 30 derniers jours
+      }
+    }
+    cdSetText(cdBig, big); cdSetText(cdLab, lab); cdSetText(cdSub, sub);
+    cdLab.hidden = !lab; cdSub.hidden = !sub;
+    digits.classList.toggle("long", big.length > 5);
+    cd.pipText = big + (lab ? " " + lab : "") + (sub ? " " + sub : "");
+    ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio)); ringFg.style.opacity = ratio > 0.002 ? "1" : "0";
+    if (look === "ticks") renderTicks(ratio);
+    stage.setAttribute("data-state", state);
+    var nm = ev ? ev.name : (cd.name || "Date choisie"), key = nm + "|" + (t ? t.getTime() : 0);
+    if (key !== cd.key) {
+      cd.key = key;
+      var tx = "";
+      if (t) {
+        tx = nm + " · " + frCap(t.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+        if (cd.ev === "date" && (t.getHours() || t.getMinutes())) tx += " à " + pad(t.getHours()) + ":" + pad(t.getMinutes());
+      } else tx = ev ? "Dates officielles pas encore publiées" : "Choisissez une date dans le menu";
+      endTimeEl.textContent = tx;
+    }
+    if (interacted) document.title = (days1(t, now) || big) + " · " + nm;
+    pipSync();
+  }
+  function days1(t, now) { if (!t) return ""; var d = Math.floor((t - now) / 864e5); return d >= 1 ? "J-" + d : ""; }
+  (function () {   // réglages du compte à rebours : dans le menu, rubrique « Réglages »
+    var host = $("cdOpts"); if (!host) return;
+    function field(label, node) { var l = document.createElement("label"); l.className = "cd-field"; var s = document.createElement("span"); s.textContent = label; l.appendChild(s); l.appendChild(node); host.appendChild(l); return l; }
+    var sel = document.createElement("select"); sel.id = "cdEvent";
+    CD_EVENTS.concat([{ id: "date", name: "Une date de mon choix" }]).forEach(function (e) { var o = document.createElement("option"); o.value = e.id; o.textContent = e.name; sel.appendChild(o); });
+    field("Jusqu'à", sel);
+    var di = document.createElement("input"); di.type = "date"; di.id = "cdDate";
+    var ti = document.createElement("input"); ti.type = "time"; ti.id = "cdTime";
+    var ni = document.createElement("input"); ni.type = "text"; ni.id = "cdName"; ni.maxLength = 40; ni.placeholder = "Nom (facultatif)"; ni.autocomplete = "off";
+    var f1 = field("Date", di), f2 = field("Heure (facultatif)", ti), f3 = field("Nom", ni);
+    function show() {
+      sel.value = cd.ev;
+      var c = cd.ev === "date"; f1.hidden = f2.hidden = f3.hidden = !c;
+      var m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?$/.exec(cd.date || "");
+      di.value = m ? m[1] : ""; ti.value = m && m[2] ? m[2] : ""; ni.value = cd.name;
+    }
+    function upd() {
+      cd.date = di.value ? di.value + (ti.value ? "T" + ti.value : "") : ""; cd.name = ni.value.trim().slice(0, 40); cd.key = "";
+      cdSave(); if (cd.on) cdRender();
+    }
+    sel.addEventListener("change", function () {
+      cd.ev = sel.value; cd.key = "";
+      if (cd.ev === "date" && !cd.date) { var t = new Date(Date.now() + 864e5 * 30); cd.date = t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate()); }
+      show(); cdSave(); if (cd.on) cdRender();
+    });
+    [di, ti, ni].forEach(function (i) { i.addEventListener("input", upd); });
+    show();
+  })();
+
   /* ===== Navigation entre les trois affichages : Minuteur, Chronomètre, Horloge =====
      Un seul bouton par affichage, dans le menu. L'horloge a sa propre page (/horloge/), le minuteur et le chronomètre
      partagent la page d'accueil. */
@@ -513,16 +643,17 @@
   var modeTag = document.createElement("div"); modeTag.className = "mode-tag"; modeTag.setAttribute("aria-hidden", "true");
   var modeTagText = document.createElement("span"); modeTag.appendChild(modeTagText); document.body.appendChild(modeTag);
   function modeUi() {
-    var m = (typeof sw !== "undefined" && sw.on) ? "sw" : (typeof hr !== "undefined" && hr.on) ? "hr" : "timer";
-    [["tmBtn", "timer"], ["swBtn", "sw"], ["hrBtn", "hr"]].forEach(function (p) { var e = $(p[0]); if (e) e.setAttribute("aria-pressed", String(m === p[1])); });
-    modeTagText.textContent = m === "sw" ? "Chronomètre" : m === "hr" ? "Horloge" : "Minuteur";
-    var h = $("setHead"); if (h) h.textContent = "Réglages " + (m === "sw" ? "du chronomètre" : m === "hr" ? "de l'horloge" : "du minuteur");
+    var m = (typeof sw !== "undefined" && sw.on) ? "sw" : (typeof cd !== "undefined" && cd.on) ? "cd" : (typeof hr !== "undefined" && hr.on) ? "hr" : "timer";
+    [["tmBtn", "timer"], ["swBtn", "sw"], ["hrBtn", "hr"], ["cdBtn", "cd"]].forEach(function (p) { var e = $(p[0]); if (e) e.setAttribute("aria-pressed", String(m === p[1])); });
+    modeTagText.textContent = m === "sw" ? "Chronomètre" : m === "hr" ? "Horloge" : m === "cd" ? "Compte à rebours" : "Minuteur";
+    var h = $("setHead"); if (h) h.textContent = "Réglages " + (m === "sw" ? "du chronomètre" : m === "hr" ? "de l'horloge" : m === "cd" ? "du compte à rebours" : "du minuteur");
     var on = typeof adv !== "undefined" && adv.on;
     var a = $("advAdv"), b = $("advSimple"); if (a) a.setAttribute("aria-pressed", String(on)); if (b) b.setAttribute("aria-pressed", String(!on));
   }
   (function () {
     var onClockPage = document.body.getAttribute("data-start") === "horloge";
     var onChronoPage = document.body.getAttribute("data-start") === "chrono";
+    var onCdPage = document.body.getAttribute("data-start") === "cdate";
     // Racine du site, déduite de l'adresse du script (« assets/app.js » est toujours à la racine) : ne dépend d'aucun autre lien.
     function root() {
       var sc = document.querySelector('script[src$="assets/app.js"]'), r = sc ? (sc.getAttribute("src") || "").replace(/assets\/app\.js.*$/, "") : "";
@@ -533,16 +664,18 @@
       try { sessionStorage.setItem("minuteur-menu", "1"); } catch (e) {}
       location.href = root() + url;
     }
-    var t = $("tmBtn"), s = $("swBtn"), h = $("hrBtn");
+    var t = $("tmBtn"), s = $("swBtn"), h = $("hrBtn"), c = $("cdBtn");
+    if (c) c.addEventListener("click", function () { if (!onCdPage) go("compte-a-rebours/"); });
     if (t) t.addEventListener("click", function () {
-      if (onClockPage || onChronoPage) { go(""); return; }
+      if (onClockPage || onChronoPage || onCdPage) { go(""); return; }
       if (hr.on) hrSet(false); if (sw.on) swSet(false); clearHash();
     });
     if (s) s.addEventListener("click", function () {
-      if (onClockPage) { go("chronometre/"); return; }
+      if (onClockPage || onCdPage) { go("chronometre/"); return; }
       if (!sw.on) swSet(true);
     });
     if (h) h.addEventListener("click", function () {
+      if (onCdPage) { go("horloge/"); return; }
       if (onClockPage || hr.on) return;
       go("horloge/");
     });
@@ -816,7 +949,7 @@
   function pipInfo() {
     var cs = getComputedStyle(document.body), dg = getComputedStyle(digits);
     var nm = stepLabelEl.querySelector(".nm"), sm = stepLabelEl.querySelector("small");
-    var label = sw.on ? "Chronomètre" : hr.on ? "Horloge"
+    var label = sw.on ? "Chronomètre" : cd.on ? "Compte à rebours" : hr.on ? "Horloge"
       : (adv.on && !stepLabelEl.hidden && nm) ? nm.textContent + (sm && sm.textContent ? " · " + sm.textContent : "")
       : titleEl.value.trim();
     var off = parseFloat(ringFg.style.strokeDashoffset);
@@ -824,7 +957,7 @@
     return {
       style: document.body.getAttribute("data-style") || "ring", flip: hr.on && look === "flip" ? hr.flip : null, panel: cs.getPropertyValue("--panel").trim() || "#151920", words: hr.on && look === "words" && hr.grid ? { on: hr.grid.on.slice(), dots: hr.grid.dots } : null, endText: endTimeEl ? endTimeEl.textContent : "",
       noEnd: sw.on || hr.on, sw: sw.on, hand: handOn, ang: { s: pipAng(sHand), m: pipAng(mHand), h: pipAng(hHand), e: pipAng(endTick) },
-      text: digits.textContent, label: label, ratio: ratio, state: stage.getAttribute("data-state") || "idle",
+      text: cd.on ? cd.pipText : digits.textContent, label: label, ratio: ratio, state: stage.getAttribute("data-state") || "idle",
       font: dg.fontFamily, weight: dg.fontWeight,
       bg: cs.getPropertyValue("--bg").trim(), fg: cs.getPropertyValue("--fg").trim(), muted: cs.getPropertyValue("--muted").trim(),
       accent: cs.getPropertyValue("--accent").trim(), ink: cs.getPropertyValue("--accent-ink").trim(), line: cs.getPropertyValue("--line").trim(),
@@ -1027,7 +1160,7 @@
     set("pause", function () { if (pipRunning()) toggle(); });
     set("nexttrack", function () { if (sw.on) swLap(); });
     set("previoustrack", function () { reset(); });
-    try { ms.metadata = new MediaMetadata({ title: sw.on ? "Chronomètre" : hr.on ? "Horloge" : "Minuteur", artist: sw.on ? "Suivant : enregistrer un tour" : "" }); } catch (e) {}
+    try { ms.metadata = new MediaMetadata({ title: sw.on ? "Chronomètre" : cd.on ? "Compte à rebours" : hr.on ? "Horloge" : "Minuteur", artist: sw.on ? "Suivant : enregistrer un tour" : "" }); } catch (e) {}
   }
   function pipFail() {
     pipClosed();
@@ -1943,7 +2076,7 @@
     look = id;
     if (id !== "clock" && endMode) setEndMode(false);
     document.body.setAttribute("data-style", id);
-    if (save) store(hr.on ? "minuteur-style-horloge" : "minuteur-style", id);
+    if (save) store(cd.on ? "minuteur-style-compte" : hr.on ? "minuteur-style-horloge" : "minuteur-style", id);
     stylesEl.querySelectorAll(".style-opt").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-id") === id));
     });
@@ -1965,6 +2098,7 @@
   if (adv.on && look === "clock") setLook("ring", false);
   try { if (sessionStorage.getItem("minuteur-menu")) { sessionStorage.removeItem("minuteur-menu"); setNav(true); } } catch (e) {}
   if (/^#chronometre$/i.test(location.hash) || document.body.getAttribute("data-start") === "chrono") swSet(true);
+  else if (document.body.getAttribute("data-start") === "cdate") { cd.on = true; hrSet(true); }
   else if (/^#horloge$/i.test(location.hash) || document.body.getAttribute("data-start") === "horloge") hrSet(true);   // lien direct / page « horloge »
 
 
