@@ -545,7 +545,7 @@
   })();
 
   /* ===== Compte à rebours jusqu'à une date : même écran que l'horloge, avec les jours restants ===== */
-  var cd = { on: false, ev: "", date: "", name: "", pipText: "", key: "" };
+  var cd = { on: false, ev: "", date: "", name: "", showDate: true, pipText: "", key: "" };
   function dAt(y, m, d) { return new Date(y, m, d, 0, 0, 0); }
   function nthDow(y, m, dow, n) { var d = new Date(y, m, 1); d.setDate(1 + (dow - d.getDay() + 7) % 7 + (n - 1) * 7); return d; }
   function easterOf(y) {
@@ -592,11 +592,11 @@
     return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), 0) : null;
   }
   function cdTarget() { if (cd.ev === "date") return cdCustom(); var e = cdFind(cd.ev); return e ? cdNext(e) : null; }
-  function cdSave() { try { localStorage.setItem("minuteur-cd", JSON.stringify({ ev: cd.ev, date: cd.date, name: cd.name })); } catch (e) {} }
+  function cdSave() { try { localStorage.setItem("minuteur-cd", JSON.stringify({ ev: cd.ev, date: cd.date, name: cd.name, sd: cd.showDate ? 1 : 0 })); } catch (e) {} }
   (function () {   // réglage mémorisé, puis événement imposé par la page (ex. « Compte à rebours Noël »)
     var o = {}; try { o = JSON.parse(localStorage.getItem("minuteur-cd") || "{}") || {}; } catch (e) {}
     cd.ev = o.ev === "date" || cdFind(o.ev) ? o.ev : cdSoonest();
-    cd.date = typeof o.date === "string" ? o.date : ""; cd.name = typeof o.name === "string" ? o.name.slice(0, 40) : "";
+    cd.date = typeof o.date === "string" ? o.date : ""; cd.name = typeof o.name === "string" ? o.name.slice(0, 40) : ""; cd.showDate = o.sd !== 0;
     var pe = document.body.getAttribute("data-event");
     if (pe && (pe === "date" || cdFind(pe))) cd.ev = pe;
   })();
@@ -631,6 +631,24 @@
     di.value = cdPick.value; di.dispatchEvent(new Event("input", { bubbles: true })); cd.key = "";
   });
   cdPick.addEventListener("click", function (e) { e.stopPropagation(); try { if (cdPick.showPicker) cdPick.showPicker(); } catch (x) {} });
+  var cdEditing = false;
+  function cdEditTitle(span) {   // clic sur le titre : on le modifie sur place
+    if (cdEditing) return; cdEditing = true;
+    var inp = document.createElement("input"); inp.type = "text"; inp.className = "cd-tin"; inp.maxLength = 40; inp.value = cd.name; inp.placeholder = "Titre"; inp.setAttribute("aria-label", "Titre du compte à rebours");
+    inp.style.width = Math.max(8, cd.name.length + 2) + "ch";
+    span.replaceWith(inp); inp.focus(); inp.select();
+    var done = false;
+    function end(save) {
+      if (done) return; done = true; cdEditing = false;
+      if (save) { var v = inp.value.trim().slice(0, 40); var ni = $("cdName"); cd.name = v; if (ni) ni.value = v; cdSave(); }
+      cd.key = ""; if (cd.on) cdRender();
+    }
+    inp.addEventListener("input", function () { inp.style.width = Math.max(8, inp.value.length + 2) + "ch"; });
+    inp.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") end(true); else if (e.key === "Escape") end(false); });
+    inp.addEventListener("blur", function () { end(true); });
+  }
+  document.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("#endTimeEl .cd-t"); if (t && cd.on) { e.stopPropagation(); cdEditTitle(t); } });
+  document.addEventListener("keydown", function (e) { if (e.target.closest && e.target.closest("#endTimeEl") && (e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("cd-t")) { e.preventDefault(); cdEditTitle(e.target); } });
   function cdRender() {
     var now = new Date(), t = cdTarget(), ev = cd.ev === "date" ? null : cdFind(cd.ev);
     var big = "", lab = "", sub = "", ratio = 0, state = "running", flipVals = null, flipLabs = null, flipTail = "";
@@ -667,17 +685,32 @@
     ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio)); ringFg.style.opacity = ratio > 0.002 ? "1" : "0";
     if (look === "ticks") renderTicks(ratio);
     stage.setAttribute("data-state", state);
-    var nm = ev ? ev.name : (cd.name || "Date choisie"), key = nm + "|" + (t ? t.getTime() : 0);
-    if (key !== cd.key) {
+    var nm = ev ? ev.name : (cd.name || "Date choisie"), custom = cd.ev === "date", showD = !custom || cd.showDate || !cd.name;
+    var key = nm + "|" + (t ? t.getTime() : 0) + "|" + showD + "|" + (cd.date || "");
+    if (key !== cd.key && !cdEditing) {
       cd.key = key;
-      var tx = "";
+      var dtx = "";
       if (t) {
-        tx = nm + " · " + frCap(t.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
-        if (cd.ev === "date" && (t.getHours() || t.getMinutes())) tx += " à " + pad(t.getHours()) + ":" + pad(t.getMinutes());
-      } else tx = ev ? "Dates officielles pas encore publiées" : "Choisir une date";
-      endTimeEl.textContent = tx;
-      endTimeEl.classList.toggle("pickable", cd.ev === "date");
-      if (cd.ev === "date") { endTimeEl.appendChild(cdPick); cdPick.value = (cd.date || "").slice(0, 10); endTimeEl.setAttribute("title", "Changer la date"); } else endTimeEl.removeAttribute("title");
+        dtx = frCap(t.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+        if (custom && (t.getHours() || t.getMinutes())) dtx += " à " + pad(t.getHours()) + ":" + pad(t.getMinutes());
+      }
+      endTimeEl.textContent = ""; endTimeEl.classList.toggle("pickable", custom);
+      if (!custom) {
+        endTimeEl.textContent = t ? nm + " · " + dtx : "Dates officielles pas encore publiées"; endTimeEl.removeAttribute("title");
+      } else {
+        endTimeEl.removeAttribute("title");
+        var tt = document.createElement("span"); tt.className = "cd-t edit"; tt.setAttribute("role", "button"); tt.tabIndex = 0;
+        tt.setAttribute("title", cd.name ? "Changer le titre" : "Ajouter un titre");
+        if (cd.name) tt.textContent = cd.name; else { tt.setAttribute("data-hint", "Ajouter un titre"); tt.classList.add("hint"); }
+        if (cd.name || showD) endTimeEl.appendChild(tt);
+        if (cd.name && showD) endTimeEl.appendChild(document.createTextNode(" · "));
+        if (showD) {
+          var dd = document.createElement("span"); dd.className = "cd-d edit"; dd.setAttribute("title", "Changer la date");
+          dd.appendChild(document.createTextNode(t ? dtx : "Choisir une date")); dd.appendChild(cdPick); cdPick.value = (cd.date || "").slice(0, 10);
+          endTimeEl.appendChild(dd);
+        }
+        if (!cd.name && !showD) endTimeEl.appendChild(tt);
+      }
     }
     if (interacted) document.title = (days1(t, now) || big) + " · " + nm;
     pipSync();
@@ -693,9 +726,12 @@
     var ti = document.createElement("input"); ti.type = "time"; ti.id = "cdTime";
     var ni = document.createElement("input"); ni.type = "text"; ni.id = "cdName"; ni.maxLength = 40; ni.placeholder = "Nom (facultatif)"; ni.autocomplete = "off";
     var f1 = field("Date", di), f2 = field("Heure (facultatif)", ti), f3 = field("Nom", ni);
+    var sdc = document.createElement("input"); sdc.type = "checkbox"; sdc.id = "cdShowDate";
+    var f4 = field("Afficher la date sous le compte à rebours", sdc); f4.classList.add("cd-check");
+    sdc.addEventListener("change", function () { cd.showDate = sdc.checked; cd.key = ""; cdSave(); if (cd.on) cdRender(); });
     function show() {
       sel.value = cd.ev;
-      var c = cd.ev === "date"; f1.hidden = f2.hidden = f3.hidden = !c;
+      var c = cd.ev === "date"; f1.hidden = f2.hidden = f3.hidden = f4.hidden = !c; sdc.checked = cd.showDate;
       var m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?$/.exec(cd.date || "");
       di.value = m ? m[1] : ""; ti.value = m && m[2] ? m[2] : ""; ni.value = cd.name;
     }

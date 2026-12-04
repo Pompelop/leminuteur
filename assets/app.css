@@ -606,7 +606,16 @@ body.hr .only-set, body.cd .only-set { display: none; }
 .cdtail { align-self: flex-end; margin: 0 0 0.1em 0.12em; font-size: 0.2em; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
 .cdflip[data-n="2"] { font-size: 0.82em; }
 .endtime { position: relative; }
-.endtime.pickable { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 0.25em; }
+.endtime .edit { cursor: pointer; position: relative; transition: font-weight .12s; }
+.endtime .edit:hover, .endtime .edit:focus-visible { font-weight: 800; outline: none; }
+.endtime .cd-t.hint { opacity: 0; }
+.endtime .cd-t.hint::before { content: attr(data-hint); }
+.endtime .cd-t.hint + .cd-d::before { content: ""; }
+.endtime:hover .cd-t.hint, .endtime .cd-t.hint:focus-visible { opacity: .6; }
+.endtime:hover .cd-t.hint:hover { opacity: 1; }
+.cd-tin { font: inherit; font-weight: 800; letter-spacing: inherit; color: var(--fg); background: transparent; border: 0; border-bottom: 1px solid var(--muted, currentColor); text-align: center; outline: none; padding: 0; min-width: 8ch; max-width: 80vw; }
+.cd-field.cd-check { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cd-field.cd-check input { width: auto; }
 .cd-pick { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 
 /* Styles proposés selon l'outil : Minuteur, Chronomètre et Compte à rebours partagent Anneau, Traits, Chiffres et Flip ;
