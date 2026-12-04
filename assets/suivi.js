@@ -133,11 +133,14 @@
     var body = $("vBody"); body.textContent = "";
     var max = 1800, tot = 0;
     hours.forEach(function (v) { tot += v; if (v > max) max = v; });
-    var hg = el("div", "hgrid");
+    var hg = el("div", "hbars");
     hours.forEach(function (v, h) {
-      var cell = el("button", "hc l" + level(v, max)); cell.type = "button"; cell.appendChild(el("span", "n", pad(h)));
+      var col = el("button", "hb"); col.type = "button";
+      var track = el("span", "ht"), f = el("i"); f.style.height = v ? Math.max(5, Math.min(100, Math.round(100 * v / 3600))) + "%" : "0";
+      track.appendChild(f); col.appendChild(track);
+      col.appendChild(el("span", "hl", h % 6 === 0 ? String(h) : ""));
       var txt = pad(h) + " h – " + pad((h + 1) % 24) + " h : " + (v ? fmt(v) : "rien");
-      cell.title = txt; cell.setAttribute("aria-label", txt); cell.setAttribute("data-t", txt); hg.appendChild(cell);
+      col.title = txt; col.setAttribute("aria-label", txt); col.setAttribute("data-t", txt); hg.appendChild(col);
     });
     hg.onclick = hg.onfocusin = hg.onmouseover = function (e) { var t = e.target.closest ? e.target.closest("[data-t]") : null; if (t) $("vInfo").textContent = t.getAttribute("data-t"); };
     body.appendChild(hg);

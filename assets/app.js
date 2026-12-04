@@ -1,7 +1,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var APP_SRC = (document.currentScript && document.currentScript.src) || "";
-  var focus = { topic: "", listener: null, phone: "none", auto: false, lastT: 0, lastSeen: 0, key: "", net: false, timer: 0, ui: null, line: null };
+  var focus = { topic: "", listener: null, phone: "none", auto: false, armed: false, lastT: 0, lastSeen: 0, key: "", net: false, timer: 0, ui: null, line: null };
   var stage = $("stage"), digits = $("digits"), ringFg = $("ringFg");
   var CIRC = 2 * Math.PI * 92;
   var pip = { win: null, video: null, canvas: null, timer: 0, ui: null, n: 0, lastKey: "" };
@@ -374,21 +374,43 @@
   function frNum(n) { if (n < 20) return HR_UN[n]; var d = Math.floor(n / 10), u = n % 10; return HR_DIZ[d] + (u === 0 ? "" : u === 1 ? " et un" : "-" + HR_UN[u]); }
   function frCap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   /* Style « Mots » : une grille de lettres fixe ; les mêmes mots s'allument et s'éteignent en fondu. */
-  var HR_ROWS = ["ILAESTBMIDI", "MINUITPDEUX", "UNETROISVLR", "QUATRECINQK", "SIXSEPTHUIT", "NEUFDIXONZE", "HEURESETPNB", "MOINSLEDIXZ", "QUARTDEMIEF", "VINGTCINQXY"];
+  var HR_ROWS = ["LILENBESTCTD", "MUBSGBCOOCHC", "QUATRETONEUF", "UNECINQDIXBU", "TROISMIDISIX", "SEPTDEUXHUIT", "ONZEMINUITDH", "UBUUNBHBTEJO", "HEURESEMOINS", "TDUJTFDUUETG", "VINGTDIXCINQ", "LEDEMIEQUART"];   // aucune paire de mots allumés en même temps ne se touche (vérifié pour les 288 heures)
   var HR_W = {   // [ligne, colonne, longueur]
-    il: [0, 0, 2], est: [0, 3, 3], midi: [0, 7, 4], minuit: [1, 0, 6], deux: [1, 7, 4], une: [2, 0, 3], trois: [2, 3, 5],
-    quatre: [3, 0, 6], cinq: [3, 6, 4], six: [4, 0, 3], sept: [4, 3, 4], huit: [4, 7, 4], neuf: [5, 0, 4], dix: [5, 4, 3], onze: [5, 7, 4],
-    heure: [6, 0, 5], s: [6, 5, 1], et: [6, 6, 2], moins: [7, 0, 5], le: [7, 5, 2], dixm: [7, 7, 3], quart: [8, 0, 5], demi: [8, 5, 4], e: [8, 9, 1],
-    vingt: [9, 0, 5], cinqm: [9, 5, 4]
+    il: [0, 1, 2],
+    est: [0, 6, 3],
+    midi: [4, 5, 4],
+    minuit: [6, 4, 6],
+    une: [3, 0, 3],
+    deux: [5, 4, 4],
+    trois: [4, 0, 5],
+    quatre: [2, 0, 6],
+    cinq: [3, 3, 4],
+    six: [4, 9, 3],
+    sept: [5, 0, 4],
+    huit: [5, 8, 4],
+    neuf: [2, 8, 4],
+    dix: [3, 7, 3],
+    onze: [6, 0, 4],
+    heure: [8, 0, 5],
+    s: [8, 5, 1],
+    et: [9, 9, 2],
+    moins: [8, 7, 5],
+    le: [11, 0, 2],
+    dixm: [10, 5, 3],
+    quart: [11, 7, 5],
+    demi: [11, 2, 4],
+    e: [11, 6, 1],
+    vingt: [10, 0, 5],
+    cinqm: [10, 8, 4]
   };
   var HR_HOURS = ["minuit", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze"];
-  function hrGrid(h, m) {   // renvoie 110 booléens (10 lignes × 11 colonnes) et le nombre de points (0 à 4)
-    var on = [], i; for (i = 0; i < 110; i++) on.push(false);
-    function lit(k) { var w = HR_W[k]; for (var c = 0; c < w[2]; c++) on[w[0] * 11 + w[1] + c] = true; }
+  function hrGrid(h, m) {   // renvoie 144 booléens (12 lignes × 12 colonnes) et le nombre de points (0 à 4)
+    var on = [], i; for (i = 0; i < 144; i++) on.push(false);
+    function lit(k) { var w = HR_W[k]; for (var c = 0; c < w[2]; c++) on[w[0] * 12 + w[1] + c] = true; }
     var m5 = m - m % 5, H = (h + (m5 >= 35 ? 1 : 0)) % 24, hw;
     lit("il"); lit("est");
     if (H === 12) { hw = "midi"; } else if (H === 0) { hw = "minuit"; } else { hw = HR_HOURS[H % 12]; }
-    if (hw === "cinq") { on[3 * 11 + 6] = on[3 * 11 + 7] = on[3 * 11 + 8] = on[3 * 11 + 9] = true; } else lit(hw);
+    lit(hw);
     if (H !== 0 && H !== 12) { lit("heure"); if (H % 12 !== 1) lit("s"); }
     if (m5 >= 35) lit("moins");
     var k = m5 >= 35 ? 60 - m5 : m5;   // minutes avant ou après l'heure, par pas de 5
@@ -846,7 +868,8 @@
   }
   function start() {
     if (hr.on) return;
-    if (focusBlocked()) { focusOpen(); return; }
+    if (focusBlocked()) { focusArm(); return; }
+    focus.armed = false;
     hideLogged();
     if (state === "idle" || state === "done") { warned = false; overAt = 0; }
     if (adv.on && (state === "idle" || state === "done")) { advBegin(); return; }
@@ -864,7 +887,7 @@
     render();
   }
   function pause() {
-    focus.auto = false;
+    focus.auto = false; focus.armed = false;
     clearInterval(tick);
     remaining = Math.max(0, endAt - Date.now());
     state = "paused";
@@ -884,7 +907,7 @@
     render();
   }
   function reset() {
-    focus.auto = false;
+    focus.auto = false; focus.armed = false;
     if (hr.on) return;
     if (sw.on) { swReset(); return; }
     clearInterval(tick);
@@ -897,7 +920,7 @@
   }
   function toggle() {
     if (hr.on) return;
-    if (sw.on) { if (sw.state !== "running" && focusBlocked()) { focusOpen(); return; } swToggle(); return; }
+    if (sw.on) { if (sw.state !== "running" && focusBlocked()) { focusArm(); return; } focus.armed = false; swToggle(); return; }
     if (state === "running") pause(); else start();
   }
 
@@ -1240,7 +1263,9 @@
     });
   }
   function focusUrl() { return new URL("../focus/index.html", APP_SRC || location.href).href + "#" + focus.topic; }
-  function focusBlocked() { return !!focus.topic && focus.phone === "off"; }
+  /* Mode « téléphone posé » : le minuteur avance quand l'écran du téléphone est ÉTEINT (page cachée) et s'arrête dès qu'il est rallumé. */
+  function focusBlocked() { return !!focus.topic && focus.phone === "on"; }
+  function focusArm() { focus.armed = !focus.armed; focusUi(); }
   function focusState() {
     var s = sw.on ? sw.state : state;
     var o = { f: "pc", a: "st", s: s, t: Date.now(), lab: sw.on ? "Chronomètre" : adv.on ? (advName() || "") : titleEl.value.trim() };
@@ -1266,13 +1291,13 @@
   function focusUi() {
     var p = focus.phone, txt, cls;
     if (!focus.topic) txt = "";
-    else if (p === "on") { txt = "Téléphone lié · sur la page"; cls = "on"; }
-    else if (p === "off") { txt = "Téléphone parti de la page" + (focus.auto ? " · minuteur en pause" : ""); cls = "off"; }
+    else if (p === "on") { txt = "Téléphone allumé" + (focus.armed ? " · éteignez son écran pour lancer le minuteur" : focus.auto ? " · minuteur en pause" : " · éteignez son écran pour que le temps avance"); cls = "off"; }
+    else if (p === "off") { txt = "Téléphone éteint · le temps avance"; cls = "on"; }
     else { txt = "En attente du téléphone…"; cls = "wait"; }
     var ln = focusLine();
     if (ln) { ln.hidden = !txt; ln.textContent = txt; ln.className = "phone-line " + (cls || ""); }
     if (focus.ui) {
-      focus.ui.status.textContent = !focus.topic ? "" : p === "on" ? "Téléphone lié : il est bien sur la page." : p === "off" ? "Le téléphone a quitté la page. Le minuteur reste en pause tant qu'il n'est pas revenu." : focus.net ? "En attente du téléphone… Scannez le code." : "Connexion en cours…";
+      focus.ui.status.textContent = !focus.topic ? "" : p === "on" ? "Téléphone lié : écran allumé. Éteignez-le pour que le minuteur avance." : p === "off" ? "Écran du téléphone éteint : le minuteur avance. Rallumez-le et il s'arrête." : "En attente du téléphone : ouvrez le lien dessus.";
       focus.ui.status.className = "f-status " + (cls || "");
       focus.ui.stop.hidden = !focus.topic;
     }
@@ -1280,13 +1305,16 @@
   function focusSetPhone(p) {
     if (p === focus.phone) { focusUi(); return; }
     var was = focus.phone; focus.phone = p;
-    if (p === "off" && was !== "off") {
+    if (p === "on" && was !== "on") {   // téléphone rallumé : le minuteur s'arrête
       if (sw.on) { if (sw.state === "running") { swToggle(); focus.auto = true; try { play("bip"); } catch (e) {} } }
       else if (state === "running") { pause(); focus.auto = true; try { play("bip"); } catch (e) {} }
-    } else if (p === "on" && was === "off" && focus.auto) {
-      focus.auto = false;
-      if (sw.on) { if (sw.state === "paused") swToggle(); }
-      else if (state === "paused") start();
+    } else if (p === "off") {   // écran éteint : le minuteur démarre ou reprend
+      var go = focus.auto || focus.armed;
+      focus.auto = false; focus.armed = false;
+      if (go) {
+        if (sw.on) { if (sw.state !== "running") swToggle(); }
+        else if (state === "paused" || state === "idle" || state === "done") start();
+      }
     }
     focusUi();
   }
@@ -1305,8 +1333,8 @@
     focus.listener = MinuteurLink.listen(topic, focusMsg, function (on) { focus.net = on; focusUi(); });
     clearInterval(focus.timer);
     focus.timer = setInterval(function () {   // plus de nouvelles du téléphone depuis longtemps : il est parti
-      if (focus.phone === "on" && Date.now() - focus.lastSeen > (window.MINUTEUR_LOST || 150000)) focusSetPhone("off");
-    }, 5000);
+      if (focus.phone === "on" && Date.now() - focus.lastSeen > (window.MINUTEUR_LOST || 30000)) focusSetPhone("off");
+    }, 3000);
     MinuteurLink.send(topic, { f: "pc", a: "ping", t: Date.now() });
     focusSync(true); focusUi();
   }
@@ -1332,11 +1360,11 @@
       var dlg = document.createElement("dialog"); dlg.className = "focus-dlg"; dlg.setAttribute("aria-labelledby", "fTitle");
       dlg.innerHTML =
         '<h2 id="fTitle">Poser mon téléphone</h2>' +
-        '<p>Scannez le code avec votre téléphone, puis posez-le : tant que la page reste ouverte dessus, le minuteur peut tourner. Si vous la quittez, il se met en pause et repart quand vous revenez.</p>' +
+        '<p>Scannez le code avec votre téléphone, lancez le minuteur, puis posez le téléphone : le temps avance tant que son écran est éteint. Dès que vous le rallumez, le minuteur s\'arrête.</p>' +
         '<div class="f-qr" hidden><canvas width="10" height="10" aria-label="Code QR à scanner avec le téléphone"></canvas></div>' +
         '<div class="f-link" hidden><input type="text" readonly aria-label="Lien à ouvrir sur le téléphone"><button type="button" class="chip f-copy">Copier</button></div>' +
         '<p class="f-status" role="status"></p>' +
-        '<p class="f-note">La page garde l\'écran du téléphone allumé : la mise en veille automatique ne la dérange pas. En revanche, le bouton de verrouillage compte comme une sortie de la page. Un site ne peut pas bloquer d\'autres applications, il constate seulement que la page est quittée.</p>' +
+        '<p class="f-note">La page ne garde pas l\'écran allumé : le téléphone se met en veille normalement, et c\'est ce qui fait avancer le temps. Allumer l\'écran, ou quitter la page, arrête le minuteur ; il reprend quand l\'écran s\'éteint de nouveau.</p>' +
         '<p class="f-msg" role="status"></p>' +
         '<div class="f-actions"><button type="button" class="btn primary f-start">Afficher le code</button><button type="button" class="btn f-stop" hidden>Arrêter la liaison</button><button type="button" class="btn f-close">Fermer</button></div>';
       document.body.appendChild(dlg);

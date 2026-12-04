@@ -4,7 +4,7 @@
   var topic = (location.hash || "").replace(/^#/, "");
   if (!window.MinuteurLink || !MinuteurLink.valid(topic)) { $("app").hidden = true; $("top").hidden = true; $("nocode").hidden = false; return; }
 
-  var HB = window.MINUTEUR_HB || 45000;
+  var HB = window.MINUTEUR_HB || 10000;
   var pc = { s: "idle", end: 0, rem: 0, lab: "", sw: false }, seen = false, released = false, ended = false;
   var leaves = 0, awayAt = 0, wake = null, hbTimer = 0, tickTimer = 0, lastT = 0;
 
@@ -31,26 +31,20 @@
     if (ended) msg = "Liaison terminée. Vous pouvez fermer cette page et reprendre votre téléphone.";
     else if (!seen) msg = "En attente de l'ordinateur… Laissez cette page ouverte.";
     else if (pc.s === "done") msg = "Terminé. Vous pouvez reprendre votre téléphone.";
-    else if (pc.s === "running") msg = "Posez votre téléphone et ne quittez pas cette page.";
-    else if (pc.s === "paused") msg = "Minuteur en pause sur l'ordinateur. Gardez cette page ouverte.";
-    else msg = "Prêt. Lancez le minuteur sur l'ordinateur, puis posez votre téléphone.";
+    else if (pc.s === "running") msg = "Éteignez l'écran : le temps avance tant qu'il reste éteint. Rallumé, il s'arrête.";
+    else if (pc.s === "paused") msg = "Minuteur en pause. Éteignez l'écran du téléphone pour qu'il reprenne.";
+    else msg = "Lancez le minuteur sur l'ordinateur, puis éteignez l'écran du téléphone.";
     $("msg").textContent = msg;
     $("end").textContent = ended ? "Fermer" : "Terminer";
     var c = $("count"); c.hidden = !leaves || ended;
-    if (leaves) c.textContent = "Sorties de la page : " + leaves;
+    if (leaves) c.textContent = "Écran rallumé : " + leaves + (leaves > 1 ? " fois" : " fois");
     $("net").textContent = ended ? "Liaison terminée" : seen ? "Lié à l'ordinateur" : "En attente de l'ordinateur";
     $("top").className = "top " + (ended ? "" : seen ? "on" : "");
   }
 
-  /* Écran maintenu allumé tant que la page est ouverte (évite la mise en veille automatique) */
-  function wantWake() {
-    if (ended || released && pc.s === "done") return;
-    try {
-      if (!navigator.wakeLock) { note("Ce navigateur ne peut pas garder l'écran allumé : réglez la mise en veille du téléphone sur le délai le plus long."); return; }
-      navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }, function () {});
-    } catch (e) {}
-  }
-  function dropWake() { try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
+  /* Pas de verrou d'écran : le téléphone doit pouvoir se mettre en veille, c'est ce qui fait avancer le minuteur. */
+  function wantWake() {}
+  function dropWake() {}
   function note(t) { var n = $("note"); n.hidden = !t; n.textContent = t || ""; }
 
   function onPc(m) {
@@ -70,8 +64,8 @@
 
   document.addEventListener("visibilitychange", function () {
     if (ended) return;
-    if (!visible()) { leaves++; awayAt = Date.now(); send("off"); }
-    else { send("on"); wantWake(); render(); }
+    if (!visible()) { awayAt = Date.now(); send("off"); }
+    else { if (awayAt && pc.s !== "done") leaves++; send("on"); render(); }
   });
   window.addEventListener("pagehide", function () { if (!ended) send("off"); });
   window.addEventListener("pageshow", function (e) { if (e.persisted && !ended) { send("on"); wantWake(); } });

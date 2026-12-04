@@ -466,7 +466,7 @@ body.hr .ring .fg { transition: stroke-dashoffset 1s linear, opacity 0.3s; }
 body.fs .hr-opts { display: none; }
 body:not(.hr) .style-opt[data-id="words"], body:not(.hr) .style-opt[data-id="flip"] { display: none; }
 .hrwords { position: relative; display: block; padding: 0.7em; }
-.hrg { display: grid; grid-template-columns: repeat(11, 1.28em); grid-auto-rows: 1.28em; justify-content: center; font-weight: 500; letter-spacing: 0; text-transform: uppercase; line-height: 1.28; }
+.hrg { display: grid; grid-template-columns: repeat(12, 1.28em); grid-auto-rows: 1.28em; justify-content: center; font-weight: 500; letter-spacing: 0; text-transform: uppercase; line-height: 1.28; }
 .hrg span { text-align: center; opacity: 0.17; transition: opacity 1.6s ease; }
 .hrg span.on { opacity: 1; color: var(--fg); }
 .hrdots { position: absolute; inset: 0; pointer-events: none; }
@@ -475,7 +475,7 @@ body:not(.hr) .style-opt[data-id="words"], body:not(.hr) .style-opt[data-id="fli
 .hrdots i:nth-child(1) { top: 0.1em; left: 0.1em; } .hrdots i:nth-child(2) { top: 0.1em; right: 0.1em; }
 .hrdots i:nth-child(3) { bottom: 0.1em; right: 0.1em; } .hrdots i:nth-child(4) { bottom: 0.1em; left: 0.1em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-body[data-style="words"] .digits { font-size: calc(var(--d) * 0.058); letter-spacing: 0; font-weight: 500; }
+body[data-style="words"] .digits { font-size: calc(var(--d) * 0.052); letter-spacing: 0; font-weight: 500; }
 body.hr[data-style="clock"] .digits { visibility: hidden; }
 
 /* Mode horloge : bouton « Minuteur » en haut à gauche, à côté du menu */
@@ -512,7 +512,7 @@ body.fs[data-style="flip"] .digits { font-size: calc(var(--d) * 0.3); }
 .fh.t b, .fh.ft b { top: 0; }
 .fh.bt b, .fh.fb b { top: -100%; }
 .fh.ft { z-index: 3; } .fh.fb { z-index: 3; transform: rotateX(90deg); } .fh.t { z-index: 1; } .fh.bt { z-index: 1; }
-.fc::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 0.035em; margin-top: -0.0175em; background: rgba(0, 0, 0, 0.55); z-index: 6; }
+.fc::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(1px, 0.012em); margin-top: calc(max(1px, 0.012em) / -2); background: rgba(0, 0, 0, 0.45); z-index: 6; }
 .fc.go .ft { animation: flipT 0.3s ease-in forwards; }
 .fc.go .fb { animation: flipB 0.3s 0.3s ease-out forwards; }
 @keyframes flipT { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
