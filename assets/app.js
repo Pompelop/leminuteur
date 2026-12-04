@@ -2748,3 +2748,30 @@
   if (ib) ib.addEventListener("click", function () { if (!ev) return; ev.prompt(); ev.userChoice.then(function () { ev = null; ib.hidden = true; }, function () {}); });
   window.addEventListener("appinstalled", function () { if (ib) ib.hidden = true; });
 })();
+
+/* Listes de liens du texte en bas de page : deux lignes visibles, le reste derrière « Afficher plus » (tout reste dans la page sans JavaScript) */
+(function () {
+  if (location.pathname.indexOf("/minuteurs/") === 0 && location.pathname.replace(/\/$/, "") === "/minuteurs") return;
+  function limit(list) {
+    var links = list.querySelectorAll("a"); if (links.length < 4) return null;
+    var tops = [], i;
+    for (i = 0; i < links.length; i++) { var t = links[i].offsetTop; if (tops.indexOf(t) < 0) tops.push(t); }
+    if (tops.length <= 2) return null;
+    var last = links[0].offsetHeight; for (i = 0; i < links.length; i++) if (links[i].offsetTop === tops[1]) { last = links[i].offsetTop + links[i].offsetHeight; break; }
+    return last - tops[0] + 2;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".info .durees"), function (list) {
+    var h = limit(list); if (!h) return;
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "durees-more"; btn.textContent = "Afficher plus";
+    btn.setAttribute("aria-expanded", "false");
+    list.classList.add("is-collapsed"); list.style.maxHeight = h + "px";
+    list.parentNode.insertBefore(btn, list.nextSibling);
+    btn.addEventListener("click", function () {
+      var open = list.classList.toggle("is-collapsed");
+      if (open) { list.style.maxHeight = (limit2(list) || h) + "px"; btn.textContent = "Afficher plus"; }
+      else { list.style.maxHeight = ""; btn.textContent = "Afficher moins"; }
+      btn.setAttribute("aria-expanded", String(!open));
+    });
+    function limit2() { var was = list.style.maxHeight; list.style.maxHeight = ""; var v = limit(list); list.style.maxHeight = was; return v; }
+  });
+})();

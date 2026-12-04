@@ -221,3 +221,7 @@ a.burger.back { text-decoration: none; }
 .emb-code { width: 100%; box-sizing: border-box; font: 13px/1.5 ui-monospace, monospace; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
 .emb-btn { font: inherit; font-size: 14px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; margin: 4px 6px 4px 0; }
 .emb-btn:hover { border-color: var(--muted); }
+/* Longues listes de liens : deux lignes, puis « Afficher plus » */
+.durees.is-collapsed { overflow: hidden; }
+.durees-more { font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 2px 0; margin: 2px 0 10px; cursor: pointer; }
+.durees-more:hover { color: var(--fg); }
