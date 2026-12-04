@@ -724,7 +724,9 @@
   }
   function days1(t, now) { if (!t) return ""; var d = Math.floor((t - now) / 864e5); return d >= 1 ? "J-" + d : ""; }
   (function () {   // réglages du compte à rebours : dans le menu, rubrique « Réglages »
-    var host = $("cdOpts"); if (!host) return;
+    var panel = $("cdOpts"); if (!panel) return;
+    panel.innerHTML = '<div class="bg-head"><span>Compte à rebours</span><button class="chip" type="button" data-close>Terminé</button></div><div class="cd-body"></div>';
+    var host = panel.querySelector(".cd-body");
     function field(label, node) { var l = document.createElement("label"); l.className = "cd-field"; var s = document.createElement("span"); s.textContent = label; l.appendChild(s); l.appendChild(node); host.appendChild(l); return l; }
     var sel = document.createElement("select"); sel.id = "cdEvent";
     CD_EVENTS.concat([{ id: "date", name: "Une date de mon choix" }]).forEach(function (e) { var o = document.createElement("option"); o.value = e.id; o.textContent = e.name; sel.appendChild(o); });

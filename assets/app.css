@@ -565,7 +565,8 @@ body:not(.fs) .stage { padding-top: 54px; }
 
 /* Compte à rebours jusqu'à une date (même écran que l'horloge) */
 .only-cd, .side-opts.only-cd { display: none; }
-body.cd .side-opts.only-cd { display: grid; gap: 8px; padding: 2px 6px 6px; }
+body.cd details.menu.only-cd { display: block; }
+.cd-body { display: grid; gap: 10px; padding: 6px 2px 12px; }
 body.cd .side-opts.only-hr, body.cd .side-opts.hand-opt, body.cd .hr-opts { display: none; }
 body.cd .style-opt[data-id="clock"], body.cd .style-opt[data-id="words"] { display: none; }
 .cd-field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
