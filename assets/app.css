@@ -502,23 +502,19 @@ body.hr .title-input { display: none; }
 body[data-style="flip"] .digits { font-size: calc(var(--d) * 0.25); line-height: 1; letter-spacing: 0; font-weight: 700; color: var(--fg); }
 body.fs[data-style="flip"] .digits { font-size: calc(var(--d) * 0.3); }
 @media (max-width: 600px) { body[data-style="flip"] .digits { font-size: calc(var(--d) * 0.215); } }
-@font-face { font-family: "FlipDigits"; src: url("flip-digits.woff") format("woff"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "FlipDigits"; src: url("flip-digits.woff") format("woff"); font-weight: 300; font-display: swap; }
 .hrflip { display: flex; align-items: flex-end; justify-content: center; gap: 0.09em; }
-/* Cartes de vraie horloge à volets : fond anthracite, chiffres épais et serrés, charnières sur les côtés, ombre portée */
-.fc { --fa: #30343c; --fb: #262a31; --fc2: #1e2127; --fd: #181a1f; --fi: #f2f4f7;
-  position: relative; width: 1.5em; height: 1.5em; perspective: 5em; font-variant-numeric: tabular-nums; border-radius: 0.1em; box-shadow: 0 0.06em 0.14em rgba(0, 0, 0, 0.5), 0 0 0 0.012em rgba(255, 255, 255, 0.05); }
-body.tone-light .fc { --fa: #ffffff; --fb: #f1f3f7; --fc2: #e6e9ef; --fd: #dde1e8; --fi: #1b2230; box-shadow: 0 0.06em 0.14em rgba(20, 30, 50, 0.28); }
+/* Cartes d'horloge à volets : deux panneaux noirs, chiffres fins et blancs, un simple trait au milieu */
+.fc { position: relative; width: 2em; height: 1.5em; perspective: 5em; font-variant-numeric: tabular-nums; border-radius: 0.06em; background: #0c0d0f; box-shadow: 0 0.04em 0.12em rgba(0, 0, 0, 0.45); }
 .fc.fs2 { font-size: 0.34em; margin-left: 0.12em; }
 .fh { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; backface-visibility: hidden; }
-.fh.t, .fh.ft { top: 0; border-radius: 0.1em 0.1em 0 0; transform-origin: 50% 100%; background: linear-gradient(var(--fa), var(--fb)); }
-.fh.bt, .fh.fb { bottom: 0; border-radius: 0 0 0.1em 0.1em; transform-origin: 50% 0; background: linear-gradient(var(--fc2), var(--fd)); }
-.fh b { position: absolute; left: 0; right: 0; height: 200%; display: flex; align-items: center; justify-content: center; font-family: "FlipDigits", var(--font); font-weight: 900; font-size: 0.98em; letter-spacing: 0.05em; color: var(--fi); transform: scale(0.8, 1.14); }
+.fh.t, .fh.ft { top: 0; border-radius: 0.06em 0.06em 0 0; transform-origin: 50% 100%; background: linear-gradient(#1b1c20, #131417); }
+.fh.bt, .fh.fb { bottom: 0; border-radius: 0 0 0.06em 0.06em; transform-origin: 50% 0; background: linear-gradient(#101114, #0b0c0e); }
+.fh b { position: absolute; left: 0; right: 0; height: 200%; display: flex; align-items: center; justify-content: center; font-family: "FlipDigits", var(--font); font-weight: 300; font-size: 1.12em; letter-spacing: 0.06em; font-feature-settings: "tnum", "zero"; color: #f4f5f7; }
 .fh.t b, .fh.ft b { top: 0; }
 .fh.bt b, .fh.fb b { top: -100%; }
 .fh.ft { z-index: 3; } .fh.fb { z-index: 3; transform: rotateX(90deg); } .fh.t { z-index: 1; } .fh.bt { z-index: 1; }
-.fc::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(1px, 0.014em); margin-top: calc(max(1px, 0.014em) / -2); background: #0b0c0e; z-index: 6; }
-.fc::before { content: ""; position: absolute; left: -0.025em; right: -0.025em; top: 50%; height: 0.17em; margin-top: -0.085em; z-index: 7; pointer-events: none;
-  background: linear-gradient(90deg, #0d0e11 0 0.07em, transparent 0.07em calc(100% - 0.07em), #0d0e11 calc(100% - 0.07em)); border-radius: 0.03em; }
+.fc::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(1.5px, 0.016em); margin-top: calc(max(1.5px, 0.016em) / -2); background: #000; z-index: 6; }
 .fc.go .ft { animation: flipT 0.3s ease-in forwards; }
 .fc.go .fb { animation: flipB 0.3s 0.3s ease-out forwards; }
 @keyframes flipT { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
