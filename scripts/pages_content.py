@@ -886,3 +886,137 @@ USAGES += [
       ["compte à rebours vacances", "combien de jours avant mes vacances", "décompte voyage", "compte à rebours départ"],
       "choisissez votre date de départ."),
 ]
+
+
+# ---------- pages ajoutées : horloge et chronomètre plein écran, sans publicité, fête des pères, examens, voyage ----------
+USAGES += [
+    dict(slug="horloge-plein-ecran", short="Horloge plein écran",
+         title="Horloge plein écran en ligne : grande, sobre et sans publicité",
+         desc="Horloge en plein écran, lisible de loin : anneau, chiffres, flip ou horloge à lettres. Mode sombre, gratuite, sans publicité, sans compte.",
+         h1="Horloge en plein écran",
+         content="""    <p>Une grande horloge, lisible de loin, pour une salle de classe, un atelier, un bureau ou un second écran. Elle s'ouvre directement sur l'heure et passe en plein écran d'un clic.</p>
+
+    <h2>Les styles disponibles</h2>
+    <ul>
+      <li><strong>Anneau</strong> : un cadran fin qui se remplit au fil des secondes.</li>
+      <li><strong>Chiffres</strong> et <strong>Flip</strong> : l'heure en grand, comme une horloge de bureau.</li>
+      <li><strong>Horloge à lettres</strong> : l'heure écrite en toutes lettres, pour une ambiance plus décorative.</li>
+    </ul>
+
+    <h2>Pour quoi faire ?</h2>
+    <ul>
+      <li>Afficher l'heure en classe ou en réunion sans y penser.</li>
+      <li>Garder une horloge sur une tablette ou un vieil écran.</li>
+      <li>Changer le fond (couleur, dessin ou votre propre image) dans le menu, ou en double-cliquant.</li>
+    </ul>""",
+         faq=[("Comment mettre l'horloge en plein écran ?", "Cliquez sur l'icône plein écran en haut à droite, ou appuyez sur la touche <kbd>F</kbd>. <kbd>Échap</kbd> pour quitter."),
+              ("L'horloge fonctionne-t-elle sans connexion ?", "Oui, après une première visite le site reste disponible hors ligne.")],
+         tags=["horloge plein écran", "horloge en ligne plein écran", "grande horloge en ligne", "horloge sombre", "horloge flip en ligne"],
+         blurb="l'heure en grand, en plein écran.", attrs='data-start="horloge"', app=True),
+    dict(slug="chronometre-plein-ecran", short="Chronomètre plein écran",
+         title="Chronomètre plein écran en ligne : au centième, sans publicité",
+         desc="Chronomètre en plein écran avec tours et centièmes de seconde. Plusieurs styles, mode sombre, gratuit, sans publicité, sans compte.",
+         h1="Chronomètre en plein écran",
+         content="""    <p>Un chronomètre lisible de loin, avec les centièmes de seconde et les tours. Lancez-le, passez en plein écran, posez l'écran où tout le monde le voit.</p>
+
+    <h2>Utilisation</h2>
+    <ol>
+      <li>Appuyez sur <strong>Démarrer</strong> (ou sur la barre d'espace).</li>
+      <li>Utilisez <strong>Tour</strong> pour noter un temps intermédiaire.</li>
+      <li>Passez en plein écran avec l'icône en haut à droite.</li>
+    </ol>
+
+    <h2>Styles</h2>
+    <p>Anneau, traits, chiffres ou flip : le style se change dans le menu, et le chronomètre garde votre choix.</p>""",
+         faq=[("Le chronomètre est-il précis ?", "Il affiche les centièmes de seconde et se base sur l'horloge de l'appareil, pas sur un simple compteur : il reste juste même si l'onglet est en arrière-plan."),
+              ("Peut-on garder les tours ?", "Oui, les tours s'affichent sous le chronomètre pendant la session.")],
+         tags=["chronomètre plein écran", "chronomètre en ligne plein écran", "chronomètre centièmes de seconde", "chrono en ligne sans pub", "stopwatch plein écran"],
+         blurb="tours et centièmes, en grand.", attrs='data-start="chrono"', app=True),
+    dict(slug="minuteur-sans-publicite", short="Minuteur sans publicité",
+         title="Minuteur en ligne sans publicité, sans compte, en mode sombre",
+         desc="Un minuteur en ligne vraiment sans publicité : pas de bandeau, pas de compte, pas de suivi. Sobre, mode sombre, plein écran, gratuit.",
+         h1="Un minuteur sans publicité",
+         content="""    <p>Ici, pas de bandeau, pas de fenêtre qui s'ouvre, pas de compte à créer. Le minuteur occupe l'écran et c'est tout.</p>
+
+    <h2>Ce qui change</h2>
+    <ul>
+      <li><strong>Aucune publicité</strong> et aucun traqueur : ce que vous faites reste dans votre navigateur.</li>
+      <li><strong>Sobre</strong> : un cadran sombre, une sonnerie douce, quelques réglages seulement.</li>
+      <li><strong>Utile même hors ligne</strong> après une première visite.</li>
+    </ul>
+    <p>Le site est gratuit. Les détails sont dans la <a href="/confidentialite/">politique de confidentialité</a>.</p>""",
+         faq=[("Le minuteur est-il vraiment gratuit ?", "Oui, entièrement, sans abonnement et sans publicité."),
+              ("Faut-il créer un compte ?", "Non. Votre suivi reste enregistré uniquement dans votre navigateur.")],
+         tags=["minuteur sans pub", "minuteur sans publicité", "timer sans pub", "minuteur en ligne sans compte", "minuteur gratuit"],
+         blurb="aucun bandeau, aucun compte.", attrs="", app=True),
+    dict(slug="compte-a-rebours-fete-des-peres", short="Compte à rebours fête des pères",
+         title="Compte à rebours fête des pères : combien de jours ?",
+         desc="Compte à rebours jusqu'à la fête des pères : jours, heures et minutes avant le dimanche 20 juin 2027. Gratuit, sans publicité.",
+         h1="Compte à rebours jusqu'à la fête des pères",
+         content="""    <p>Combien de jours avant la fête des pères ? Le compte à rebours vise le troisième dimanche de juin et affiche le temps restant.</p>
+
+    <h2>Date de la fête des pères</h2>
+    <p>En France, la fête des pères tombe le <strong>troisième dimanche de juin</strong> : en 2027, ce sera le <strong>dimanche 20 juin 2027</strong>.</p>
+
+    <h2>Pour quoi faire ?</h2>
+    <ul>
+      <li>Penser au cadeau ou à la carte à temps.</li>
+      <li>Réserver un restaurant ou organiser un repas en famille.</li>
+    </ul>""",
+         faq=[("Quelle est la date de la fête des pères 2027 ?", "Le dimanche 20 juin 2027, troisième dimanche de juin.")],
+         tags=["compte à rebours fête des pères", "combien de jours avant la fête des pères", "décompte fête des pères"],
+         blurb="les jours avant le dimanche 20 juin 2027.", attrs='data-start="cdate" data-event="fete-des-peres"', app=False, cd=True, hub=False),
+    dict(slug="compte-a-rebours-bac", short="Compte à rebours bac",
+         title="Compte à rebours bac : combien de jours avant l'épreuve ?",
+         desc="Compte à rebours jusqu'à votre épreuve du bac : choisissez la date, voyez les semaines, jours et heures restants. Gratuit, sans publicité.",
+         h1="Compte à rebours jusqu'au bac",
+         content="""    <p>Les dates des épreuves changent chaque année et selon les séries : choisissez la vôtre, et le compte à rebours affiche les semaines, jours, heures et minutes restants.</p>
+
+    <h2>Comment faire</h2>
+    <ol>
+      <li>Cliquez sur « Choisir une date » en bas du cadran, puis sélectionnez le jour de votre épreuve.</li>
+      <li>Cliquez sur le titre pour écrire par exemple « Philo » ou « Grand oral ».</li>
+      <li>Le chiffre se met à jour tout seul : vous pouvez laisser la page ouverte.</li>
+    </ol>
+
+    <h2>Pour quoi faire ?</h2>
+    <p>Répartir ses révisions sur le temps qui reste, et garder une vue claire de la fin. Vous pouvez aussi copier le lien du compte à rebours (menu, Réglages) pour le partager avec vos camarades.</p>""",
+         faq=[("Où trouver les dates officielles du bac ?", "Sur le site du ministère de l'Éducation nationale (education.gouv.fr), qui publie le calendrier de chaque session."),
+              ("Puis-je suivre plusieurs épreuves ?", "Un seul compte à rebours est affiché à la fois ; changez la date quand une épreuve est passée.")],
+         tags=["compte à rebours bac", "combien de jours avant le bac", "décompte bac", "compte à rebours examen", "jours avant les épreuves"],
+         blurb="vous choisissez la date de l'épreuve.", attrs='data-start="cdate" data-event="date"', app=False, cd=True, hub=False),
+    dict(slug="compte-a-rebours-examen", short="Compte à rebours examen",
+         title="Compte à rebours examen ou concours : jours restants",
+         desc="Compte à rebours jusqu'à un examen ou un concours : choisissez la date et voyez semaines, jours et heures restants. Gratuit, sans publicité.",
+         h1="Compte à rebours jusqu'à un examen ou un concours",
+         content="""    <p>Partiels, concours, permis, certification : indiquez la date, le compte à rebours fait le reste.</p>
+
+    <h2>Réglage en trois étapes</h2>
+    <ol>
+      <li>Cliquez sur « Choisir une date » et sélectionnez le jour de l'épreuve.</li>
+      <li>Ajoutez l'heure dans le menu (Réglages) si elle compte.</li>
+      <li>Donnez un titre en cliquant dessus, par exemple « Concours ».</li>
+    </ol>
+
+    <h2>Se motiver</h2>
+    <p>Associez-le au <a href="/minuteur-revision/">minuteur de révision</a> et à votre suivi du temps travaillé.</p>""",
+         faq=[("Peut-on ajouter l'heure de l'épreuve ?", "Oui, dans le menu, rubrique Réglages du compte à rebours : champ « Heure »."),
+              ("Peut-on partager le compte à rebours ?", "Oui : « Copier le lien de ce compte à rebours » dans les Réglages.")],
+         tags=["compte à rebours examen", "compte à rebours concours", "jours avant partiels", "décompte examen", "compte à rebours permis"],
+         blurb="vous choisissez la date.", attrs='data-start="cdate" data-event="date"', app=False, cd=True, hub=False),
+    dict(slug="compte-a-rebours-voyage", short="Compte à rebours voyage",
+         title="Compte à rebours voyage : combien de jours avant le départ ?",
+         desc="Compte à rebours jusqu'au départ en voyage : choisissez la date et voyez semaines, jours et heures restants. Gratuit, sans publicité.",
+         h1="Compte à rebours jusqu'au départ en voyage",
+         content="""    <p>Le départ approche : choisissez la date et suivez le temps restant, en semaines, jours et heures.</p>
+
+    <h2>Comment faire</h2>
+    <ol>
+      <li>Cliquez sur « Choisir une date » en bas du cadran.</li>
+      <li>Cliquez sur le titre pour écrire la destination.</li>
+      <li>Copiez le lien dans les Réglages pour l'envoyer à ceux qui partent avec vous.</li>
+    </ol>""",
+         faq=[("Puis-je envoyer le compte à rebours à mes proches ?", "Oui, le lien copié contient la date et le titre : il s'ouvre directement sur le même compte à rebours.")],
+         tags=["compte à rebours voyage", "compte à rebours vacances", "combien de jours avant le départ", "décompte départ en vacances"],
+         blurb="vous choisissez la date du départ.", attrs='data-start="cdate" data-event="date"', app=False, cd=True, hub=False),
+]
