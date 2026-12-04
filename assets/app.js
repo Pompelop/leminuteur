@@ -629,6 +629,7 @@
       f.col.classList.toggle("d3", str.length >= 3);
       f.card.set(str.length < 2 ? "0" + str : str);
       if (f.lab.textContent !== labs[i]) f.lab.textContent = labs[i];
+      f.col.classList.toggle("sec", i === vals.length - 1 && vals.length > 2);   // les secondes : carte plus petite
     });
   }
   /* « Choisir une date » : le texte sous le compte à rebours ouvre directement le calendrier, sans passer par le menu */
