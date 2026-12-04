@@ -607,7 +607,7 @@
   function cdSetText(e, t) { if (e.textContent !== t) e.textContent = t; }
   /* Style Flip du compte à rebours : trois cartes. Loin de la date : jours, heures, minutes. Dans la dernière journée : heures, minutes, secondes. */
   var cdFlipEl = document.createElement("div"); cdFlipEl.className = "hrflip cdflip"; cdFlipEl.setAttribute("aria-hidden", "true");
-  var cdFl = [0, 1, 2].map(function () {
+  var cdFl = [0, 1, 2, 3, 4].map(function () {
     var col = document.createElement("div"), lab = document.createElement("span"), c = flipCard("fh2");
     col.className = "cdf"; lab.className = "cdfl"; col.appendChild(c.el); col.appendChild(lab); cdFlipEl.appendChild(col);
     return { card: c, lab: lab, col: col };
@@ -645,12 +645,12 @@
         var clock = pad(hh) + ":" + pad(mm) + ":" + pad(ss);
         if (days >= 14) {   // loin de la date : semaines + jours restants (chaque durée écrite une seule fois)
           var wk = Math.floor(days / 7), rd = days % 7;
-          big = String(wk); lab = wk > 1 ? "semaines" : "semaine"; sub = (rd ? rd + (rd > 1 ? " jours" : " jour") + " · " : "") + clock; flipTail = pad(mm) + ":" + pad(ss);
-          flipVals = [wk, rd, hh]; flipLabs = [lab, rd > 1 ? "jours" : "jour", "heures"];
-        } else if (days >= 1) { big = String(days); lab = days > 1 ? "jours" : "jour"; sub = clock; flipTail = ":" + pad(ss); }
+          big = String(wk); lab = wk > 1 ? "semaines" : "semaine"; sub = (rd ? rd + (rd > 1 ? " jours" : " jour") + " · " : "") + clock;
+          flipVals = [wk, rd, hh, mm, ss]; flipLabs = [lab, rd > 1 ? "jours" : "jour", "h", "min", "sec"];
+        } else if (days >= 1) { big = String(days); lab = days > 1 ? "jours" : "jour"; sub = clock; }
         else if (hh >= 1) { big = clock; }
         else { big = pad(mm) + ":" + pad(ss); }   // dernière heure : minutes et secondes
-        if (days < 14) { flipVals = days >= 1 ? [days, hh, mm] : [hh, mm, ss]; flipLabs = days >= 1 ? [days > 1 ? "jours" : "jour", "heures", "min"] : ["heures", "min", "sec"]; }
+        if (days < 14) { flipVals = days >= 1 ? [days, hh, mm, ss] : [hh, mm, ss]; flipLabs = days >= 1 ? [days > 1 ? "jours" : "jour", "h", "min", "sec"] : ["heures", "min", "sec"]; }
         ratio = Math.min(1, rem / (30 * 864e5));   // l'anneau se vide pendant les 30 derniers jours
       }
     }

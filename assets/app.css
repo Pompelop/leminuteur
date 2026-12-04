@@ -626,3 +626,6 @@ body.sw[data-style="digits"] .dial { height: calc(var(--d) * 0.5); }
 .bg-toast { position: fixed; z-index: 45; left: 50%; bottom: max(86px, calc(env(safe-area-inset-bottom, 0px) + 86px)); transform: translate(-50%, 8px); padding: 8px 14px; border-radius: 999px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
 .bg-toast.show { opacity: 1; transform: translate(-50%, 0); }
 body.fs .bg-toast { bottom: 24px; }
+.cdflip[data-n="4"] { font-size: 0.45em; }
+.cdflip[data-n="5"] { font-size: 0.36em; }
+.cdflip[data-n="4"] .cdfl, .cdflip[data-n="5"] .cdfl { font-size: 0.24em; }
