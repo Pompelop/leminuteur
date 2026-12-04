@@ -157,6 +157,7 @@ def related_html(current):
 
 
 def build_page(path, depth, title, desc, h1, body_attrs, content, crumbs, ld_extra, faq, tags, current):
+    tags = list(tags) + [x for x in ("minuteur mode sombre", "minuteur sobre, simple et classique") if x not in tags]
     fs = os.path.join(ROOT, path.strip("/"), "index.html")
     os.makedirs(os.path.dirname(fs), exist_ok=True)
     ld = {"@context": "https://schema.org", "@graph": [crumbs_ld(crumbs)] + ld_extra + ([faq_ld(faq)] if faq else [])}
