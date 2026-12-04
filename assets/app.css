@@ -609,8 +609,8 @@ body.hr .only-set, body.cd .only-set { display: none; }
 .cdtail { align-self: flex-end; margin: 0 0 0.1em 0.12em; font-size: 0.2em; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
 .cdflip[data-n="2"] { font-size: 0.82em; }
 .endtime { position: relative; }
-.endtime .edit { cursor: pointer; position: relative; transition: color .15s, text-shadow .15s; }
-.endtime .edit:hover, .endtime .edit:focus-visible { color: var(--fg); text-shadow: 0 0 0.5px currentColor, 0 0 0.5px currentColor; outline: none; }   /* léger « gras » sans changer la largeur du texte */
+.endtime .edit { cursor: pointer; position: relative; opacity: 0.72; }
+.endtime .edit:hover, .endtime .edit:focus-visible { opacity: 1; outline: none; }   /* comme le bouton du menu : plus clair au survol, tout de suite */
 .endtime .cd-t.hint { opacity: 0; }
 .endtime .cd-t.hint::before { content: attr(data-hint); }
 .endtime .cd-t.hint + .cd-d::before { content: ""; }
