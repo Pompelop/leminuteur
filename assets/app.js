@@ -2658,3 +2658,14 @@
   if (adv.on) advPrepare(); else readInput();
   render();
 })();
+
+/* Mode hors ligne et installation */
+(function () {
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !document.body.classList.contains("embed")) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+  }
+  var ib = document.getElementById("installBtn"), ev = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ev = e; if (ib) ib.hidden = false; });
+  if (ib) ib.addEventListener("click", function () { if (!ev) return; ev.prompt(); ev.userChoice.then(function () { ev = null; ib.hidden = true; }, function () {}); });
+  window.addEventListener("appinstalled", function () { if (ib) ib.hidden = true; });
+})();
