@@ -132,7 +132,7 @@
         var end = addDays(w.mon, 6), txt = "Semaine du " + w.mon.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " au " + end.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) + " : " + (w.tot ? fmt(w.tot) + " · " + (GOAL ? "objectif atteint " + gd + (gd > 1 ? " jours" : " jour") : w.days + (w.days > 1 ? " jours" : " jour")) : "rien");
         b.setAttribute("aria-label", txt); b.title = txt; b.setAttribute("data-t", txt);
         if (dkey(w.mon) === dkey(cur)) b.className += " today";
-      } else b.disabled = true;
+      } else { b.disabled = true; b.setAttribute("aria-hidden", "true"); }
       box.appendChild(b);
     });
     heat.appendChild(box);
@@ -153,7 +153,7 @@
     for (i = 1; i <= last; i++) {
       var d = new Date(ref.getFullYear(), ref.getMonth(), i), k = dkey(d); v = per[k] || 0; tot += v; if (v) days++;
       var cell = el("button", "mc l" + glevel(v) + (d > today ? " fut" : "") + (k === dkey(today) ? " today" : ""));
-      cell.type = "button"; cell.appendChild(el("span", "n", String(i)));
+      cell.type = "button"; cell.appendChild(el("span", "n", String(i))); if (d > today) { cell.disabled = true; cell.setAttribute("aria-hidden", "true"); }
       if (d <= today) {
         var txt = cap(longDate(d)) + " : " + (v ? fmt(v) + ((cnt[k] || 0) > 1 ? " · " + cnt[k] + " sessions" : "") : "rien");
         cell.title = txt; cell.setAttribute("aria-label", txt); cell.setAttribute("data-t", txt);

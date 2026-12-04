@@ -2451,11 +2451,10 @@
       '<div class="pane pane-reg adv-body" id="paneReg">' +
       '<h3>Fin du minuteur</h3>' +
       '<label class="adv-check"><input type="checkbox" id="advOver"> Continuer en positif après la fin</label>' +
-      '<p class="adv-hint adv-sub">Quand le temps est écoulé, le compteur repart de zéro en positif (+00:12) pour mesurer le dépassement.</p>' +
+      '<p class="adv-hint adv-sub">Le compteur repart de zéro en positif (+00:12).</p>' +
       '<div class="adv-line"><label>Signal avant la fin <select id="advWarn">' + opts([[0, "Aucun"], [10, "10 s avant"], [60, "1 min avant"]], 0) + '</select></label></div>' +
       '<label class="adv-check"><input type="checkbox" id="advNotif"> Notification si l\'onglet est en arrière-plan</label>' +
-      '<h3>Téléphone</h3><div id="advPhone"></div>' +
-      '<div id="advShareBlock"><h3>Partager</h3><div id="advDevices"></div></div>' +
+      '<div id="advShareBlock" class="adv-extras"><div id="advPhone"></div><div id="advDevices"></div></div>' +
       '</div>' +
       // --- Étapes : enchaîner plusieurs minuteurs ---
       '<div class="pane pane-steps adv-body" id="paneSteps">' +
