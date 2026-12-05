@@ -1,7 +1,7 @@
 {
   "name": "Minuteur",
   "short_name": "Minuteur",
-  "description": "Minuteur en ligne gratuit et sans publicité : compte à rebours en plein écran, horloge avec heure de fin, fonds personnalisables. Rien à installer.",
+  "description": "Minuteur en ligne gratuit : compte à rebours en plein écran, horloge avec heure de fin, fonds personnalisables. Rien à installer.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

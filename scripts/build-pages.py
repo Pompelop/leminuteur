@@ -247,7 +247,7 @@ hub_path = "/minuteurs/"
 groups = [("Secondes", lambda d: d["grp"] == "s"), ("Minutes", lambda d: d["grp"] == "m"), ("Heures", lambda d: d["grp"] == "h")]
 hub_title = "Minuteurs en ligne par durée : 30 secondes, 5, 10, 25 minutes, 1 heure"
 hub_desc = ("Tous les minuteurs par durée, de 10 secondes à 2 heures : 1, 5, 10, 15, 20, 25, 30, 45 minutes, 1 heure… "
-            "Gratuits, en plein écran, sans publicité.")
+            "Gratuits, en plein écran.")
 hub_ld = {"@context": "https://schema.org", "@graph": [
     crumbs_ld([("Minuteur", "/"), ("Minuteurs par durée", None)]),
     {"@type": "CollectionPage", "name": "Minuteurs en ligne par durée", "url": SITE + hub_path,
@@ -268,7 +268,7 @@ hub = hub_hd + f"""<body class="page">
 <main class="doc">
 <h1>Minuteurs en ligne par durée</h1>
 <p class="meta">Dernière mise à jour : 4 décembre 2026</p>
-<p>Chaque page ouvre le minuteur déjà réglé sur la durée choisie. Il suffit d'appuyer sur Démarrer : gratuit, sans publicité, avec un plein écran lisible de loin.</p>
+<p>Chaque page ouvre le minuteur déjà réglé sur la durée choisie. Il suffit d'appuyer sur Démarrer : gratuit, avec un plein écran lisible de loin.</p>
 {sections}
 <h2>Minuteurs par usage</h2>
 <ul>

@@ -1,6 +1,6 @@
 # Minuteur (leminuteur.fr)
 
-Minuteur en ligne sobre, gratuit et sans publicité. Site statique : HTML, CSS et JavaScript sans dépendance ni étape de construction. Il suffit de servir le dossier tel quel.
+Minuteur en ligne sobre, gratuit. Site statique : HTML, CSS et JavaScript sans dépendance ni étape de construction. Il suffit de servir le dossier tel quel.
 
 ## Fonctions
 
