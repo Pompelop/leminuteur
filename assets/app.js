@@ -514,7 +514,7 @@
       if (cd.on) document.body.classList.add("cd");
       stepLabelEl.hidden = true;
       var sl = load(cd.on ? "minuteur-style-compte" : "minuteur-style-horloge");
-      setLook((cd.on ? ["ring", "ticks", "digits", "flip"] : ["ring", "ticks", "clock", "digits", "words", "flip"]).indexOf(sl) >= 0 ? sl : (cd.on ? "ring" : "digits"), false);
+      setLook((cd.on ? ["ring", "ticks", "digits", "flip", "enlum"] : ["ring", "ticks", "clock", "digits", "words", "flip", "enlum"]).indexOf(sl) >= 0 ? sl : (cd.on ? "ring" : "digits"), false);
       clearInterval(hr.timer); hr.timer = setInterval(hrRender, 200);
       requestWake(); hrRender();
     } else {
@@ -2309,9 +2309,10 @@
     clock: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke-width="2" style="stroke:var(--muted)"/><line x1="24" y1="5" x2="24" y2="12" stroke="#e5484d" stroke-width="3.4" stroke-linecap="round" transform="rotate(130 24 24)"/><line x1="24" y1="24" x2="24" y2="15" stroke-width="3" stroke-linecap="round" transform="rotate(205 24 24)" style="stroke:var(--fg)"/><line x1="24" y1="24" x2="24" y2="9" stroke-width="2.4" stroke-linecap="round" transform="rotate(60 24 24)" style="stroke:var(--fg)"/><circle cx="24" cy="24" r="2.2" style="fill:var(--fg)"/></svg>',
     flip: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><g style="fill:var(--fg)"><rect x="5" y="11" width="17" height="26" rx="3" opacity="0.2"/><rect x="26" y="11" width="17" height="26" rx="3" opacity="0.2"/></g><g style="fill:var(--bg)"><rect x="5" y="23.2" width="17" height="1.6"/><rect x="26" y="23.2" width="17" height="1.6"/></g><text x="13.5" y="30" text-anchor="middle" font-size="16" font-weight="700" font-family="system-ui, sans-serif" style="fill:var(--fg)">9</text><text x="34.5" y="30" text-anchor="middle" font-size="16" font-weight="700" font-family="system-ui, sans-serif" style="fill:var(--fg)">0</text></svg>',
     words: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true" fill="currentColor"><g style="fill:var(--fg)">' + (function () { var o = "", r, c, on = { "0,0": 1, "0,1": 1, "0,3": 1, "0,4": 1, "0,5": 1, "2,0": 1, "2,1": 1, "2,2": 1, "2,3": 1 }; for (r = 0; r < 5; r++) for (c = 0; c < 6; c++) o += '<rect x="' + (6 + c * 6.6) + '" y="' + (9 + r * 6.6) + '" width="4" height="4" rx="1" opacity="' + (on[r + "," + c] ? 1 : 0.2) + '"/>'; return o; })() + '</g></svg>',
+    enlum: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><text x="24" y="32" text-anchor="middle" font-size="26" font-family="Enluminure, Georgia, serif" style="fill:#d9b45a">5:30</text><path d="M10 38h28" stroke="#d9b45a" stroke-width="1" opacity="0.6"/></svg>',
     digits: '<svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><text x="24" y="31" text-anchor="middle" font-size="19" font-weight="300" font-family="system-ui, sans-serif" style="fill:var(--fg)">5:00</text></svg>'
   };
-  var STYLES = [["ring", "Anneau"], ["ticks", "Traits"], ["clock", "Horloge"], ["digits", "Chiffres"], ["words", "Mots"], ["flip", "Flip"]];
+  var STYLES = [["ring", "Anneau"], ["ticks", "Traits"], ["clock", "Horloge"], ["digits", "Chiffres"], ["words", "Mots"], ["flip", "Flip"], ["enlum", "Enluminure"]];
   var stylesEl = $("styles"), look = "ring";
 
   function setLook(id, save) {

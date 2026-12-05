@@ -666,3 +666,15 @@ body.fs.hr[data-style="flip"] .digits { font-size: min(calc(var(--d) * 0.34), 17
 @media (min-width: 900px) { .bg-head { display: none; } .bg-panel { padding-top: 8px; } }
 .set-panel .adv-extras { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 6px; }
 body.cd details.menu.only-hr { display: none; }
+
+/* Style « Enluminure » : chiffres calligraphiques dorés, filet orné dessous (police Champignon, SIL OFL, renommée) */
+@font-face { font-family: "Enluminure"; src: url("enluminure.woff") format("woff"); font-weight: 400; font-display: swap; }
+body[data-style="enlum"] .dial { height: calc(var(--d) * 0.52); border-radius: 12% / 20%; }
+body[data-style="enlum"] .digits { font-family: "Enluminure", Georgia, "Times New Roman", serif; font-weight: 400; font-style: normal; color: #d9b45a; letter-spacing: 0.01em; font-size: calc(var(--d) * 0.42); line-height: 1; font-variant-numeric: normal; text-shadow: 0 0 0.4em rgba(217, 180, 90, 0.18); }
+body[data-style="enlum"] .digits.long { font-size: calc(var(--d) * 0.28); }
+body.fs[data-style="enlum"] .digits { font-size: calc(var(--d) * 0.46); }
+body.sw[data-style="enlum"] .digits { font-size: calc(var(--d) * 0.34); }
+body.sw[data-style="enlum"] .digits.long { font-size: calc(var(--d) * 0.24); }
+body.hr[data-style="enlum"] .digits { font-size: min(calc(var(--d) * 0.36), 17vw, 25vh); }
+body[data-style="enlum"][data-state="paused"] .digits { color: var(--muted); text-shadow: none; }
+body[data-style="enlum"] .dial::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 16%; height: 1px; background: linear-gradient(90deg, transparent, #d9b45a, transparent); opacity: 0.55; pointer-events: none; }
