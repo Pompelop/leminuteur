@@ -2368,37 +2368,45 @@
     if (!live.host) return;
     live.fail = true;
     var t = code === 429 ? "Partage en pause : limite d'envois du service atteinte, réessayez plus tard." : "Partage interrompu : connexion au service impossible.";
-    if (live.chip) { live.chip.hidden = false; live.chipTxt.textContent = t; } liveSay(t);
+    if (live.chip) { live.chip.hidden = false; liveFill(live.chipTxt, [t]); } liveSay(t);
   }
   function liveTally() {
-    var now = Date.now(), t = { n: 0, ph: 0, aw: 0, ps: 0 }, k, v;
+    var now = Date.now(), t = { n: 0, w: 0, am: 0, ad: 0, ps: 0, pu: 0 }, k, v;
     for (k in live.seen) {
       v = live.seen[k];
       if (now - v.t > 300000) { delete live.seen[k]; continue; }
       t.n++;
-      if (v.st === "p") t.ps++;
-      else if (v.st === "u" || (v.st === "h" && v.dv === "m")) t.ph++;
-      else if (v.st === "h") t.aw++;
+      if (v.st === "p") t.ps++;                       // téléphone lié, écran éteint : posé
+      else if (v.st === "u") t.pu++;                  // téléphone lié, écran allumé sur la page du minuteur
+      else if (v.st === "h") { if (v.dv === "m") t.am++; else t.ad++; }
+      else t.w++;                                      // page visible : regarde le minuteur
     }
     return t;
   }
-  function liveStatText(t) {
-    var s = t.n === 0 ? "personne connectée" : t.n + (t.n > 1 ? " personnes connectées" : " personne connectée");
-    if (t.ph) s += " · " + t.ph + " sur leur téléphone";
-    if (t.aw) s += " · " + t.aw + " ne regardent pas";
-    if (t.ps) s += " · " + t.ps + " téléphone" + (t.ps > 1 ? "s" : "") + " posé" + (t.ps > 1 ? "s" : "");
-    return s;
+  function liveStatLines(t) {
+    function pl(n, one, many) { return n + " " + (n > 1 ? many : one); }
+    var l = [t.n === 0 ? "Personne n'est connecté" : pl(t.n, "personne connectée", "personnes connectées")];
+    if (t.w) l.push("● " + pl(t.w, "regarde le minuteur", "regardent le minuteur"));
+    if (t.pu) l.push("● " + pl(t.pu, "téléphone allumé sur le minuteur", "téléphones allumés sur le minuteur"));
+    if (t.ps) l.push("○ " + pl(t.ps, "téléphone posé, écran éteint", "téléphones posés, écran éteint"));
+    if (t.am) l.push("○ " + pl(t.am, "a quitté la page (écran éteint ou autre application)", "ont quitté la page (écran éteint ou autre application)"));
+    if (t.ad) l.push("○ " + pl(t.ad, "regarde un autre onglet ou une autre fenêtre", "regardent un autre onglet ou une autre fenêtre"));
+    return l;
+  }
+  function liveFill(el, lines) {
+    el.textContent = "";
+    lines.forEach(function (x, i) { var d = document.createElement("div"); d.textContent = x; if (i === 0) d.className = "l-head"; el.appendChild(d); });
   }
   function liveCount() {
     var t = liveTally(); live.cnt = t.n;
     if (live.host && live.shareStats && window.MinuteurLink && !live.fail) {   // chiffres transmis aux participants (si la case est cochée)
-      var key = [t.n, t.ph, t.aw, t.ps].join("|");
-      if (key !== live.statKey && Date.now() - (live.statAt || 0) > 8000) { live.statKey = key; live.statAt = Date.now(); MinuteurLink.send(live.topic, { f: "lvs", n: t.n, ph: t.ph, aw: t.aw, ps: t.ps }, liveErr); }
+      var key = [t.n, t.w, t.am, t.ad, t.ps, t.pu].join("|");
+      if (key !== live.statKey && Date.now() - (live.statAt || 0) > 8000) { live.statKey = key; live.statAt = Date.now(); MinuteurLink.send(live.topic, { f: "lvs", n: t.n, w: t.w, am: t.am, ad: t.ad, ps: t.ps, pu: t.pu }, liveErr); }
       else if (key !== live.statKey) { clearTimeout(live.statT); live.statT = setTimeout(liveCount, 8500); }
     }
     if (!live.chip || live.fail) return;
     live.chip.hidden = !live.host;
-    live.chipTxt.textContent = "En direct · " + liveStatText(t);
+    var ls = liveStatLines(t); ls[0] = "En direct · " + ls[0]; liveFill(live.chipTxt, ls);
   }
   function liveHostMsg(m) {
     if (!m || m.f !== "lvh") return;
@@ -2432,7 +2440,7 @@
   function liveChip() {
     if (live.chip) return;
     live.chip = document.createElement("div"); live.chip.className = "live-host"; live.chip.setAttribute("role", "status");
-    live.chipTxt = document.createElement("span"); live.chip.appendChild(live.chipTxt);
+    live.chipTxt = document.createElement("div"); live.chip.appendChild(live.chipTxt);
     var lb = document.createElement("label"); lb.className = "live-opt"; var cb = document.createElement("input"); cb.type = "checkbox";
     cb.addEventListener("change", function () { live.shareStats = cb.checked; live.statKey = ""; liveCount(); });
     lb.appendChild(cb); lb.appendChild(document.createTextNode(" Montrer aux participants")); live.chip.appendChild(lb);
@@ -2480,7 +2488,7 @@
       live.listener = MinuteurLink.listen(live.topic, function (m) {
         if (m && m.f === "lvs") {
           if (!live.stats) { live.stats = document.createElement("div"); live.stats.className = "live-bar stats"; live.stats.setAttribute("role", "status"); document.body.appendChild(live.stats); }
-          live.stats.textContent = liveStatText({ n: +m.n || 0, ph: +m.ph || 0, aw: +m.aw || 0, ps: +m.ps || 0 });
+          liveFill(live.stats, liveStatLines({ n: +m.n || 0, w: +m.w || 0, am: +m.am || 0, ad: +m.ad || 0, ps: +m.ps || 0, pu: +m.pu || 0 }));
           return;
         }
         if (!m || m.f !== "lv") return;

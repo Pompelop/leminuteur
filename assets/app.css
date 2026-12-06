@@ -693,3 +693,10 @@ body.fs .share-corner, body.live-view .share-corner, body.embed .share-corner, b
 .view-phone:hover { color: var(--fg); border-color: var(--line, rgba(128,128,128,.4)); }
 .live-host { white-space: normal; width: max-content; max-width: min(88vw, 560px); line-height: 1.5; }
 .live-host:not(.toast) { top: calc(8px + env(safe-area-inset-top, 0px)); }
+.live-host { text-align: left; }
+.live-host .l-head { font-weight: 600; color: var(--fg); }
+.live-host > div > div { white-space: normal; }
+.live-host::before { display: none; }
+.live-bar.stats { text-align: left; }
+.live-bar.stats .l-head { font-weight: 600; color: var(--fg); }
+.live-host .live-opt, .live-host .live-stop { margin: 6px 10px 0 0; display: inline-block; }
