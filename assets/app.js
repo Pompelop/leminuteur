@@ -2420,6 +2420,11 @@
     if (!hm) return;
     var vid = Math.random().toString(36).slice(2, 12);
     live.viewer = true; document.body.classList.add("live-view");
+    // lecture seule : aucun clic ni touche ne doit modifier quoi que ce soit (seul le plein écran reste possible)
+    titleEl.readOnly = true; titleEl.tabIndex = -1;
+    document.addEventListener("click", function (e) { if (!(e.target.closest && e.target.closest("#fsBtn, #fsCorner, #exitBtn"))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    document.addEventListener("keydown", function (e) { if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key !== "Tab" && e.key !== "f" && e.key !== "F" && e.key !== "Escape") { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    document.addEventListener("dblclick", function (e) { e.stopImmediatePropagation(); e.preventDefault(); }, true);
     live.bar = document.createElement("div"); live.bar.className = "live-bar"; live.bar.setAttribute("role", "status"); live.bar.textContent = "Connexion au minuteur partagé…"; document.body.appendChild(live.bar);
     liveLib(function () {
       live.topic = hm[1];

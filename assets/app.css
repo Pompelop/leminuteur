@@ -648,7 +648,7 @@ body.embed.noui .controls { display: none; }
 body.embed { overflow: hidden; }
 body.embed.clear, body.embed.clear .stage, body.embed.clear main { background: transparent !important; }
 body.live-view { overflow: hidden; }
-.live-bar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 90vw; text-align: center; font-size: 13px; color: var(--muted); letter-spacing: .02em; pointer-events: none; }
+.live-bar { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); max-width: 90vw; text-align: center; font-size: 13px; color: var(--muted); letter-spacing: .02em; pointer-events: none; }
 #liveMsg:empty { display: none !important; }
 #liveMsg { margin: 4px 2px 0; font-size: 12px; color: var(--muted); }
 /* Horloge flip : heures, minutes et secondes sur une ligne, un peu plus petites pour rester dans le cadre */
@@ -678,6 +678,7 @@ body.sw[data-style="enlum"] .digits.long { font-size: calc(var(--d) * 0.24); }
 body.hr[data-style="enlum"] .digits { font-size: min(calc(var(--d) * 0.36), 17vw, 25vh); }
 body[data-style="enlum"][data-state="paused"] .digits { color: var(--muted); text-shadow: none; }
 
-.live-host { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 90vw; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: .02em; pointer-events: none; white-space: nowrap; }
+.live-host { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); max-width: 90vw; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: .02em; pointer-events: none; white-space: nowrap; }
 .live-host::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: 1px; }
 body.embed .live-host, body.noui .live-host { display: none; }
+body.live-view .title-input, body.live-view .dial, body.live-view #digits { pointer-events: none; }
