@@ -677,3 +677,7 @@ body.sw[data-style="enlum"] .digits { font-size: calc(var(--d) * 0.34); }
 body.sw[data-style="enlum"] .digits.long { font-size: calc(var(--d) * 0.24); }
 body.hr[data-style="enlum"] .digits { font-size: min(calc(var(--d) * 0.36), 17vw, 25vh); }
 body[data-style="enlum"][data-state="paused"] .digits { color: var(--muted); text-shadow: none; }
+
+.live-host { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 90vw; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: .02em; pointer-events: none; white-space: nowrap; }
+.live-host::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 7px; vertical-align: 1px; }
+body.embed .live-host, body.noui .live-host { display: none; }

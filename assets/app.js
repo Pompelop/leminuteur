@@ -843,7 +843,7 @@
   function progRead() { try { var o = JSON.parse(load(KEY_PROG) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
   function progWrite(o) { if (Object.keys(o).length) store(KEY_PROG, JSON.stringify(o)); else try { localStorage.removeItem(KEY_PROG); } catch (e) {} }
   function progDrop() { var o = progRead(); if (o[TAB]) { delete o[TAB]; progWrite(o); } }
-  var live = { topic: "", host: false, viewer: false, listener: null, key: "", hb: 0, bar: null };   // minuteur partagé en direct
+  var live = { topic: "", host: false, viewer: false, listener: null, key: "", hb: 0, bar: null, seen: {}, chip: null, cnt: 0 };   // minuteur partagé en direct
   function logSession(sec, name, done, at) {
     progDrop();
     if (live.viewer) return;
@@ -2366,11 +2366,27 @@
     if (!force && k === live.key) return;
     live.key = k; MinuteurLink.send(live.topic, o);
   }
+  function liveCount() {
+    var now = Date.now(), n = 0, k;
+    for (k in live.seen) { if (now - live.seen[k] > 60000) delete live.seen[k]; else n++; }
+    live.cnt = n;
+    if (!live.chip) return;
+    live.chip.hidden = !live.host;
+    live.chip.textContent = n === 0 ? "En direct · personne connectée" : "En direct · " + n + (n > 1 ? " personnes connectées" : " personne connectée");
+  }
+  function liveHostMsg(m) {
+    if (!m || m.f !== "lvh") return;
+    var id = typeof m.id === "string" ? m.id.slice(0, 16) : "", isNew = id && !live.seen[id];
+    if (m.bye) { delete live.seen[id]; liveCount(); return; }
+    if (id) live.seen[id] = Date.now();
+    liveCount();
+    if (m.h !== 0 || isNew) liveSync(true);
+  }
   function liveLabel() { var b = $("liveBtn"); if (b && !live.host) b.textContent = "Copier le lien en direct de ce " + (sw.on ? "chronomètre" : "minuteur"); }
   function liveStop() {
     if (live.host && window.MinuteurLink) MinuteurLink.send(live.topic, { f: "lv", s: "end" });
     if (live.listener) live.listener.close(); clearInterval(live.hb);
-    live.host = false; live.listener = null; live.topic = "";
+    live.host = false; live.listener = null; live.topic = ""; live.seen = {}; if (live.chip) live.chip.hidden = true;
     liveLabel(); liveSay("");
   }
   function liveCopy(url) {
@@ -2384,13 +2400,17 @@
       if (live.host) { liveStop(); return; }
       liveLib(function () {
         live.topic = MinuteurLink.newTopic(); live.host = true; live.key = "";
-        live.listener = MinuteurLink.listen(live.topic, function (m) { if (m && m.f === "lvh") liveSync(true); });
-        live.hb = setInterval(function () { liveSync(true); }, 20000);
+        live.seen = {};
+        if (!live.chip) { live.chip = document.createElement("div"); live.chip.className = "live-host"; live.chip.setAttribute("role", "status"); document.body.appendChild(live.chip); }
+        live.listener = MinuteurLink.listen(live.topic, liveHostMsg);
+        live.hb = setInterval(function () { liveSync(true); liveCount(); }, 20000);
+        liveCount();
         b.textContent = "Arrêter le partage en direct"; liveCopy(location.origin + "/#live=" + live.topic); liveSync(true);
       });
     });
     var hm = /^#live=(mnt-[A-Za-z0-9_-]{22})$/.exec(location.hash);
     if (!hm) return;
+    var vid = Math.random().toString(36).slice(2, 12);
     live.viewer = true; document.body.classList.add("live-view");
     live.bar = document.createElement("div"); live.bar.className = "live-bar"; live.bar.setAttribute("role", "status"); live.bar.textContent = "Connexion au minuteur partagé…"; document.body.appendChild(live.bar);
     liveLib(function () {
@@ -2418,7 +2438,9 @@
         if (typeof m.lab === "string") titleEl.value = m.lab.slice(0, 40);
         live.bar.textContent = "Minuteur partagé · synchronisé";
         render();
-      }, function (on) { if (on) MinuteurLink.send(live.topic, { f: "lvh", t: Date.now() }); else live.bar.textContent = "Reconnexion…"; });
+      }, function (on) { if (on) MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 1, t: Date.now() }); else live.bar.textContent = "Reconnexion…"; });
+      addEventListener("pagehide", function () { MinuteurLink.send(live.topic, { f: "lvh", id: vid, bye: 1 }); });
+      setInterval(function () { MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 0, t: Date.now() }); }, 25000);
     });
   })();
 
