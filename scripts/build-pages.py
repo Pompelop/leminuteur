@@ -226,7 +226,7 @@ for d in DURATIONS:
     <p>{d['tip'][1]}</p>"""
     faq = [(f"Comment régler un minuteur de {n} ?",
             f"Il est déjà réglé : la page affiche {d['clock']}. Il suffit d'appuyer sur Démarrer. Pour changer la durée, tapez-la dans le champ « min » et validez avec Entrée.")] + d["faq"]
-    title = d.get("title") or f"Minuteur {n} en ligne : compte à rebours gratuit"
+    title = d.get("title") or f"Minuteur {n} en ligne gratuit, sans inscription"
     desc = d["desc"]
     build_page(dur_path(d), 2, title, desc, d.get("h1") or f"Minuteur {n} en ligne",
                f'data-default-min="{d["val"]}"', content,
