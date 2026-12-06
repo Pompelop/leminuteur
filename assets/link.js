@@ -13,11 +13,13 @@
   function valid(t) { return /^mnt-[A-Za-z0-9_-]{22}$/.test(String(t || "")); }
 
   /* Envoi : sendBeacon part même quand la page est en train d'être quittée. */
-  function send(topic, obj) {
+  function send(topic, obj, onerr) {
     if (!valid(topic)) return;
     var url = host() + "/" + topic, body = JSON.stringify(obj);
-    try { if (navigator.sendBeacon && navigator.sendBeacon(url, body)) return; } catch (e) {}
-    try { fetch(url, { method: "POST", body: body, keepalive: true }).catch(function () {}); } catch (e) {}
+    if (!onerr) { try { if (navigator.sendBeacon && navigator.sendBeacon(url, body)) return; } catch (e) {} }
+    try {
+      fetch(url, { method: "POST", body: body, keepalive: true }).then(function (r) { if (!r.ok && onerr) onerr(r.status); }, function () { if (onerr) onerr(0); });
+    } catch (e) { if (onerr) onerr(0); }
   }
 
   /* Réception : flux SSE, reconnecté automatiquement en cas de coupure. */

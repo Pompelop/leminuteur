@@ -1,5 +1,5 @@
 /* Mode hors ligne : réseau d'abord, copie locale si le réseau manque. Rien n'est envoyé nulle part. */
-var V = "minuteur-v9";
+var V = "minuteur-v10";
 var BASE = ["/", "/chronometre/", "/horloge/", "/compte-a-rebours/", "/suivi/", "/assets/app.js", "/assets/app.css", "/assets/pages.css", "/assets/suivi.js", "/assets/flip-digits-bold.woff", "/assets/enluminure.woff", "/assets/favicon.svg"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return Promise.all(BASE.map(function (u) { return c.add(u).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));
