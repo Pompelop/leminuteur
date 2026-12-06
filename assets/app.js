@@ -2344,9 +2344,39 @@
     sc.onerror = function () { liveSay("Impossible de charger la fonction. Vérifiez votre connexion."); };
     document.head.appendChild(sc);
   }
+  function liveStack() {   // une seule pile en haut de l'écran : rien ne peut se superposer
+    var st = document.getElementById("liveStack");
+    if (!st) {
+      st = document.createElement("div"); st.id = "liveStack"; st.className = "live-stack"; document.body.appendChild(st);
+      var fit = function () { var h = st.offsetHeight ? Math.ceil(st.getBoundingClientRect().bottom) + 6 : 0; document.documentElement.style.setProperty("--live-h", h + "px"); };
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(st);
+      window.addEventListener("resize", fit);
+    }
+    return st;
+  }
+  function liveQr(url, title) {   // code QR du lien partagé
+    focusLibs(function () {
+      var dlg = document.getElementById("qrDlg");
+      if (!dlg) {
+        dlg = document.createElement("dialog"); dlg.id = "qrDlg"; dlg.className = "focus-dlg"; dlg.setAttribute("aria-labelledby", "qrTitle");
+        dlg.innerHTML = '<h2 id="qrTitle"></h2><p>Scannez ce code avec un téléphone pour ouvrir le lien.</p><div class="f-qr"><canvas width="10" height="10" aria-label="Code QR du lien"></canvas></div><div class="f-link"><input type="text" readonly aria-label="Lien"><button type="button" class="chip f-copy">Copier</button></div><p class="f-msg" role="status"></p><div class="f-actions"><button type="button" class="btn f-close">Fermer</button></div>';
+        document.body.appendChild(dlg);
+        dlg.querySelector(".f-close").addEventListener("click", function () { dlg.close ? dlg.close() : dlg.removeAttribute("open"); });
+        dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close && dlg.close(); });
+        dlg.querySelector(".f-copy").addEventListener("click", function () {
+          var inp = dlg.querySelector("input"), m = dlg.querySelector(".f-msg");
+          try { navigator.clipboard.writeText(inp.value).then(function () { m.textContent = "Lien copié."; }, function () { inp.select(); m.textContent = "Sélectionné : copiez-le (Ctrl+C)."; }); } catch (e) { inp.select(); m.textContent = "Sélectionné : copiez-le (Ctrl+C)."; }
+        });
+      }
+      dlg.querySelector("h2").textContent = title || "Code QR";
+      dlg.querySelector("input").value = url; dlg.querySelector(".f-msg").textContent = "";
+      try { QR.draw(dlg.querySelector("canvas"), url, { scale: 6, ecl: "M" }); } catch (e) { dlg.querySelector(".f-msg").textContent = "Impossible de créer le code."; }
+      if (!dlg.open) { try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); } }
+    });
+  }
   function liveSay(t) {
     if (live.bar) { live.bar.textContent = t; return; }
-    if (!live.toast) { live.toast = document.createElement("div"); live.toast.className = "live-host toast"; live.toast.setAttribute("role", "status"); document.body.appendChild(live.toast); }
+    if (!live.toast) { live.toast = document.createElement("div"); live.toast.className = "live-host toast"; live.toast.setAttribute("role", "status"); liveStack().appendChild(live.toast); }
     clearTimeout(live.tt); live.toast.textContent = t; live.toast.hidden = !t;
     if (t) live.tt = setTimeout(function () { live.toast.hidden = true; }, 3500);
   }
@@ -2446,13 +2476,18 @@
     var lb = document.createElement("label"); lb.className = "live-opt"; var cb = document.createElement("input"); cb.type = "checkbox";
     cb.addEventListener("change", function () { live.shareStats = cb.checked; live.statKey = ""; liveCount(); try { var cur = JSON.parse(sessionStorage.getItem("minuteur-direct") || "{}"); cur.stats = cb.checked; sessionStorage.setItem("minuteur-direct", JSON.stringify(cur)); } catch (e) {} });
     lb.appendChild(cb); lb.appendChild(document.createTextNode(" Montrer aux participants")); live.chip.appendChild(lb);
+    var qb = document.createElement("button"); qb.type = "button"; qb.className = "live-stop"; qb.textContent = "Code QR";
+    qb.addEventListener("click", function () { liveQr(liveUrl(), "Code QR du partage en direct"); }); live.chip.appendChild(qb);
     var st = document.createElement("button"); st.type = "button"; st.className = "live-stop"; st.textContent = "Arrêter"; st.addEventListener("click", liveStop);
-    live.chip.appendChild(st); document.body.appendChild(live.chip);
+    live.chip.appendChild(st); liveStack().appendChild(live.chip);
   }
   function liveUrl() { return location.origin + "/#live=" + live.topic; }
   function cdCopy() {
     var url = cd.ev === "date" && cd.date ? location.origin + "/compte-a-rebours/#cd=" + cd.date + (cd.name ? "&n=" + encodeURIComponent(cd.name) : "") : location.origin + location.pathname;
-    function ok() { liveSay("Lien du compte à rebours copié."); }
+    function ok() {
+      liveSay("Lien du compte à rebours copié.");
+      if (live.toast) { var q = document.createElement("button"); q.type = "button"; q.className = "live-stop"; q.textContent = "Code QR"; q.addEventListener("click", function () { liveQr(url, "Code QR du compte à rebours"); }); live.toast.appendChild(q); clearTimeout(live.tt); live.tt = setTimeout(function () { live.toast.hidden = true; }, 9000); }
+    }
     function fb() { var t = document.createElement("textarea"); t.value = url; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) { window.prompt("Copiez ce lien :", url); } t.remove(); }
     try { navigator.clipboard.writeText(url).then(ok, fb); } catch (e) { fb(); }
   }
@@ -2534,13 +2569,13 @@
     document.addEventListener("click", function (e) { if (!(e.target.closest && e.target.closest("#fsBtn, #fsCorner, #exitBtn, #viewPhone, .focus-dlg"))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     document.addEventListener("keydown", function (e) { if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key !== "Tab" && e.key !== "f" && e.key !== "F" && e.key !== "Escape") { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     document.addEventListener("dblclick", function (e) { e.stopImmediatePropagation(); e.preventDefault(); }, true);
-    live.bar = document.createElement("div"); live.bar.className = "live-bar"; live.bar.setAttribute("role", "status"); live.bar.textContent = "Connexion au minuteur partagé…"; document.body.appendChild(live.bar);
+    live.bar = document.createElement("div"); live.bar.className = "live-bar"; live.bar.setAttribute("role", "status"); live.bar.textContent = "Connexion au minuteur partagé…"; liveStack().appendChild(live.bar);
     liveLib(function () {
       live.topic = hm[1];
       live.listener = MinuteurLink.listen(live.topic, function (m) {
         if (m && m.f === "lvr") { setTimeout(function () { liveReport(false); }, Math.random() * 1800); return; }
         if (m && m.f === "lvs") {
-          if (!live.stats) { live.stats = document.createElement("div"); live.stats.className = "live-bar stats"; live.stats.setAttribute("role", "status"); document.body.appendChild(live.stats); }
+          if (!live.stats) { live.stats = document.createElement("div"); live.stats.className = "live-bar stats"; live.stats.setAttribute("role", "status"); liveStack().appendChild(live.stats); }
           liveFill(live.stats, liveStatLines({ n: +m.n || 0, w: +m.w || 0, am: +m.am || 0, ad: +m.ad || 0, ps: +m.ps || 0, pu: +m.pu || 0 }));
           return;
         }

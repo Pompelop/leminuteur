@@ -703,3 +703,13 @@ body.fs .share-corner, body.live-view .share-corner, body.embed .share-corner, b
   .live-host:not(.toast), .live-bar:not(.stats) { top: calc(60px + env(safe-area-inset-top, 0px)); }
   .live-host.toast, .live-bar.stats { top: calc(88px + env(safe-area-inset-top, 0px)); }
 }
+
+/* Pile d'indications du partage : chaque ligne s'empile sous la précédente */
+.live-stack { position: fixed; z-index: 15; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: min(560px, calc(100vw - 340px)); pointer-events: none; }
+.live-stack > .live-host, .live-stack > .live-bar { position: static !important; transform: none !important; top: auto !important; left: auto !important; max-width: 100%; width: auto; margin: 0; }
+.live-stack > [hidden] { display: none !important; }
+@media (max-width: 760px) { .live-stack { top: calc(60px + env(safe-area-inset-top, 0px)); max-width: 92vw; } }
+body:not(.fs) .stage { padding-top: max(54px, calc(var(--live-h, 0px) + 8px)); }
+body.fs .stage { padding-top: max(8px, calc(var(--live-h, 0px) + 8px)); }
+.live-host.toast .live-stop { pointer-events: auto; }
+@media (max-width: 400px) { .burger > span { display: none; } }
