@@ -2363,6 +2363,7 @@
     }
     if (!force && k === live.key) return;
     live.key = k; MinuteurLink.send(live.topic, o, liveErr);
+    try { sessionStorage.setItem("minuteur-direct", JSON.stringify({ topic: live.topic, stats: !!live.shareStats, o: o })); } catch (e) {}
   }
   function liveErr(code) {
     if (!live.host) return;
@@ -2429,7 +2430,8 @@
   function liveStop() {
     if (live.host && window.MinuteurLink) MinuteurLink.send(live.topic, { f: "lv", s: "end" });
     if (live.listener) live.listener.close(); clearInterval(live.hb); clearInterval(live.cc); live.fail = false;
-    live.host = false; live.listener = null; live.topic = ""; live.seen = {}; live.shareStats = false; live.statKey = ""; if (live.chip) live.chip.hidden = true;
+    live.host = false; live.listener = null; live.topic = ""; live.seen = {}; live.shareStats = false; live.statKey = "";
+    try { sessionStorage.removeItem("minuteur-direct"); } catch (e) {} if (live.chip) live.chip.hidden = true;
     liveLabel(); liveSay("");
   }
   function liveCopy(url) {
@@ -2442,7 +2444,7 @@
     live.chip = document.createElement("div"); live.chip.className = "live-host"; live.chip.setAttribute("role", "status");
     live.chipTxt = document.createElement("div"); live.chip.appendChild(live.chipTxt);
     var lb = document.createElement("label"); lb.className = "live-opt"; var cb = document.createElement("input"); cb.type = "checkbox";
-    cb.addEventListener("change", function () { live.shareStats = cb.checked; live.statKey = ""; liveCount(); });
+    cb.addEventListener("change", function () { live.shareStats = cb.checked; live.statKey = ""; liveCount(); try { var cur = JSON.parse(sessionStorage.getItem("minuteur-direct") || "{}"); cur.stats = cb.checked; sessionStorage.setItem("minuteur-direct", JSON.stringify(cur)); } catch (e) {} });
     lb.appendChild(cb); lb.appendChild(document.createTextNode(" Montrer aux participants")); live.chip.appendChild(lb);
     var st = document.createElement("button"); st.type = "button"; st.className = "live-stop"; st.textContent = "Arrêter"; st.addEventListener("click", liveStop);
     live.chip.appendChild(st); document.body.appendChild(live.chip);
@@ -2458,15 +2460,56 @@
     if (live.viewer || hr.on && !cd.on) return;
     if (cd.on) { cdCopy(); return; }
     if (live.host) { liveCopy(liveUrl()); return; }
-    liveLib(function () {
-      live.topic = MinuteurLink.newTopic(); live.host = true; live.key = ""; live.seen = {}; live.fail = false;
-      liveChip();
-      live.listener = MinuteurLink.listen(live.topic, liveHostMsg);
-      live.hb = setInterval(function () { liveSync(true); }, 300000);
-      live.cc = setInterval(liveCount, 15000);
-      liveCount(); liveCopy(liveUrl()); liveSync(true);
-    });
+    liveLib(function () { liveBegin(MinuteurLink.newTopic(), false); });
   }
+  /* Démarre (ou reprend après une actualisation) le partage : le code du canal est gardé dans l'onglet, pour que le lien reste le même. */
+  function liveRestore(o) {   // remet le minuteur ou le chronomètre dans l'état où il était avant l'actualisation
+    if (!o || typeof o !== "object" || !o.t || Date.now() - o.t > 43200000) return;
+    var gone = Date.now() - o.t;
+    if (o.k === "sw") {
+      if (!sw.on) return;
+      clearInterval(sw.timer);
+      sw.state = o.s === "running" || o.s === "paused" ? o.s : "idle";
+      sw.acc = Math.max(0, (+o.el || 0) + (sw.state === "running" ? gone : 0)); sw.t0 = Date.now();
+      swOpt.cs = o.cs !== false;
+      sw.laps = (o.laps || []).slice(0, 30).map(function (l) { return { n: +l.n || 0, lap: +l.lap || 0, total: +l.total || 0 }; });
+      renderLaps();
+      if (sw.state === "running") sw.timer = setInterval(swRender, 40);
+      swRender(); return;
+    }
+    if (o.k !== "tm" || sw.on) return;
+    clearInterval(tick);
+    total = Math.max(0, +o.total || 0); remaining = Math.max(0, +o.rem || 0);
+    state = o.s === "running" || o.s === "paused" || o.s === "done" ? o.s : "idle";
+    if (state === "running") {
+      remaining = Math.max(0, remaining - gone);
+      if (remaining <= 0) { state = "done"; remaining = 0; }
+      else { endAt = Date.now() + remaining; tick = setInterval(loop, 200); }
+    }
+    if (typeof o.lab === "string") titleEl.value = o.lab.slice(0, 40);
+    try { durEl.value = fmtDur(total); } catch (e) {}
+    render();
+  }
+  function liveBegin(topic, resumed) {
+    live.topic = topic; live.host = true; live.key = ""; live.seen = {}; live.fail = false;
+    try { sessionStorage.setItem("minuteur-direct", JSON.stringify({ topic: topic, stats: !!live.shareStats })); } catch (e) {}
+    liveChip();
+    live.listener = MinuteurLink.listen(live.topic, liveHostMsg);
+    live.hb = setInterval(function () { liveSync(true); }, 300000);
+    live.cc = setInterval(liveCount, 15000);
+    liveCount(); liveSync(true);
+    if (resumed) liveSay("Partage repris : le lien reste le même."); else liveCopy(liveUrl());
+  }
+  (function () {   // actualisation de la page de l'organisateur : le partage reprend tout seul
+    var st = null; try { st = JSON.parse(sessionStorage.getItem("minuteur-direct") || "null"); } catch (e) {}
+    if (!st || !/^mnt-[A-Za-z0-9_-]{22}$/.test(st.topic || "") || /^#live=/.test(location.hash) || /^\/embed(\/|$)/.test(location.pathname)) return;
+    liveLib(function () {
+      if (live.viewer || live.host) return;
+      live.shareStats = !!st.stats; liveRestore(st.o); liveBegin(st.topic, true);
+      MinuteurLink.send(st.topic, { f: "lvr", t: Date.now() });
+      if (live.chip && live.shareStats) { var cb = live.chip.querySelector("input"); if (cb) cb.checked = true; }
+    });
+  })();
   (function () {
     var sb = document.createElement("button"); sb.type = "button"; sb.id = "shareCorner"; sb.className = "fs-corner share-corner";
     sb.setAttribute("aria-label", "Partager"); sb.title = "Partager";
@@ -2486,6 +2529,7 @@
     liveLib(function () {
       live.topic = hm[1];
       live.listener = MinuteurLink.listen(live.topic, function (m) {
+        if (m && m.f === "lvr") { setTimeout(function () { liveReport(false); }, Math.random() * 1800); return; }
         if (m && m.f === "lvs") {
           if (!live.stats) { live.stats = document.createElement("div"); live.stats.className = "live-bar stats"; live.stats.setAttribute("role", "status"); document.body.appendChild(live.stats); }
           liveFill(live.stats, liveStatLines({ n: +m.n || 0, w: +m.w || 0, am: +m.am || 0, ad: +m.ad || 0, ps: +m.ps || 0, pu: +m.pu || 0 }));

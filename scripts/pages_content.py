@@ -546,6 +546,7 @@ USAGES = [
       <li>Le partage dure tant que <strong>la page de l'organisateur reste ouverte</strong>. Si vous la fermez, le partage s'arrête.</li>
       <li>Le lien contient un code aléatoire : <strong>toute personne qui l'a peut regarder</strong>. Ne le publiez pas si vous voulez le garder privé.</li>
       <li>Si une personne arrive en retard, elle voit directement l'état actuel du minuteur.</li>
+      <li>Si vous <strong>actualisez</strong> votre page, le partage reprend tout seul avec le même lien, et le minuteur retrouve son état. Cela marche dans le même onglet : si vous le fermez, relancez le partage.</li>
       <li>Un compte à rebours jusqu'à une date (Noël, un examen, un voyage) se partage aussi : le lien contient la date et le nom.</li>
     </ul>""",
       [("Comment avoir un minuteur partagé avec un ami ?", "Réglez la durée, cliquez sur le bouton Partager en haut à droite, puis envoyez le lien copié. Votre ami voit le même minuteur, en direct, sans compte."),
