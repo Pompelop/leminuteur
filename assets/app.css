@@ -713,3 +713,17 @@ body:not(.fs) .stage { padding-top: max(54px, calc(var(--live-h, 0px) + 8px)); }
 body.fs .stage { padding-top: max(8px, calc(var(--live-h, 0px) + 8px)); }
 .live-host.toast .live-stop { pointer-events: auto; }
 @media (max-width: 400px) { .burger > span { display: none; } }
+
+/* Enluminure, compte à rebours : seuls les chiffres gardent la calligraphie ; les mots (semaines, jours, h, min, s) restent en lettres nettes */
+@font-face { font-family: "EnlumDigits"; src: url("enluminure.woff") format("woff"); font-weight: 400; font-display: swap; unicode-range: U+0030-003A; }
+body.cd[data-style="enlum"] .digits { font-family: "EnlumDigits", var(--font); font-style: normal; }
+body.cd[data-style="enlum"] .cdwrap .cdl, body.cd[data-style="enlum"] .cdwrap .cdt { font-family: var(--font); text-transform: none; letter-spacing: 0.04em; color: var(--muted); }
+body.cd[data-style="enlum"] .cdwrap .cdl { font-size: 0.2em; } body.cd[data-style="enlum"] .cdwrap .cdt { font-size: 0.24em; }
+body.cd[data-style="enlum"] .digits { font-size: calc(var(--d) * 0.3); }
+body.cd[data-style="enlum"] .digits.long { font-size: calc(var(--d) * 0.14); }
+body.fs.cd[data-style="enlum"] .digits { font-size: calc(var(--d) * 0.36); }
+
+/* Flip : à plat, sans dégradé, sans ombre ni reflet */
+.fc { box-shadow: none; background: #17181b; }
+.fh.t, .fh.ft, .fh.bt, .fh.fb { background: #17181b; }
+.fc::after { background: #0c0d0f; height: max(2px, 0.02em); }
