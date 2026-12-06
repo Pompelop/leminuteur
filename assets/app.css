@@ -684,7 +684,6 @@ body.live-view .title-input, body.live-view .dial, body.live-view #digits { poin
 .live-host .live-stop { pointer-events: auto; margin-left: 10px; font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 1px solid var(--line, rgba(128,128,128,.4)); border-radius: 999px; padding: 1px 10px; cursor: pointer; }
 .live-host .live-stop:hover { color: var(--fg); }
 .live-host.toast { top: calc(40px + env(safe-area-inset-top, 0px)); }
-.share-corner { right: max(60px, calc(env(safe-area-inset-right, 0px) + 52px)); }
 body.fs .share-corner, body.live-view .share-corner, body.embed .share-corner, body.hr:not(.cd) .share-corner { display: none !important; }
 .live-host .live-opt { pointer-events: auto; margin-left: 10px; cursor: pointer; font-size: 12px; }
 .live-host .live-opt input { vertical-align: -2px; margin: 0 2px 0 0; accent-color: currentColor; }
@@ -700,3 +699,7 @@ body.fs .share-corner, body.live-view .share-corner, body.embed .share-corner, b
 .live-bar.stats { text-align: left; }
 .live-bar.stats .l-head { font-weight: 600; color: var(--fg); }
 .live-host .live-opt, .live-host .live-stop { margin: 6px 10px 0 0; display: inline-block; }
+@media (max-width: 560px) {
+  .live-host:not(.toast), .live-bar:not(.stats) { top: calc(60px + env(safe-area-inset-top, 0px)); }
+  .live-host.toast, .live-bar.stats { top: calc(88px + env(safe-area-inset-top, 0px)); }
+}

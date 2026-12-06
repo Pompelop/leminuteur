@@ -2515,6 +2515,15 @@
     sb.setAttribute("aria-label", "Partager"); sb.title = "Partager";
     sb.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>';
     document.body.appendChild(sb); sb.addEventListener("click", shareClick);
+    // placé à gauche du bouton « fenêtre flottante » s'il est affiché, sinon juste à gauche du plein écran
+    function placeShare() {
+      var pb = document.getElementById("pipCorner"), step = pb && !pb.hidden ? 92 : 46;
+      sb.style.right = "calc(max(12px, env(safe-area-inset-right, 0px)) + " + step + "px)";
+    }
+    placeShare();
+    var pbe = document.getElementById("pipCorner");
+    if (pbe && window.MutationObserver) new MutationObserver(placeShare).observe(pbe, { attributes: true, attributeFilter: ["hidden", "style", "class"] });
+    window.addEventListener("resize", placeShare);
     var hm = /^#live=(mnt-[A-Za-z0-9_-]{22})$/.exec(location.hash);
     if (!hm) return;
     var vid = Math.random().toString(36).slice(2, 12);
