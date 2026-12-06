@@ -212,6 +212,22 @@ def dur_tags(d):
     return out
 
 
+def conv(val):
+    mm, _, ss = val.partition(",")
+    sec = int(mm or 0) * 60 + (int(ss) if ss else 0)
+    def f(x, nd=0):
+        t = f"{x:,.{nd}f}".replace(",", " ").replace(".", ",")
+        return t.rstrip("0").rstrip(",") if nd else t
+    out = [] if (sec < 60) else [f"En secondes : <strong>{f(sec)} s</strong>"]
+    if sec >= 3600:
+        out.append(f"En minutes : <strong>{f(sec / 60, 2)} min</strong>")
+    if sec < 60:
+        out.append(f"En secondes : <strong>{f(sec)} s</strong>")
+    out.append(f"En millisecondes : <strong>{f(sec * 1000)} ms</strong>")
+    out.append(f"En heures : <strong>{f(sec / 3600, 3)} h</strong>" + (f", soit {f(sec / 36, 1)} % d'une heure" if sec < 3600 else ""))
+    return out
+
+
 for d in DURATIONS:
     n = d["name"]
     howto = (f"Cette page ouvre le minuteur déjà réglé sur {n} : appuyez sur Démarrer (ou sur la barre d'espace). "
@@ -223,7 +239,10 @@ for d in DURATIONS:
 {lis(d['uses'])}
 
     <h2>{d['tip'][0]}</h2>
-    <p>{d['tip'][1]}</p>"""
+    <p>{d['tip'][1]}</p>
+
+    <h2>Équivalences d'un minuteur de {n}</h2>
+{lis(conv(d['val']))}"""
     faq = [(f"Comment régler un minuteur de {n} ?",
             f"Il est déjà réglé : la page affiche {d['clock']}. Il suffit d'appuyer sur Démarrer. Pour changer la durée, tapez-la dans le champ « min » et validez avec Entrée.")] + d["faq"]
     title = d.get("title") or f"Minuteur {n} en ligne gratuit, sans inscription"

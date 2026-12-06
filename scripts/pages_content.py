@@ -225,6 +225,27 @@ DURATIONS = [
       [("Comment taper 1h30 dans le champ ?", "Tapez <strong>90</strong> : le champ est en minutes. Le temps s'affichera en 1:30:00.")],
       "Minuteur 90 minutes (1h30) en ligne : sieste, match, session de travail. Compte à rebours gratuit, plein écran.",
       tags=["minuteur 1h30", "minuteur 1 h 30", "timer 90 minutes"], title="Minuteur 90 minutes (1h30) en ligne : gratuit"),
+    D("9-minutes", "9", "9 minutes", "m", "09:00", "un report d'alarme, une cuisson courte ou un court exercice.",
+      "Neuf minutes : la durée classique d'un report d'alarme, d'une cuisson courte ou d'un court exercice.",
+      ["Se redonner neuf minutes avant de se lever, comme un report d'alarme.", "Cuire des pâtes fines ou un œuf mollet bien cuit.", "Faire un exercice, un gainage ou une série d'étirements.", "Tenir un tour de parole ou une courte présentation."],
+      ("Astuce", "Pour une durée un peu plus longue ou plus courte, tapez simplement le nombre de minutes dans le champ : 9,30 donne 9 minutes 30."),
+      [("Pourquoi 9 minutes ?", "C'est la durée de report des alarmes de nombreux réveils : un minuteur de 9 minutes reproduit ce petit délai avant de se lever.")],
+      "Minuteur 9 minutes en ligne : report d'alarme, cuisson courte, exercice. Compte à rebours gratuit, plein écran, sans inscription.",
+      tags=["minuteur 9 min", "timer 9 minutes", "report d'alarme minuteur"]),
+    D("35-minutes", "35", "35 minutes", "m", "35:00", "un épisode de série, un cours court ou une séance d'exercice.",
+      "Trente-cinq minutes : un épisode de série, un cours court ou une séance de travail un peu plus longue qu'un pomodoro.",
+      ["Limiter un épisode de série ou un temps d'écran.", "Faire une séance de sport ou de yoga.", "Réviser un chapitre en un bloc.", "Cuire un gratin, un gâteau ou des légumes au four."],
+      ("Astuce", "Passez en plein écran (touche F) et posez l'appareil à portée de vue : le temps reste lisible de loin."),
+      [("Le minuteur sonne-t-il à la fin des 35 minutes ?", "Oui, une sonnerie retentit à la fin, à condition que le son de l'appareil soit activé et que la page reste ouverte.")],
+      "Minuteur 35 minutes en ligne : séance de sport, épisode, révision, cuisson au four. Compte à rebours gratuit, plein écran, sans inscription.",
+      tags=["minuteur 35 min", "timer 35 minutes"]),
+    D("3-heures", "180", "3 heures", "h", "3:00:00", "un examen long, un film, un trajet ou une cuisson lente.",
+      "Trois heures : un examen long, un film, un trajet ou une longue cuisson.",
+      ["Surveiller une épreuve longue ou un concours.", "Regarder un film ou une série sans perdre la notion du temps.", "Cuire un rôti, un pot-au-feu ou un plat mijoté.", "Bloquer un long après-midi de travail ou de révision."],
+      ("Astuce", "Pour une durée aussi longue, gardez l'appareil branché et la page ouverte. Un minuteur de 3 heures se règle aussi en tapant <strong>180</strong> dans le champ."),
+      [("Le minuteur reste-t-il juste pendant trois heures ?", "Oui. Le temps est calculé à partir de l'heure de votre appareil, donc il ne dérive pas si le navigateur ralentit l'onglet. Évitez la mise en veille de l'ordinateur.")],
+      "Minuteur 3 heures en ligne (180 minutes) : examen long, film, cuisson lente. Compte à rebours gratuit, plein écran, sans inscription.",
+      tags=["minuteur 180 minutes", "minuteur 3h", "timer 3 heures"], title="Minuteur 3 heures (180 minutes) en ligne gratuit"),
     D("2-heures", "120", "2 heures", "h", "2:00:00", "un examen, un long travail ou une cuisson lente.",
       "Deux heures : un examen, un devoir surveillé, une longue session de travail ou une cuisson lente.",
       ["Surveiller un examen ou un devoir surveillé de deux heures.", "Faire une longue session de travail ou de création.", "Cuire un plat mijoté ou un rôti à basse température.", "Suivre le temps d'un trajet, d'une réunion ou d'un atelier."],
@@ -534,6 +555,87 @@ USAGES = [
        ("Peut-on partager un chronomètre ou un compte à rebours ?", "Oui. Le chronomètre se partage en direct de la même façon, et un compte à rebours se partage avec un lien qui contient la date et le nom.")],
       ["minuteur partagé", "minuteur en direct", "minuteur synchronisé", "minuteur à plusieurs", "pomodoro à deux", "pomodoro en groupe", "travailler en couple", "travailler entre amis", "travailler à distance ensemble", "body doubling", "étudier ensemble à distance", "minuteur télétravail", "minuteur en ligne gratuit sans inscription", "partager un minuteur"],
       "un lien, et chacun voit le même minuteur en direct.", attrs='data-default-min="25"'),
+    U("minuteur-jeux", "Minuteur jeux",
+      "Minuteur jeux de société et débats : compte à rebours gratuit",
+      "Minuteur en ligne pour jeux de société, quiz, débats et soirées entre amis : un compte à rebours bien visible. Gratuit, sans inscription.",
+      "Minuteur pour jeux de société et débats",
+      """    <p>Pour un jeu de société, un quiz ou un débat, un minuteur bien visible évite les discussions sur le temps qui reste. Réglez la durée, mettez la page en plein écran sur la télé ou la tablette posée au milieu de la table, et lancez.</p>
+
+    <h2>Durées courantes</h2>
+    <p class="durees">
+      <a href="/minuteurs/30-secondes/">30 secondes</a>
+      <a href="/minuteurs/1-minute/">1 minute</a>
+      <a href="/minuteurs/2-minutes/">2 minutes</a>
+      <a href="/minuteurs/3-minutes/">3 minutes</a>
+      <a href="/minuteurs/5-minutes/">5 minutes</a>
+    </p>
+
+    <h2>Idées d'usage</h2>
+    <ul>
+      <li><strong>Jeux de dessin ou de mime</strong> : 1 minute par tour.</li>
+      <li><strong>Quiz et blind test</strong> : 20 à 30 secondes par question.</li>
+      <li><strong>Débat ou prise de parole</strong> : 2 à 3 minutes par intervenant.</li>
+      <li><strong>Jeux d'ambiance et défis</strong> : 30 secondes à 2 minutes.</li>
+      <li><strong>Sabliers à remplacer</strong> : un décompte lisible depuis tout le salon.</li>
+    </ul>
+    <p>Appuyez sur la <kbd>barre d'espace</kbd> pour lancer ou arrêter sans toucher la souris. Pour un joueur à distance, le <a href="/minuteur-partage/">minuteur partagé en direct</a> affiche le même temps sur son écran.</p>""",
+      [("Quel minuteur pour un jeu de société ?", "Un compte à rebours de 30 secondes à 3 minutes, en plein écran, avec une sonnerie à la fin. Cette page s'ouvre sans compte ni installation."),
+       ("Peut-on jouer à distance avec le même minuteur ?", "Oui : le minuteur partagé en direct envoie un lien, et chaque joueur voit le même temps sur son écran.")],
+      ["minuteur jeux de société", "minuteur jeu", "minuteur quiz", "minuteur débat", "minuteur soirée", "minuteur blind test", "timer jeu"],
+      "un compte à rebours bien visible pour les jeux, quiz et débats.", attrs='data-default-min="1"'),
+    U("minuteur-reunion", "Minuteur réunion",
+      "Minuteur pour réunion et prise de parole : gratuit, en plein écran",
+      "Minuteur de réunion en ligne : tours de parole, stand-up de 15 minutes, présentation. Compte à rebours en plein écran, gratuit, sans inscription.",
+      "Minuteur pour réunion et prise de parole",
+      """    <p>Une réunion qui déborde, c'est du temps perdu pour tout le monde. Un minuteur affiché à l'écran garde le groupe sur son rythme : point rapide, tour de parole, présentation ou atelier.</p>
+
+    <h2>Durées courantes</h2>
+    <p class="durees">
+      <a href="/minuteurs/2-minutes/">2 minutes</a>
+      <a href="/minuteurs/5-minutes/">5 minutes</a>
+      <a href="/minuteurs/10-minutes/">10 minutes</a>
+      <a href="/minuteurs/15-minutes/">15 minutes</a>
+      <a href="/minuteurs/30-minutes/">30 minutes</a>
+    </p>
+
+    <h2>Idées d'usage</h2>
+    <ul>
+      <li><strong>Stand-up quotidien</strong> : 15 minutes maximum, debout.</li>
+      <li><strong>Tour de parole</strong> : 1 à 2 minutes par personne.</li>
+      <li><strong>Présentation</strong> : voir aussi le <a href="/chronometre/">chronomètre</a> pour savoir combien de temps vous avez pris.</li>
+      <li><strong>Brainstorming</strong> : 5 à 10 minutes d'idées, sans filtre, puis tri.</li>
+      <li><strong>Réunion à distance</strong> : partagez le <a href="/minuteur-partage/">minuteur en direct</a> dans la conversation, chacun voit le même temps.</li>
+    </ul>
+    <p>En plein écran (touche <kbd>F</kbd>), le temps restant est lisible de loin, y compris en salle de réunion.</p>""",
+      [("Quel minuteur pour une réunion à distance ?", "Utilisez le minuteur partagé en direct : vous envoyez un lien dans la visio, et tous les participants voient le même compte à rebours."),
+       ("Comment limiter les tours de parole ?", "Réglez une durée courte, par exemple 2 minutes, et relancez le minuteur à chaque personne avec la barre d'espace.")],
+      ["minuteur réunion", "minuteur prise de parole", "minuteur présentation", "minuteur stand-up", "minuteur brainstorming", "minuteur visio", "timer réunion"],
+      "tours de parole, stand-up et présentations.", attrs='data-default-min="15"'),
+    U("minuteur-pates", "Minuteur pâtes",
+      "Minuteur pâtes en ligne : cuisson al dente, de 8 à 12 minutes",
+      "Minuteur de cuisson des pâtes en ligne : 8 à 12 minutes selon la forme, avec sonnerie. Gratuit, sans inscription, sans téléchargement.",
+      "Minuteur pâtes",
+      """    <p>Les pâtes passent vite de « al dente » à « trop cuites ». Lancez le minuteur dès que l'eau bout et que les pâtes sont dans la casserole.</p>
+
+    <h2>Temps de cuisson indicatifs</h2>
+    <ul>
+      <li><a href="/minuteurs/8-minutes/">8 minutes</a> : spaghetti, tagliatelles fines, penne (selon la marque).</li>
+      <li><a href="/minuteurs/10-minutes/">10 minutes</a> : la plupart des pâtes courtes (fusilli, farfalle).</li>
+      <li><a href="/minuteurs/12-minutes/">12 minutes</a> : pâtes complètes, grosses pâtes.</li>
+    </ul>
+    <p>Fiez-vous d'abord au temps indiqué sur l'emballage, et goûtez une minute avant la fin.</p>
+
+    <h2>Conseils</h2>
+    <ul>
+      <li>Salez l'eau bouillante, et ne couvrez pas pour éviter les débordements.</li>
+      <li>Réglez le minuteur sur une minute de moins que la cuisson indiquée pour goûter.</li>
+      <li>Gardez le son activé : la sonnerie retentit même si vous êtes dans une autre pièce, tant que la page reste ouverte.</li>
+    </ul>
+    <p>Pour d'autres cuissons, voir le <a href="/minuteur-cuisine/">minuteur cuisine</a> et le <a href="/minuteur-oeuf/">minuteur œuf</a>.</p>""",
+      [("Combien de temps cuisent les pâtes ?", "En général entre 8 et 12 minutes dans l'eau bouillante, selon la forme et la marque. Suivez le temps de l'emballage et goûtez une minute avant."),
+       ("Quand lancer le minuteur ?", "Quand l'eau bout à nouveau après avoir plongé les pâtes. C'est à ce moment que démarre le temps de cuisson indiqué.")],
+      ["minuteur pâtes", "minuteur cuisson pâtes", "temps de cuisson pâtes minuteur", "timer pâtes", "minuteur spaghetti", "minuteur pâtes al dente"],
+      "cuisson des pâtes, de 8 à 12 minutes.", attrs='data-default-min="10"'),
     U("minuteur-classe", "Minuteur classe",
       "Minuteur pour la classe : compte à rebours en plein écran",
       "Minuteur de classe en ligne pour les enseignants : projetez un compte à rebours lisible, avec des décors adaptés. Gratuit, sans compte.",
