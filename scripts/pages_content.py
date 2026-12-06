@@ -295,6 +295,8 @@ USAGES = [
       <li>Après quatre cycles, prenez une pause plus longue, de 15 à 30 minutes.</li>
     </ol>
 
+    <p>Envie de travailler à deux ou entre amis, à distance ? Voyez le <a href="/minuteur-partage/">minuteur partagé en direct</a> : un lien, et tout le monde voit le même pomodoro.</p>
+
     <h2>Les réglages qui aident</h2>
     <ul>
       <li><strong>Mode avancé</strong> : le modèle « Pomodoro 25/5 » est prêt, et vous pouvez le modifier (par exemple 30/5 ou 50/10).</li>
@@ -485,6 +487,52 @@ USAGES = [
        ("Que se passe-t-il si l'ordinateur se met en veille ?", "Désactivez la mise en veille pendant l'examen et gardez la page ouverte, pour que la sonnerie retentisse à l'heure.")],
       ["minuteur examen", "minuteur devoir surveillé", "minuteur contrôle", "minuteur oral", "minuteur concours", "minuteur épreuve", "minuteur bac"],
       "un grand compte à rebours en plein écran pour un devoir surveillé.", attrs='data-default-min="60"'),
+    U("minuteur-partage", "Minuteur partagé en direct",
+      "Minuteur partagé en direct : travailler ensemble à distance",
+      "Minuteur partagé en direct : envoyez un lien, chacun voit le même minuteur. Pour travailler à deux, entre amis ou à distance. Gratuit, sans inscription.",
+      "Minuteur partagé en direct",
+      """    <p>Un seul minuteur, plusieurs écrans. Vous démarrez le minuteur, vous envoyez un lien, et chaque personne qui l'ouvre voit <strong>le même temps, en direct</strong> : pour travailler à deux, réviser entre amis, ou garder le même rythme en équipe à distance. Pas de compte, rien à installer.</p>
+
+    <h2>Comment partager un minuteur en direct</h2>
+    <ol>
+      <li><strong>Réglez le minuteur</strong> sur cette page : 25 minutes pour un pomodoro, 50 pour une séance de révision, ou la durée de votre choix.</li>
+      <li>Cliquez sur le bouton <strong>Partager</strong> en haut à droite, à côté du plein écran. Le lien est copié automatiquement.</li>
+      <li><strong>Envoyez le lien</strong> par message, e-mail ou dans la conversation de votre appel vidéo.</li>
+      <li>Lancez le minuteur : tout le monde le voit démarrer, passer en pause et se terminer <strong>en même temps</strong>.</li>
+    </ol>
+    <p>Un petit indicateur en haut de l'écran vous montre <strong>combien de personnes sont connectées</strong>. Pour arrêter le partage, cliquez sur « Arrêter » à côté.</p>
+
+    <h2>Ce que voient les personnes qui reçoivent le lien</h2>
+    <ul>
+      <li>Le minuteur de l'organisateur, en grand, qui se met à jour tout seul.</li>
+      <li>Aucun bouton : <strong>elles regardent, mais ne peuvent rien modifier</strong>. Vous gardez la main.</li>
+      <li>Aucune inscription, aucune application : le lien s'ouvre dans le navigateur, sur ordinateur, tablette ou téléphone.</li>
+    </ul>
+
+    <h2>Idées pour travailler ensemble à distance</h2>
+    <ul>
+      <li><strong>Travailler en couple</strong> : chacun de son côté ou chacun dans une pièce, avec le même rythme de travail et de pause.</li>
+      <li><strong>Réviser entre amis</strong> : lancez un pomodoro, travaillez en silence pendant l'appel, puis faites la pause ensemble.</li>
+      <li><strong>Séance de concentration à plusieurs</strong> (le « body doubling ») : travailler en même temps que quelqu'un d'autre aide à se mettre au travail et à y rester.</li>
+      <li><strong>Équipe en télétravail</strong> : un bloc de concentration commun, sans réunion, puis une pause.</li>
+      <li><strong>Cours, atelier, jeu</strong> : le même compte à rebours pour tous les participants, sans se passer l'écran.</li>
+    </ul>
+    <p>Pour un rythme complet travail / pause, voyez aussi le <a href="/minuteur-pomodoro/">minuteur Pomodoro</a>, ou le <a href="/chronometre/">chronomètre</a>, qui se partage de la même façon.</p>
+
+    <h2>Bon à savoir</h2>
+    <ul>
+      <li>Le partage dure tant que <strong>la page de l'organisateur reste ouverte</strong>. Si vous la fermez, le partage s'arrête.</li>
+      <li>Le lien contient un code aléatoire : <strong>toute personne qui l'a peut regarder</strong>. Ne le publiez pas si vous voulez le garder privé.</li>
+      <li>Si une personne arrive en retard, elle voit directement l'état actuel du minuteur.</li>
+      <li>Un compte à rebours jusqu'à une date (Noël, un examen, un voyage) se partage aussi : le lien contient la date et le nom.</li>
+    </ul>""",
+      [("Comment avoir un minuteur partagé avec un ami ?", "Réglez la durée, cliquez sur le bouton Partager en haut à droite, puis envoyez le lien copié. Votre ami voit le même minuteur, en direct, sans compte."),
+       ("Les autres personnes peuvent-elles modifier le minuteur ?", "Non. Elles voient le minuteur en lecture seule : seul l'organisateur peut le démarrer, le mettre en pause ou le régler."),
+       ("Faut-il créer un compte ou installer une application ?", "Non. Le minuteur partagé est gratuit et fonctionne dans le navigateur : il suffit d'ouvrir le lien."),
+       ("Combien de personnes peuvent regarder en même temps ?", "Le site ne fixe pas de limite précise. L'organisateur voit en direct le nombre de personnes connectées."),
+       ("Peut-on partager un chronomètre ou un compte à rebours ?", "Oui. Le chronomètre se partage en direct de la même façon, et un compte à rebours se partage avec un lien qui contient la date et le nom.")],
+      ["minuteur partagé", "minuteur en direct", "minuteur synchronisé", "minuteur à plusieurs", "pomodoro à deux", "pomodoro en groupe", "travailler en couple", "travailler entre amis", "travailler à distance ensemble", "body doubling", "étudier ensemble à distance", "minuteur télétravail", "minuteur en ligne gratuit sans inscription", "partager un minuteur"],
+      "un lien, et chacun voit le même minuteur en direct.", attrs='data-default-min="25"'),
     U("minuteur-classe", "Minuteur classe",
       "Minuteur pour la classe : compte à rebours en plein écran",
       "Minuteur de classe en ligne pour les enseignants : projetez un compte à rebours lisible, avec des décors adaptés. Gratuit, sans compte.",
