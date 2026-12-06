@@ -500,12 +500,13 @@ USAGES = [
       <li><strong>Envoyez le lien</strong> par message, e-mail ou dans la conversation de votre appel vidéo.</li>
       <li>Lancez le minuteur : tout le monde le voit démarrer, passer en pause et se terminer <strong>en même temps</strong>.</li>
     </ol>
-    <p>Un petit indicateur en haut de l'écran vous montre <strong>combien de personnes sont connectées</strong>. Pour arrêter le partage, cliquez sur « Arrêter » à côté.</p>
+    <p>Un petit indicateur en haut de l'écran vous montre <strong>combien de personnes sont connectées</strong>. Il indique aussi combien de personnes sont sur leur téléphone ou ne regardent plus le minuteur, et combien ont posé leur téléphone. Cochez « Montrer aux participants » pour que tout le monde voie ces chiffres. Pour arrêter le partage, cliquez sur « Arrêter » à côté.</p>
 
     <h2>Ce que voient les personnes qui reçoivent le lien</h2>
     <ul>
       <li>Le minuteur de l'organisateur, en grand, qui se met à jour tout seul.</li>
       <li>Aucun bouton : <strong>elles regardent, mais ne peuvent rien modifier</strong>. Vous gardez la main.</li>
+      <li>Sur ordinateur, un bouton <strong>Poser mon téléphone</strong> permet de lier son téléphone : l'organisateur voit qu'il est posé.</li>
       <li>Aucune inscription, aucune application : le lien s'ouvre dans le navigateur, sur ordinateur, tablette ou téléphone.</li>
     </ul>
 

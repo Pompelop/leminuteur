@@ -686,3 +686,10 @@ body.live-view .title-input, body.live-view .dial, body.live-view #digits { poin
 .live-host.toast { top: calc(40px + env(safe-area-inset-top, 0px)); }
 .share-corner { right: max(60px, calc(env(safe-area-inset-right, 0px) + 52px)); }
 body.fs .share-corner, body.live-view .share-corner, body.embed .share-corner, body.hr:not(.cd) .share-corner { display: none !important; }
+.live-host .live-opt { pointer-events: auto; margin-left: 10px; cursor: pointer; font-size: 12px; }
+.live-host .live-opt input { vertical-align: -2px; margin: 0 2px 0 0; accent-color: currentColor; }
+.live-bar.stats { top: calc(34px + env(safe-area-inset-top, 0px)); font-size: 12px; }
+.view-phone { position: fixed; z-index: 20; top: calc(12px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); font: inherit; font-size: 13px; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+.view-phone:hover { color: var(--fg); border-color: var(--line, rgba(128,128,128,.4)); }
+.live-host { white-space: normal; width: max-content; max-width: min(88vw, 560px); line-height: 1.5; }
+.live-host:not(.toast) { top: calc(8px + env(safe-area-inset-top, 0px)); }

@@ -1466,6 +1466,7 @@
   function focusSetPhone(p) {
     if (p === focus.phone) { focusUi(); return; }
     var was = focus.phone; focus.phone = p;
+    if (live.viewer) { focusUi(); liveReport(false); return; }   // spectateur : on signale seulement l'état du téléphone
     if (p === "on" && was !== "on") {   // téléphone rallumé : le minuteur s'arrête
       if (sw.on) { if (sw.state === "running") { swToggle(); focus.auto = true; try { play("bip"); } catch (e) {} } }
       else if (state === "running") { pause(); focus.auto = true; try { play("bip"); } catch (e) {} }
@@ -1521,7 +1522,7 @@
       var dlg = document.createElement("dialog"); dlg.className = "focus-dlg"; dlg.setAttribute("aria-labelledby", "fTitle");
       dlg.innerHTML =
         '<h2 id="fTitle">Poser mon téléphone</h2>' +
-        '<p>Scannez le code avec votre téléphone, lancez le minuteur, puis posez le téléphone : le temps avance tant que son écran est éteint. Dès que vous le rallumez, le minuteur s\'arrête.</p>' +
+        (live.viewer ? '<p>Scannez le code avec votre téléphone, puis posez-le, écran éteint. L\'organisateur du minuteur voit que votre téléphone est posé, et s\'il est rallumé.</p>' : '<p>Scannez le code avec votre téléphone, lancez le minuteur, puis posez le téléphone : le temps avance tant que son écran est éteint. Dès que vous le rallumez, le minuteur s\'arrête.</p>') +
         '<div class="f-qr" hidden><canvas width="10" height="10" aria-label="Code QR à scanner avec le téléphone"></canvas></div>' +
         '<div class="f-link" hidden><input type="text" readonly aria-label="Lien à ouvrir sur le téléphone"><button type="button" class="chip f-copy">Copier</button></div>' +
         '<p class="f-status" role="status"></p>' +
@@ -2369,28 +2370,58 @@
     var t = code === 429 ? "Partage en pause : limite d'envois du service atteinte, réessayez plus tard." : "Partage interrompu : connexion au service impossible.";
     if (live.chip) { live.chip.hidden = false; live.chipTxt.textContent = t; } liveSay(t);
   }
+  function liveTally() {
+    var now = Date.now(), t = { n: 0, ph: 0, aw: 0, ps: 0 }, k, v;
+    for (k in live.seen) {
+      v = live.seen[k];
+      if (now - v.t > 300000) { delete live.seen[k]; continue; }
+      t.n++;
+      if (v.st === "p") t.ps++;
+      else if (v.st === "u" || (v.st === "h" && v.dv === "m")) t.ph++;
+      else if (v.st === "h") t.aw++;
+    }
+    return t;
+  }
+  function liveStatText(t) {
+    var s = t.n === 0 ? "personne connectée" : t.n + (t.n > 1 ? " personnes connectées" : " personne connectée");
+    if (t.ph) s += " · " + t.ph + " sur leur téléphone";
+    if (t.aw) s += " · " + t.aw + " ne regardent pas";
+    if (t.ps) s += " · " + t.ps + " téléphone" + (t.ps > 1 ? "s" : "") + " posé" + (t.ps > 1 ? "s" : "");
+    return s;
+  }
   function liveCount() {
-    var now = Date.now(), n = 0, k;
-    for (k in live.seen) { if (now - live.seen[k] > 300000) delete live.seen[k]; else n++; }
-    live.cnt = n;
-    if (!live.chip) return;
-    if (live.fail) return;
+    var t = liveTally(); live.cnt = t.n;
+    if (live.host && live.shareStats && window.MinuteurLink && !live.fail) {   // chiffres transmis aux participants (si la case est cochée)
+      var key = [t.n, t.ph, t.aw, t.ps].join("|");
+      if (key !== live.statKey && Date.now() - (live.statAt || 0) > 8000) { live.statKey = key; live.statAt = Date.now(); MinuteurLink.send(live.topic, { f: "lvs", n: t.n, ph: t.ph, aw: t.aw, ps: t.ps }, liveErr); }
+      else if (key !== live.statKey) { clearTimeout(live.statT); live.statT = setTimeout(liveCount, 8500); }
+    }
+    if (!live.chip || live.fail) return;
     live.chip.hidden = !live.host;
-    live.chipTxt.textContent = n === 0 ? "En direct · personne connectée" : "En direct · " + n + (n > 1 ? " personnes connectées" : " personne connectée");
+    live.chipTxt.textContent = "En direct · " + liveStatText(t);
   }
   function liveHostMsg(m) {
     if (!m || m.f !== "lvh") return;
     var id = typeof m.id === "string" ? m.id.slice(0, 16) : "", isNew = id && !live.seen[id];
     if (m.bye) { delete live.seen[id]; liveCount(); return; }
-    if (id) live.seen[id] = Date.now();
+    if (id) live.seen[id] = { t: Date.now(), st: /^[vhpu]$/.test(m.st) ? m.st : "v", dv: m.dv === "m" ? "m" : "d" };
     liveCount();
     if (m.h !== 0 || isNew) liveSync(true);
+  }
+  function liveVState() {
+    if (focus.topic && focus.phone === "off") return "p";
+    if (focus.topic && focus.phone === "on") return "u";
+    return document.hidden ? "h" : "v";
+  }
+  function liveReport(h) {
+    if (!live.viewer || !live.vid || !window.MinuteurLink || !live.topic) return;
+    MinuteurLink.send(live.topic, { f: "lvh", id: live.vid, h: h ? 1 : 0, st: liveVState(), dv: live.dev, t: Date.now() });
   }
   function liveLabel() {}
   function liveStop() {
     if (live.host && window.MinuteurLink) MinuteurLink.send(live.topic, { f: "lv", s: "end" });
     if (live.listener) live.listener.close(); clearInterval(live.hb); clearInterval(live.cc); live.fail = false;
-    live.host = false; live.listener = null; live.topic = ""; live.seen = {}; if (live.chip) live.chip.hidden = true;
+    live.host = false; live.listener = null; live.topic = ""; live.seen = {}; live.shareStats = false; live.statKey = ""; if (live.chip) live.chip.hidden = true;
     liveLabel(); liveSay("");
   }
   function liveCopy(url) {
@@ -2402,6 +2433,9 @@
     if (live.chip) return;
     live.chip = document.createElement("div"); live.chip.className = "live-host"; live.chip.setAttribute("role", "status");
     live.chipTxt = document.createElement("span"); live.chip.appendChild(live.chipTxt);
+    var lb = document.createElement("label"); lb.className = "live-opt"; var cb = document.createElement("input"); cb.type = "checkbox";
+    cb.addEventListener("change", function () { live.shareStats = cb.checked; live.statKey = ""; liveCount(); });
+    lb.appendChild(cb); lb.appendChild(document.createTextNode(" Montrer aux participants")); live.chip.appendChild(lb);
     var st = document.createElement("button"); st.type = "button"; st.className = "live-stop"; st.textContent = "Arrêter"; st.addEventListener("click", liveStop);
     live.chip.appendChild(st); document.body.appendChild(live.chip);
   }
@@ -2433,16 +2467,22 @@
     var hm = /^#live=(mnt-[A-Za-z0-9_-]{22})$/.exec(location.hash);
     if (!hm) return;
     var vid = Math.random().toString(36).slice(2, 12);
+    live.vid = vid; live.dev = (window.matchMedia && matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 900) ? "m" : "d";
     live.viewer = true; document.body.classList.add("live-view");
     // lecture seule : aucun clic ni touche ne doit modifier quoi que ce soit (seul le plein écran reste possible)
     titleEl.readOnly = true; titleEl.tabIndex = -1;
-    document.addEventListener("click", function (e) { if (!(e.target.closest && e.target.closest("#fsBtn, #fsCorner, #exitBtn"))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    document.addEventListener("click", function (e) { if (!(e.target.closest && e.target.closest("#fsBtn, #fsCorner, #exitBtn, #viewPhone, .focus-dlg"))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     document.addEventListener("keydown", function (e) { if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key !== "Tab" && e.key !== "f" && e.key !== "F" && e.key !== "Escape") { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     document.addEventListener("dblclick", function (e) { e.stopImmediatePropagation(); e.preventDefault(); }, true);
     live.bar = document.createElement("div"); live.bar.className = "live-bar"; live.bar.setAttribute("role", "status"); live.bar.textContent = "Connexion au minuteur partagé…"; document.body.appendChild(live.bar);
     liveLib(function () {
       live.topic = hm[1];
       live.listener = MinuteurLink.listen(live.topic, function (m) {
+        if (m && m.f === "lvs") {
+          if (!live.stats) { live.stats = document.createElement("div"); live.stats.className = "live-bar stats"; live.stats.setAttribute("role", "status"); document.body.appendChild(live.stats); }
+          live.stats.textContent = liveStatText({ n: +m.n || 0, ph: +m.ph || 0, aw: +m.aw || 0, ps: +m.ps || 0 });
+          return;
+        }
         if (!m || m.f !== "lv") return;
         live.got = true;
         if (m.s === "end") { clearInterval(tick); clearInterval(sw.timer); state = "idle"; remaining = total; if (sw.on) swSet(false); live.bar.textContent = "Le partage est terminé."; render(); return; }
@@ -2466,11 +2506,17 @@
         if (typeof m.lab === "string") titleEl.value = m.lab.slice(0, 40);
         live.bar.textContent = "Minuteur partagé · synchronisé";
         render();
-      }, function (on) { if (on) MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 1, t: Date.now() }); else live.bar.textContent = "Reconnexion…"; });
+      }, function (on) { if (on) MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 1, st: liveVState(), dv: live.dev, t: Date.now() }); else live.bar.textContent = "Reconnexion…"; });
       addEventListener("pagehide", function () { MinuteurLink.send(live.topic, { f: "lvh", id: vid, bye: 1 }); });
-      var tries = 0, retry = setInterval(function () { if (live.got || ++tries > 6) { clearInterval(retry); return; } MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 1, t: Date.now() }); }, 3000);
+      var vt = 0;
+      document.addEventListener("visibilitychange", function () { clearTimeout(vt); vt = setTimeout(function () { liveReport(false); }, 1200); });
+      if (live.dev === "d") {
+        var pb = document.createElement("button"); pb.type = "button"; pb.id = "viewPhone"; pb.className = "view-phone"; pb.textContent = "Poser mon téléphone";
+        pb.addEventListener("click", function () { focusOpen(); }); document.body.appendChild(pb);
+      }
+      var tries = 0, retry = setInterval(function () { if (live.got || ++tries > 6) { clearInterval(retry); return; } MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 1, st: liveVState(), dv: live.dev, t: Date.now() }); }, 3000);
       setTimeout(function () { if (!live.got) live.bar.textContent = "En attente de l'organisateur… Vérifiez que le partage est toujours actif."; }, 8000);
-      setInterval(function () { MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 0, t: Date.now() }); }, 120000);
+      setInterval(function () { MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 0, st: liveVState(), dv: live.dev, t: Date.now() }); }, 120000);
     });
   })();
 
