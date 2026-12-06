@@ -743,19 +743,10 @@
     var f1 = field("Date", di), f2 = field("Heure (facultatif)", ti), f3 = field("Nom", ni);
     var sdc = document.createElement("input"); sdc.type = "checkbox"; sdc.id = "cdShowDate";
     var f4 = field("Afficher la date sous le compte à rebours", sdc); f4.classList.add("cd-check");
-    var shareBtn = document.createElement("button"); shareBtn.type = "button"; shareBtn.className = "btn cd-share"; shareBtn.textContent = "Copier le lien de ce compte à rebours";
-    host.appendChild(shareBtn);
-    shareBtn.addEventListener("click", function () {
-      if (!cd.date) return;
-      var url = location.origin + "/compte-a-rebours/#cd=" + cd.date + (cd.name ? "&n=" + encodeURIComponent(cd.name) : "");
-      function ok() { shareBtn.textContent = "Lien copié ✓"; setTimeout(function () { shareBtn.textContent = "Copier le lien de ce compte à rebours"; }, 2000); }
-      function fb() { var t = document.createElement("textarea"); t.value = url; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) { window.prompt("Copie ce lien :", url); } t.remove(); }
-      try { navigator.clipboard.writeText(url).then(ok, fb); } catch (e) { fb(); }
-    });
     sdc.addEventListener("change", function () { cd.showDate = sdc.checked; cd.key = ""; cdSave(); if (cd.on) cdRender(); });
     function show() {
       sel.value = cd.ev;
-      var c = cd.ev === "date"; f1.hidden = f2.hidden = f3.hidden = f4.hidden = shareBtn.hidden = !c; sdc.checked = cd.showDate;
+      var c = cd.ev === "date"; f1.hidden = f2.hidden = f3.hidden = f4.hidden = !c; sdc.checked = cd.showDate;
       var m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?$/.exec(cd.date || "");
       di.value = m ? m[1] : ""; ti.value = m && m[2] ? m[2] : ""; ni.value = cd.name;
     }
@@ -2180,6 +2171,7 @@
     return l;
   }
   function bgStep(dir) {
+    if (live.viewer) return;
     var l = bgList(), i = -1;
     l.forEach(function (x, k) { if (x.type === bg.type && x.value === bg.value) i = k; });
     var nx = l[(i + dir + l.length) % l.length];
@@ -2351,7 +2343,12 @@
     sc.onerror = function () { liveSay("Impossible de charger la fonction. Vérifiez votre connexion."); };
     document.head.appendChild(sc);
   }
-  function liveSay(t) { var m = $("liveMsg"); if (m) m.textContent = t; if (live.bar) live.bar.textContent = t; }
+  function liveSay(t) {
+    if (live.bar) { live.bar.textContent = t; return; }
+    if (!live.toast) { live.toast = document.createElement("div"); live.toast.className = "live-host toast"; live.toast.setAttribute("role", "status"); document.body.appendChild(live.toast); }
+    clearTimeout(live.tt); live.toast.textContent = t; live.toast.hidden = !t;
+    if (t) live.tt = setTimeout(function () { live.toast.hidden = true; }, 3500);
+  }
   function liveSync(force) {
     if (!live.host || !window.MinuteurLink || hr.on) return;
     var o, k;
@@ -2370,7 +2367,7 @@
     if (!live.host) return;
     live.fail = true;
     var t = code === 429 ? "Partage en pause : limite d'envois du service atteinte, réessayez plus tard." : "Partage interrompu : connexion au service impossible.";
-    if (live.chip) { live.chip.hidden = false; live.chip.textContent = t; } liveSay(t);
+    if (live.chip) { live.chip.hidden = false; live.chipTxt.textContent = t; } liveSay(t);
   }
   function liveCount() {
     var now = Date.now(), n = 0, k;
@@ -2379,7 +2376,7 @@
     if (!live.chip) return;
     if (live.fail) return;
     live.chip.hidden = !live.host;
-    live.chip.textContent = n === 0 ? "En direct · personne connectée" : "En direct · " + n + (n > 1 ? " personnes connectées" : " personne connectée");
+    live.chipTxt.textContent = n === 0 ? "En direct · personne connectée" : "En direct · " + n + (n > 1 ? " personnes connectées" : " personne connectée");
   }
   function liveHostMsg(m) {
     if (!m || m.f !== "lvh") return;
@@ -2389,7 +2386,7 @@
     liveCount();
     if (m.h !== 0 || isNew) liveSync(true);
   }
-  function liveLabel() { var b = $("liveBtn"); if (b && !live.host) b.textContent = "Copier le lien en direct de ce " + (sw.on ? "chronomètre" : "minuteur"); }
+  function liveLabel() {}
   function liveStop() {
     if (live.host && window.MinuteurLink) MinuteurLink.send(live.topic, { f: "lv", s: "end" });
     if (live.listener) live.listener.close(); clearInterval(live.hb); clearInterval(live.cc); live.fail = false;
@@ -2397,25 +2394,42 @@
     liveLabel(); liveSay("");
   }
   function liveCopy(url) {
-    function ok() { liveSay("Lien copié : toute personne qui l'ouvre voit ce minuteur en direct."); }
+    function ok() { liveSay("Lien copié : toute personne qui l'ouvre voit ce " + (sw.on ? "chronomètre" : "minuteur") + " en direct."); }
     function fb() { var t = document.createElement("textarea"); t.value = url; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) { liveSay(url); } t.remove(); }
     try { navigator.clipboard.writeText(url).then(ok, fb); } catch (e) { fb(); }
   }
-  (function () {
-    var b = $("liveBtn");
-    if (b) b.addEventListener("click", function () {
-      if (live.host) { liveStop(); return; }
-      liveLib(function () {
-        live.topic = MinuteurLink.newTopic(); live.host = true; live.key = "";
-        live.seen = {};
-        if (!live.chip) { live.chip = document.createElement("div"); live.chip.className = "live-host"; live.chip.setAttribute("role", "status"); document.body.appendChild(live.chip); }
-        live.listener = MinuteurLink.listen(live.topic, liveHostMsg);
-        live.hb = setInterval(function () { liveSync(true); }, 300000);
-        live.cc = setInterval(liveCount, 15000);
-        liveCount();
-        b.textContent = "Arrêter le partage en direct"; liveCopy(location.origin + "/#live=" + live.topic); liveSync(true);
-      });
+  function liveChip() {
+    if (live.chip) return;
+    live.chip = document.createElement("div"); live.chip.className = "live-host"; live.chip.setAttribute("role", "status");
+    live.chipTxt = document.createElement("span"); live.chip.appendChild(live.chipTxt);
+    var st = document.createElement("button"); st.type = "button"; st.className = "live-stop"; st.textContent = "Arrêter"; st.addEventListener("click", liveStop);
+    live.chip.appendChild(st); document.body.appendChild(live.chip);
+  }
+  function liveUrl() { return location.origin + "/#live=" + live.topic; }
+  function cdCopy() {
+    var url = cd.ev === "date" && cd.date ? location.origin + "/compte-a-rebours/#cd=" + cd.date + (cd.name ? "&n=" + encodeURIComponent(cd.name) : "") : location.origin + location.pathname;
+    function ok() { liveSay("Lien du compte à rebours copié."); }
+    function fb() { var t = document.createElement("textarea"); t.value = url; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) { window.prompt("Copiez ce lien :", url); } t.remove(); }
+    try { navigator.clipboard.writeText(url).then(ok, fb); } catch (e) { fb(); }
+  }
+  function shareClick() {
+    if (live.viewer || hr.on && !cd.on) return;
+    if (cd.on) { cdCopy(); return; }
+    if (live.host) { liveCopy(liveUrl()); return; }
+    liveLib(function () {
+      live.topic = MinuteurLink.newTopic(); live.host = true; live.key = ""; live.seen = {}; live.fail = false;
+      liveChip();
+      live.listener = MinuteurLink.listen(live.topic, liveHostMsg);
+      live.hb = setInterval(function () { liveSync(true); }, 300000);
+      live.cc = setInterval(liveCount, 15000);
+      liveCount(); liveCopy(liveUrl()); liveSync(true);
     });
+  }
+  (function () {
+    var sb = document.createElement("button"); sb.type = "button"; sb.id = "shareCorner"; sb.className = "fs-corner share-corner";
+    sb.setAttribute("aria-label", "Partager"); sb.title = "Partager";
+    sb.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>';
+    document.body.appendChild(sb); sb.addEventListener("click", shareClick);
     var hm = /^#live=(mnt-[A-Za-z0-9_-]{22})$/.exec(location.hash);
     if (!hm) return;
     var vid = Math.random().toString(36).slice(2, 12);
@@ -2454,6 +2468,7 @@
         render();
       }, function (on) { if (on) MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 1, t: Date.now() }); else live.bar.textContent = "Reconnexion…"; });
       addEventListener("pagehide", function () { MinuteurLink.send(live.topic, { f: "lvh", id: vid, bye: 1 }); });
+      var tries = 0, retry = setInterval(function () { if (live.got || ++tries > 6) { clearInterval(retry); return; } MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 1, t: Date.now() }); }, 3000);
       setTimeout(function () { if (!live.got) live.bar.textContent = "En attente de l'organisateur… Vérifiez que le partage est toujours actif."; }, 8000);
       setInterval(function () { MinuteurLink.send(live.topic, { f: "lvh", id: vid, h: 0, t: Date.now() }); }, 120000);
     });
@@ -2530,8 +2545,6 @@
     (function () {   // « Poser mon téléphone » et « Partager en direct » : rangés dans ce panneau, pour ne pas allonger le menu
       var dv = $("advDevices"); if (!dv) return;
       var ph = $("advPhone"), fb = $("focusBtn"); if (ph && fb) { ph.appendChild(fb); fb.className = "btn cd-share only-timer"; }
-      ["liveBtn", "liveMsg"].forEach(function (id) { var e = $(id); if (e) dv.appendChild(e); });
-      var lb = $("liveBtn"); if (lb) lb.className = "btn cd-share only-timer";
     })();
     sheet.querySelector(".set-tabs").addEventListener("click", function (e) {
       var t = e.target.closest("button[data-tab]"); if (!t) return;
