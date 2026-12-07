@@ -733,12 +733,10 @@ body.fs.cd[data-style="enlum"] .digits { font-size: calc(var(--d) * 0.36); }
 .swbig-btn, .swlog { display: none; }
 body.sw .swlog:not([hidden]) { display: inline-flex; }
 body.sw[data-style="clock"] .swbig-btn { display: inline-flex; }
-body.sw.swbig[data-style="clock"] .ring { visibility: hidden; }
-body.sw.swbig[data-style="clock"] .digits { align-items: center; padding-bottom: 0; font-size: calc(var(--d) * 0.2); }
-body.sw.swbig[data-style="clock"] .digits.long { font-size: calc(var(--d) * 0.15); }
 /* Style Horloge du chronomètre : le chrono est écrit sous le cadran, sans toucher les aiguilles */
-body.sw[data-style="clock"]:not(.swbig) .dial { margin-bottom: calc(var(--d) * 0.16); }
-body.sw[data-style="clock"]:not(.swbig) .digits { inset: auto 0 calc(var(--d) * -0.16) 0; height: calc(var(--d) * 0.13); align-items: center; padding-bottom: 0; font-size: calc(var(--d) * 0.1); }
-body.sw[data-style="clock"]:not(.swbig) .digits.long { font-size: calc(var(--d) * 0.085); }
+body.sw[data-style="clock"]:not(.swhide) .dial { margin-bottom: calc(var(--d) * 0.16); }
+body.sw[data-style="clock"]:not(.swhide) .digits { inset: auto 0 calc(var(--d) * -0.16) 0; height: calc(var(--d) * 0.13); align-items: center; padding-bottom: 0; font-size: calc(var(--d) * 0.1); }
+body.sw[data-style="clock"]:not(.swhide) .digits.long { font-size: calc(var(--d) * 0.085); }
 .swbig-btn, .swlog { align-items: center; justify-content: center; }
 .swlog { height: 44px; padding: 0 18px; }
+body.sw.swhide[data-style="clock"] .digits { visibility: hidden; }

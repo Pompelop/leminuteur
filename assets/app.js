@@ -252,22 +252,22 @@
   swLogBtn.type = "button"; swLogBtn.className = "btn swlog"; swLogBtn.id = "swLog"; swLogBtn.hidden = true;
   stage.appendChild(swLogBtn);
   var swBigBtn = document.createElement("button");   // style Horloge : chrono en grand ou en petit
-  swBigBtn.type = "button"; swBigBtn.className = "chip swbig-btn"; swBigBtn.id = "swBig"; swBigBtn.setAttribute("aria-pressed", "false"); swBigBtn.textContent = "Chrono en grand";
+  swBigBtn.type = "button"; swBigBtn.className = "chip swbig-btn"; swBigBtn.id = "swBig"; swBigBtn.setAttribute("aria-pressed", "false"); swBigBtn.textContent = "Masquer le chrono";
   stage.appendChild(swBigBtn);
   swBigBtn.addEventListener("click", function () {
-    var on = !document.body.classList.contains("swbig");
-    document.body.classList.toggle("swbig", on); swBigBtn.setAttribute("aria-pressed", String(on));
-    swBigBtn.textContent = on ? "Revoir l'horloge" : "Chrono en grand";
-    store("minuteur-chrono-grand", on ? "1" : "0");
+    var on = !document.body.classList.contains("swhide");   // le chrono continue de tourner, seul l'affichage disparaît
+    document.body.classList.toggle("swhide", on); swBigBtn.setAttribute("aria-pressed", String(on));
+    swBigBtn.textContent = on ? "Afficher le chrono" : "Masquer le chrono";
+    store("minuteur-chrono-cache", on ? "1" : "0");
   });
-  if (load("minuteur-chrono-grand") === "1") { document.body.classList.add("swbig"); swBigBtn.setAttribute("aria-pressed", "true"); swBigBtn.textContent = "Revoir l'horloge"; }
+  if (load("minuteur-chrono-cache") === "1") { document.body.classList.add("swhide"); swBigBtn.setAttribute("aria-pressed", "true"); swBigBtn.textContent = "Afficher le chrono"; }
   swLogBtn.addEventListener("click", function () {
     var sec = swElapsed() / 1000;
-    logSession(sec, titleEl.value, true);
+    logSession(sec, titleEl.value, true, 0, 1);   // le temps ajouté est exactement celui du chronomètre
     swReset();
   });
   function swLogUi() {
-    var show = sw.on && swOpt.work && !live.viewer && sw.state === "paused" && swElapsed() >= 10000;
+    var show = sw.on && swOpt.work && !live.viewer && sw.state === "paused" && swElapsed() >= 1000;
     swLogBtn.hidden = !show;
     if (show) swLogBtn.textContent = "Ajouter " + fmtWork(swElapsed() / 1000) + " à mon suivi";
   }
@@ -572,7 +572,8 @@
   })();
 
   /* ===== Compte à rebours jusqu'à une date : même écran que l'horloge, avec les jours restants ===== */
-  var cd = { on: false, ev: "", date: "", name: "", showDate: true, pipText: "", key: "" };
+  var cd = { on: false, up: document.body.getAttribute("data-dir") === "up", ev: "", date: "", name: "", showDate: true, pipText: "", key: "" };   // up : « Temps écoulé », le compte à rebours dans l'autre sens
+  var CDKEY = cd.up ? "minuteur-ecoule" : "minuteur-cd";
   function dAt(y, m, d) { return new Date(y, m, d, 0, 0, 0); }
   function nthDow(y, m, dow, n) { var d = new Date(y, m, 1); d.setDate(1 + (dow - d.getDay() + 7) % 7 + (n - 1) * 7); return d; }
   function easterOf(y) {
@@ -620,14 +621,16 @@
   }
   function cdTarget() { if (cd.ev === "date") return cdCustom(); var e = cdFind(cd.ev); return e ? cdNext(e) : null; }
   var cdFromHash = false;
-  function cdSave() { try { localStorage.setItem("minuteur-cd", JSON.stringify({ ev: cd.ev, date: cd.date, name: cd.name, sd: cd.showDate ? 1 : 0 })); } catch (e) {} }
+  function cdSave() { try { localStorage.setItem(CDKEY, JSON.stringify({ ev: cd.ev, date: cd.date, name: cd.name, sd: cd.showDate ? 1 : 0 })); } catch (e) {} }
   (function () {   // réglage mémorisé, puis événement imposé par la page (ex. « Compte à rebours Noël »)
-    var o = {}; try { o = JSON.parse(localStorage.getItem("minuteur-cd") || "{}") || {}; } catch (e) {}
+    var o = {}; try { o = JSON.parse(localStorage.getItem(CDKEY) || "{}") || {}; } catch (e) {}
     cd.ev = o.ev === "date" || cdFind(o.ev) ? o.ev : cdSoonest();
+    if (cd.up) cd.ev = "date";
     cd.date = typeof o.date === "string" ? o.date : ""; cd.name = typeof o.name === "string" ? o.name.slice(0, 40) : ""; cd.showDate = o.sd !== 0;
     var pe = document.body.getAttribute("data-event");
     if (pe && (pe === "date" || cdFind(pe))) cd.ev = pe;
     var hm = /^#cd=(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2})?)(?:&n=([^&]*))?$/.exec(location.hash);   // lien partagé : #cd=date&n=titre
+    if (cd.up && !cd.date) { var d30 = new Date(Date.now() - 864e5 * 30); cd.date = d30.getFullYear() + "-" + pad(d30.getMonth() + 1) + "-" + pad(d30.getDate()); }
     if (hm) {
       cd.ev = "date"; cd.date = hm[1]; cd.showDate = true; cdFromHash = true;
       try { cd.name = decodeURIComponent(hm[2] || "").slice(0, 40); } catch (e) { cd.name = ""; }
@@ -685,11 +688,35 @@
   }
   document.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("#endTimeEl .cd-t"); if (t && cd.on) { e.stopPropagation(); cdEditTitle(t); } });
   document.addEventListener("keydown", function (e) { if (e.target.closest && e.target.closest("#endTimeEl") && (e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("cd-t")) { e.preventDefault(); cdEditTitle(e.target); } });
+  function elDiff(a, b) {   // temps écoulé de a à b, au calendrier : ans, mois, jours, heures, minutes, secondes
+    var y = b.getFullYear() - a.getFullYear(), mo = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate();
+    var h = b.getHours() - a.getHours(), mi = b.getMinutes() - a.getMinutes(), sc = b.getSeconds() - a.getSeconds();
+    if (sc < 0) { sc += 60; mi--; } if (mi < 0) { mi += 60; h--; } if (h < 0) { h += 24; d--; }
+    if (d < 0) { d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); mo--; }
+    if (mo < 0) { mo += 12; y--; }
+    return { y: y, mo: mo, d: d, h: h, mi: mi, s: sc };
+  }
+  function elAddMonths(t, n) { var d = new Date(t.getTime()), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d; }
   function cdRender() {
     var now = new Date(), t = cdTarget(), ev = cd.ev === "date" ? null : cdFind(cd.ev);
     var big = "", lab = "", sub = "", ratio = 0, state = "running", flipVals = null, flipLabs = null, flipTail = "";
     var d0 = ev ? ev.at(now.getFullYear()) : null;
-    if (d0 && now >= d0 && now - d0 < 864e5) { big = "Jour J"; state = "done"; }
+    if (cd.up) {
+      if (!t) { big = "—"; }
+      else if (t > now) { big = "À venir"; lab = "choisissez une date passée"; state = "done"; }
+      else {
+        var df = elDiff(t, now), clk = pad(df.h) + " h " + pad(df.mi) + " min " + pad(df.s) + " s";
+        var dj = df.d + (df.d > 1 ? " jours" : " jour"), nM = df.y * 12 + df.mo;
+        if (df.y >= 1) { big = String(df.y); lab = (df.y > 1 ? "ans" : "an") + (df.mo ? " · " + df.mo + " mois" : "") + (df.d ? " · " + dj : ""); sub = clk; flipVals = [df.y, df.mo, df.d, df.h, df.mi]; flipLabs = [df.y > 1 ? "ans" : "an", "mois", df.d > 1 ? "jours" : "jour", "h", "min"]; }
+        else if (df.mo >= 1) { big = String(df.mo); lab = "mois" + (df.d ? " · " + dj : ""); sub = clk; flipVals = [df.mo, df.d, df.h, df.mi, df.s]; flipLabs = ["mois", df.d > 1 ? "jours" : "jour", "h", "min", "s"]; }
+        else if (df.d >= 1) { big = String(df.d); lab = df.d > 1 ? "jours" : "jour"; sub = clk; flipVals = [df.d, df.h, df.mi, df.s]; flipLabs = [df.d > 1 ? "jours" : "jour", "h", "min", "s"]; }
+        else if (df.h >= 1) { big = pad(df.h) + " h"; sub = pad(df.mi) + " min " + pad(df.s) + " s"; flipVals = [df.h, df.mi, df.s]; flipLabs = ["h", "min", "s"]; }
+        else { big = pad(df.mi) + " min"; sub = pad(df.s) + " s"; flipVals = [df.mi, df.s]; flipLabs = ["min", "s"]; }
+        var a0 = elAddMonths(t, nM), a1 = elAddMonths(t, nM + 1);
+        ratio = Math.max(0, Math.min(1, (now - a0) / (a1 - a0)));   // l'anneau se remplit jusqu'au prochain « anniversaire mensuel »
+      }
+    }
+    else if (d0 && now >= d0 && now - d0 < 864e5) { big = "Jour J"; state = "done"; }
     else if (!t) { big = "—"; }
     else {
       var rem = t.getTime() - now.getTime();
@@ -721,13 +748,13 @@
     ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio)); ringFg.style.opacity = ratio > 0.002 ? "1" : "0";
     if (look === "ticks") renderTicks(ratio);
     stage.setAttribute("data-state", state);
-    var nm = ev ? ev.name : (cd.name || "Date choisie"), custom = cd.ev === "date", showD = !custom || cd.showDate || !cd.name;
+    var nm = cd.up ? (cd.name || "Temps écoulé") : ev ? ev.name : (cd.name || "Date choisie"), custom = cd.ev === "date", showD = !custom || cd.showDate || !cd.name;
     var key = nm + "|" + (t ? t.getTime() : 0) + "|" + showD + "|" + (cd.date || "");
     if (key !== cd.key && !cdEditing) {
       cd.key = key;
       var dtx = "";
       if (t) {
-        dtx = frCap(t.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+        dtx = cd.up ? "Depuis le " + t.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : frCap(t.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
         if (custom && (t.getHours() || t.getMinutes())) dtx += " à " + pad(t.getHours()) + ":" + pad(t.getMinutes());
       }
       endTimeEl.textContent = ""; endTimeEl.classList.toggle("pickable", custom);
@@ -748,28 +775,28 @@
         if (!cd.name && !showD) endTimeEl.appendChild(tt);
       }
     }
-    if (interacted) document.title = (days1(t, now) || big) + " · " + nm;
+    if (interacted) document.title = (cd.up ? big + (lab ? " " + lab.split(" · ")[0] : "") : (days1(t, now) || big)) + " · " + nm;
     pipSync();
   }
   function days1(t, now) { if (!t) return ""; var d = Math.floor((t - now) / 864e5); return d >= 1 ? "J-" + d : ""; }
   (function () {   // réglages du compte à rebours : dans le menu, rubrique « Réglages »
     var panel = $("cdOpts"); if (!panel) return;
-    panel.innerHTML = '<div class="bg-head"><span>Compte à rebours</span><button class="chip" type="button" data-close>Terminé</button></div><div class="cd-body"></div>';
+    panel.innerHTML = '<div class="bg-head"><span>' + (cd.up ? "Temps écoulé" : "Compte à rebours") + '</span><button class="chip" type="button" data-close>Terminé</button></div><div class="cd-body"></div>';
     var host = panel.querySelector(".cd-body");
     function field(label, node) { var l = document.createElement("label"); l.className = "cd-field"; var s = document.createElement("span"); s.textContent = label; l.appendChild(s); l.appendChild(node); host.appendChild(l); return l; }
     var sel = document.createElement("select"); sel.id = "cdEvent";
     CD_EVENTS.concat([{ id: "date", name: "Une date de mon choix" }]).forEach(function (e) { var o = document.createElement("option"); o.value = e.id; o.textContent = e.name; sel.appendChild(o); });
-    field("Jusqu'à", sel);
+    if (!cd.up) field("Jusqu'à", sel);
     var di = document.createElement("input"); di.type = "date"; di.id = "cdDate";
     var ti = document.createElement("input"); ti.type = "time"; ti.id = "cdTime";
-    var ni = document.createElement("input"); ni.type = "text"; ni.id = "cdName"; ni.maxLength = 40; ni.placeholder = "Nom (facultatif)"; ni.autocomplete = "off";
-    var f1 = field("Date", di), f2 = field("Heure (facultatif)", ti), f3 = field("Nom", ni);
+    var ni = document.createElement("input"); ni.type = "text"; ni.id = "cdName"; ni.maxLength = 40; ni.placeholder = cd.up ? "Ex. : mon arrêt du tabac, ma fille…" : "Nom (facultatif)"; ni.autocomplete = "off";
+    var f1 = field(cd.up ? "Depuis le" : "Date", di), f2 = field("Heure (facultatif)", ti), f3 = field("Nom", ni);
     var sdc = document.createElement("input"); sdc.type = "checkbox"; sdc.id = "cdShowDate";
-    var f4 = field("Afficher la date sous le compte à rebours", sdc); f4.classList.add("cd-check");
+    var f4 = field(cd.up ? "Afficher la date sous le compteur" : "Afficher la date sous le compte à rebours", sdc); f4.classList.add("cd-check");
     sdc.addEventListener("change", function () { cd.showDate = sdc.checked; cd.key = ""; cdSave(); if (cd.on) cdRender(); });
     function show() {
       sel.value = cd.ev;
-      var c = cd.ev === "date"; f1.hidden = f2.hidden = f3.hidden = f4.hidden = !c; sdc.checked = cd.showDate;
+      var c = cd.up || cd.ev === "date"; f1.hidden = f2.hidden = f3.hidden = f4.hidden = !c; sdc.checked = cd.showDate;
       var m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?$/.exec(cd.date || "");
       di.value = m ? m[1] : ""; ti.value = m && m[2] ? m[2] : ""; ni.value = cd.name;
     }
@@ -792,14 +819,14 @@
   var advApi = {};
   var burgerLabel = $("burger") && $("burger").lastElementChild;
   function modeUi() {
-    var m = (typeof sw !== "undefined" && sw.on) ? "sw" : (typeof cd !== "undefined" && cd.on) ? "cd" : (typeof hr !== "undefined" && hr.on) ? "hr" : "timer";
-    [["tmBtn", "timer"], ["swBtn", "sw"], ["hrBtn", "hr"], ["cdBtn", "cd"]].forEach(function (p) { var e = $(p[0]); if (e) e.setAttribute("aria-pressed", String(m === p[1])); });
-    var toolName = m === "sw" ? "Chronomètre" : m === "hr" ? "Horloge" : m === "cd" ? "Compte à rebours" : "Minuteur";
+    var m = (typeof sw !== "undefined" && sw.on) ? "sw" : (typeof cd !== "undefined" && cd.on) ? (cd.up ? "el" : "cd") : (typeof hr !== "undefined" && hr.on) ? "hr" : "timer";
+    [["tmBtn", "timer"], ["swBtn", "sw"], ["hrBtn", "hr"], ["cdBtn", "cd"], ["elBtn", "el"]].forEach(function (p) { var e = $(p[0]); if (e) e.setAttribute("aria-pressed", String(m === p[1])); });
+    var toolName = m === "sw" ? "Chronomètre" : m === "hr" ? "Horloge" : m === "cd" ? "Compte à rebours" : m === "el" ? "Temps écoulé" : "Minuteur";
     if (burgerLabel && burgerLabel.textContent !== toolName) burgerLabel.textContent = toolName;   // le bouton en haut à gauche porte le nom de l'outil
     try { localStorage.setItem("minuteur-dernier", JSON.stringify({ n: toolName, u: m === "sw" ? "/chronometre/" : m === "hr" ? "/horloge/" : m === "cd" ? location.pathname : location.pathname })); } catch (e) {}
     var ss = $("setSum"); if (ss) ss.textContent = m === "sw" ? "Réglages" : "Réglages et étapes";
     if (advApi.mode) advApi.mode();
-    var h = $("setHead"); if (h) h.textContent = "Réglages " + (m === "sw" ? "du chronomètre" : m === "hr" ? "de l'horloge" : m === "cd" ? "du compte à rebours" : "du minuteur");
+    var h = $("setHead"); if (h) h.textContent = "Réglages " + (m === "sw" ? "du chronomètre" : m === "hr" ? "de l'horloge" : m === "cd" ? "du compte à rebours" : m === "el" ? "du temps écoulé" : "du minuteur");
   }
   (function () {
     var onClockPage = document.body.getAttribute("data-start") === "horloge";
@@ -816,7 +843,8 @@
       location.href = root() + url;
     }
     var t = $("tmBtn"), s = $("swBtn"), h = $("hrBtn"), c = $("cdBtn");
-    if (c) c.addEventListener("click", function () { if (!onCdPage) go("compte-a-rebours/"); });
+    if (c) c.addEventListener("click", function () { if (!(onCdPage && !cd.up)) go("compte-a-rebours/"); });
+    var eb = $("elBtn"); if (eb) eb.addEventListener("click", function () { if (!(onCdPage && cd.up)) go("temps-ecoule/"); });
     if (t) t.addEventListener("click", function () {
       if (onClockPage || onChronoPage || onCdPage) { go(""); return; }
       if (hr.on) hrSet(false); if (sw.on) swSet(false); clearHash();
@@ -858,10 +886,10 @@
   function progWrite(o) { if (Object.keys(o).length) store(KEY_PROG, JSON.stringify(o)); else try { localStorage.removeItem(KEY_PROG); } catch (e) {} }
   function progDrop() { var o = progRead(); if (o[TAB]) { delete o[TAB]; progWrite(o); } }
   var live = { topic: "", host: false, viewer: false, listener: null, key: "", hb: 0, bar: null, seen: {}, chip: null, cnt: 0 };   // minuteur partagé en direct
-  function logSession(sec, name, done, at) {
+  function logSession(sec, name, done, at, min) {
     progDrop();
     if (live.viewer) return;
-    if (!(sec >= (done ? 10 : 30))) return;   // les essais de quelques secondes ne comptent pas
+    if (!(sec >= (min || (done ? 10 : 30)))) return;   // les essais de quelques secondes ne comptent pas
     var a = readLog();
     a.push([at || Date.now(), Math.round(sec), String(name || "").trim().slice(0, 40), done === false ? 0 : 1]);
     if (a.length > 5000) a = a.slice(-5000);
@@ -1166,7 +1194,7 @@
   function pipInfo() {
     var cs = getComputedStyle(document.body), dg = getComputedStyle(digits);
     var nm = stepLabelEl.querySelector(".nm"), sm = stepLabelEl.querySelector("small");
-    var label = sw.on ? "Chronomètre" : cd.on ? "Compte à rebours" : hr.on ? "Horloge"
+    var label = sw.on ? "Chronomètre" : cd.on ? (cd.up ? "Temps écoulé" : "Compte à rebours") : hr.on ? "Horloge"
       : (adv.on && !stepLabelEl.hidden && nm) ? nm.textContent + (sm && sm.textContent ? " · " + sm.textContent : "")
       : titleEl.value.trim();
     var off = parseFloat(ringFg.style.strokeDashoffset);
@@ -1377,7 +1405,7 @@
     set("pause", function () { if (pipRunning()) toggle(); });
     set("nexttrack", function () { if (sw.on) swLap(); });
     set("previoustrack", function () { reset(); });
-    try { ms.metadata = new MediaMetadata({ title: sw.on ? "Chronomètre" : cd.on ? "Compte à rebours" : hr.on ? "Horloge" : "Minuteur", artist: sw.on ? "Suivant : enregistrer un tour" : "" }); } catch (e) {}
+    try { ms.metadata = new MediaMetadata({ title: sw.on ? "Chronomètre" : cd.on ? (cd.up ? "Temps écoulé" : "Compte à rebours") : hr.on ? "Horloge" : "Minuteur", artist: sw.on ? "Suivant : enregistrer un tour" : "" }); } catch (e) {}
   }
   function pipFail() {
     pipClosed();
@@ -2506,9 +2534,9 @@
   }
   function liveUrl() { return location.origin + "/#live=" + live.topic; }
   function cdCopy() {
-    var url = cd.ev === "date" && cd.date ? location.origin + "/compte-a-rebours/#cd=" + cd.date + (cd.name ? "&n=" + encodeURIComponent(cd.name) : "") : location.origin + location.pathname;
+    var url = cd.ev === "date" && cd.date ? location.origin + (cd.up ? "/temps-ecoule/#cd=" : "/compte-a-rebours/#cd=") + cd.date + (cd.name ? "&n=" + encodeURIComponent(cd.name) : "") : location.origin + location.pathname;
     function ok() {
-      liveSay("Lien du compte à rebours copié.");
+      liveSay(cd.up ? "Lien du temps écoulé copié." : "Lien du compte à rebours copié.");
       if (live.toast) { var q = document.createElement("button"); q.type = "button"; q.className = "live-stop"; q.textContent = "Code QR"; q.addEventListener("click", function () { liveQr(url, "Code QR du compte à rebours"); }); live.toast.appendChild(q); clearTimeout(live.tt); live.tt = setTimeout(function () { live.toast.hidden = true; }, 9000); }
     }
     function fb() { var t = document.createElement("textarea"); t.value = url; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) { window.prompt("Copiez ce lien :", url); } t.remove(); }

@@ -1155,3 +1155,34 @@ USAGES += [
          tags=["compte à rebours voyage", "compte à rebours vacances", "combien de jours avant le départ", "décompte départ en vacances"],
          blurb="vous choisissez la date du départ.", attrs='data-start="cdate" data-event="date"', app=False, cd=True, hub=False),
 ]
+
+USAGES += [
+    dict(slug="temps-ecoule", short="Temps écoulé",
+         title="Temps écoulé depuis une date : combien de temps, en ligne",
+         desc="Depuis combien de temps ? Choisissez une date de départ et voyez le temps écoulé en direct : mois, jours, heures, secondes. Arrêt du tabac, âge d'un enfant, couple. Gratuit.",
+         h1="Temps écoulé depuis une date",
+         content="""    <p>Un compte à rebours dans l'autre sens : choisissez une date de départ et voyez, en direct, le temps qui s'est écoulé jusqu'à maintenant, à la seconde près. Par exemple : « 8 mois depuis le 12 septembre 2025 ».</p>
+
+    <h2>Comment faire</h2>
+    <ol>
+      <li>Cliquez sur « Choisir une date » sous le cadran, ou ouvrez le menu, Réglages, et entrez la date (et l'heure si vous voulez être précis).</li>
+      <li>Cliquez sur le titre pour écrire par exemple « Sans fumer » ou « Léa ».</li>
+      <li>Le temps se met à jour tout seul : laissez la page ouverte, ou copiez le lien pour la retrouver.</li>
+    </ol>
+
+    <h2>Pour quoi faire ?</h2>
+    <ul>
+      <li><strong>Arrêt du tabac</strong>, de l'alcool ou du sucre : combien de jours, de semaines et de mois sans.</li>
+      <li><strong>Âge exact d'un enfant ou d'un bébé</strong> : en mois, en jours et en heures.</li>
+      <li><strong>Depuis combien de temps en couple</strong>, mariés, amis, ou dans une entreprise.</li>
+      <li>Un anniversaire, un déménagement, un événement : voir le temps qui a passé.</li>
+    </ul>
+    <p>Pour compter jusqu'à une date à venir, utilisez le <a href="/compte-a-rebours/">compte à rebours</a>. Les mêmes styles sont disponibles : anneau, traits, chiffres, flip, enluminure.</p>""",
+         faq=[("Comment calculer le temps écoulé depuis une date ?", "Entrez la date de départ : le calcul se fait tout seul et se met à jour chaque seconde, en ans, mois, jours, heures, minutes et secondes."),
+              ("Comment savoir depuis combien de temps j'ai arrêté de fumer ?", "Choisissez la date de votre dernière cigarette : vous voyez le temps écoulé en direct, sans aucun compte."),
+              ("Comment connaître l'âge exact de mon enfant ?", "Mettez sa date de naissance (et l'heure) : l'âge s'affiche en mois, jours et heures, utile pour un bébé."),
+              ("Depuis combien de temps sommes-nous en couple ?", "Entrez le jour où vous vous êtes mis en couple : la durée exacte s'affiche et avance chaque seconde."),
+              ("Ma date est-elle enregistrée ?", "Uniquement dans votre navigateur, sur votre appareil. Le lien copié contient la date pour la retrouver ou la partager.")],
+         tags=["temps écoulé depuis une date", "depuis combien de temps", "combien de temps depuis", "calculer durée depuis une date", "compteur arrêt du tabac", "âge exact bébé en mois", "depuis combien de temps en couple", "jours écoulés depuis"],
+         blurb="depuis combien de temps, en direct.", attrs='data-start="cdate" data-event="date" data-dir="up"', app=False, cd=False, hub=False),
+]
