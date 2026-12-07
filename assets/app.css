@@ -738,7 +738,7 @@ body.sw[data-style="clock"]:not(.swhide) .dial { margin-bottom: calc(var(--d) * 
 body.sw[data-style="clock"]:not(.swhide) .digits { inset: auto 0 calc(var(--d) * -0.16) 0; height: calc(var(--d) * 0.13); align-items: center; padding-bottom: 0; font-size: calc(var(--d) * 0.1); }
 body.sw[data-style="clock"]:not(.swhide) .digits.long { font-size: calc(var(--d) * 0.085); }
 .swbig-btn, .swlog { align-items: center; justify-content: center; }
-.swlog { height: 44px; padding: 0 18px; }
+.swlog { height: 32px; padding: 0 14px; font-size: 13px; border-radius: 10px; }
 body.sw.swhide[data-style="clock"] .digits { visibility: hidden; }
 
 /* To-do : petit post-it discret sur le côté (en haut, entre le menu et les icônes, sur petit écran) */

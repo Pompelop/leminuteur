@@ -267,7 +267,7 @@
     swReset();
   });
   function swLogUi() {
-    var show = sw.on && swOpt.work && !live.viewer && sw.state === "paused" && swElapsed() >= 1000;
+    var show = sw.on && !live.viewer && sw.state === "paused" && swElapsed() >= 1000;
     swLogBtn.hidden = !show;
     if (show) swLogBtn.textContent = "Ajouter " + fmtWork(swElapsed() / 1000) + " à mon suivi";
   }
@@ -2730,7 +2730,6 @@
       '<h3>Durée de l\'anneau</h3><p class="adv-hint">Temps que met l\'anneau à faire un tour complet.</p><div class="turns" id="turns"></div>' +
       '<h3>Signal sonore régulier</h3><div class="adv-line"><label>Un signal <select id="swSig">' + opts([[0, "Aucun"], [1, "toutes les minutes"], [5, "toutes les 5 min"], [10, "toutes les 10 min"], [15, "toutes les 15 min"], [30, "toutes les 30 min"]], 0) + '</select></label></div>' +
       '<h3>Affichage</h3><label class="adv-check"><input type="checkbox" id="swCs"> Afficher les centièmes de seconde</label>' +
-      '<h3>Travail</h3><label class="adv-check"><input type="checkbox" id="swWork"> Chronomètre de travail : proposer d\'ajouter la session à mon suivi quand je l\'arrête</label>' +
       '</div>' +
       // --- Son (partagé : placé sous les réglages du minuteur ou du chronomètre) ---
       '<div class="adv-body adv-sound" id="advSound"><h3>Son</h3>' +
@@ -2994,8 +2993,6 @@
     g("swSig").value = String(swOpt.sig); g("swCs").checked = swOpt.cs;
     g("swSig").addEventListener("change", function () { swOpt.sig = +this.value; swLastSig = Math.floor(swElapsed() / (Math.max(swOpt.sig, 1) * 60000)); swSave(); });
     g("swCs").addEventListener("change", function () { swOpt.cs = this.checked; swSave(); swRender(); });
-    g("swWork").checked = swOpt.work;
-    g("swWork").addEventListener("change", function () { swOpt.work = this.checked; swSave(); if (sw.on) swRender(); });
     swTurnUi();
 
     /* Barre sous les boutons : avancer, reculer, passer */
