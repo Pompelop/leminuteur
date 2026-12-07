@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minuteur de concentration : sessions de travail en ligne, gratuit</title>
+<meta name="description" content="Minuteur pour travailler et rester concentré : sessions de 25, 50 minutes ou plus, pauses, to-do list et suivi du temps de travail. Gratuit, sans inscription.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://leminuteur.fr/minuteur-concentration/">
+<meta name="theme-color" content="#0e1013">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Minuteur">
+<meta property="og:title" content="Minuteur de concentration : sessions de travail en ligne, gratuit">
+<meta property="og:description" content="Minuteur pour travailler et rester concentré : sessions de 25, 50 minutes ou plus, pauses, to-do list et suivi du temps de travail. Gratuit, sans inscription.">
+<meta property="og:url" content="https://leminuteur.fr/minuteur-concentration/">
+<meta property="og:image" content="https://leminuteur.fr/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Minuteur en ligne : un cadran sombre et sobre">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Minuteur de concentration : sessions de travail en ligne, gratuit">
+<meta name="twitter:description" content="Minuteur pour travailler et rester concentré : sessions de 25, 50 minutes ou plus, pauses, to-do list et suivi du temps de travail. Gratuit, sans inscription.">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link id="favicon" rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/icon-96.png">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/app.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Minuteur",
+          "item": "https://leminuteur.fr/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Minuteur concentration"
+        }
+      ]
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Minuteur de concentration pour travailler",
+      "url": "https://leminuteur.fr/minuteur-concentration/",
+      "description": "Minuteur pour travailler et rester concentré : sessions de 25, 50 minutes ou plus, pauses, to-do list et suivi du temps de travail. Gratuit, sans inscription.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Tous les systèmes, dans un navigateur web",
+      "browserRequirements": "JavaScript requis",
+      "inLanguage": "fr",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "EUR"
+      },
+      "isPartOf": {
+        "@id": "https://leminuteur.fr/#website"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Quel minuteur utiliser pour se concentrer ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Un minuteur de sessions : 25 minutes avec 5 minutes de pause (Pomodoro), ou 50 minutes avec 10 minutes de pause pour les tâches longues."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Comment ne pas se laisser distraire en travaillant ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Notez la tâche, lancez le minuteur, posez le téléphone et ne changez pas d'activité avant la sonnerie. Les pensées parasites se notent sur papier pour plus tard."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Puis-je suivre mon temps de travail ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Oui : chaque session terminée s'ajoute à votre suivi, avec un objectif par jour, enregistré sur votre appareil."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Est-ce gratuit ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Oui, gratuit et sans inscription."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script src="../assets/app.js" defer></script>
+<script src="../assets/todo.js" defer></script>
+</head>
+<body data-style="ring">
+
+<button class="burger" id="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="side"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span>Minuteur</span></button>
+<div class="scrim" id="scrim"></div>
+<button class="fs-corner" id="fsCorner" type="button" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button class="fs-corner pip-corner" id="pipCorner" type="button" aria-label="Fenêtre flottante" aria-pressed="false" title="Fenêtre flottante"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg></button>
+<nav class="side" id="side" aria-label="Menu">
+  <span class="brand">Minuteur</span>
+  <div class="grp modes" role="group" aria-label="Affichage">
+    <button class="side-btn" type="button" id="tmBtn" aria-pressed="true">Minuteur</button>
+    <button class="side-btn" type="button" id="swBtn" aria-pressed="false">Chronomètre</button>
+    <button class="side-btn" type="button" id="hrBtn" aria-pressed="false">Horloge</button>
+    <button class="side-btn" type="button" id="cdBtn" aria-pressed="false">Compte à rebours</button>
+    <button class="side-btn" type="button" id="elBtn" aria-pressed="false">Temps écoulé</button>
+  </div>
+  <section class="set-card" aria-labelledby="setHead">
+  <p class="side-h set-title" id="setHead">Réglages du minuteur</p>
+  <details class="menu" id="styleMenu"><summary>Style</summary><div class="menu-panel bg-panel"><div class="bg-head"><span>Style</span><button class="chip" type="button" data-close>Terminé</button></div><div class="styles" id="styles"></div></div></details>
+  <div class="side-opts hand-opt"><label class="opt-line"><input type="checkbox" id="handOpt" checked><span>Aiguille des secondes</span></label></div>
+  <details class="menu only-set" id="setMenu"><summary id="setSum">Réglages et étapes</summary><div class="menu-panel bg-panel set-panel" id="setPanel"></div></details>
+  <details class="menu only-hr" id="hrMenu"><summary>Réglages</summary><div class="menu-panel bg-panel set-panel" id="hrOpts"></div></details>
+  <details class="menu only-cd" id="cdMenu"><summary>Réglages</summary><div class="menu-panel bg-panel set-panel" id="cdOpts"></div></details>
+  <button class="side-btn only-timer" id="focusBtn" type="button">Poser mon téléphone</button>
+  </section>
+  <p class="side-h">Général</p>
+  <details class="menu" id="bgMenu">
+      <summary>Fond</summary>
+      <div class="menu-panel bg-panel">
+        <div class="bg-head"><span>Fond</span><button class="chip" id="bgDone" type="button">Terminé</button></div>
+        <p class="bg-label">Couleurs</p>
+        <div class="swatches" id="swatches"></div>
+        <p class="bg-label">Dessins</p>
+        <div class="scenes" id="scenes"></div>
+        <p class="bg-label">Mon image</p>
+        <div class="bg-actions">
+          <button class="chip" id="bgUpload" type="button">Importer une image</button>
+          <button class="chip" id="bgClear" type="button" hidden>Supprimer mon image</button>
+        </div>
+        <input id="bgFile" type="file" accept="image/*" hidden>
+        <p class="bg-msg" id="bgMsg" role="status"></p>
+      </div>
+    </details>
+  <a class="side-btn" id="suiviLink" href="/suivi/">Mon suivi</a>
+  <button class="side-btn" id="installBtn" type="button" hidden>Installer l'application</button>
+  <details class="menu" id="shortcuts">
+      <summary>Raccourcis</summary>
+      <div class="menu-panel bg-panel"><div class="bg-head"><span>Raccourcis</span><button class="chip" type="button" data-close>Terminé</button></div>
+        <div class="menu-row"><span>Lancer / pause</span><span class="keys"><kbd>Espace</kbd><i>ou</i><kbd>Clic</kbd></span></div>
+        <div class="menu-row"><span>Appliquer la durée</span><kbd>Entrée</kbd></div>
+        <div class="menu-row"><span>Réinitialiser</span><kbd>R</kbd></div>
+        <div class="menu-row"><span>Étape suivante (étapes)</span><kbd>N</kbd></div>
+        <div class="menu-row"><span>Tour (chronomètre)</span><kbd>L</kbd></div>
+        <div class="menu-row"><span>Plein écran</span><kbd>F</kbd></div>
+        <div class="menu-row"><span>Changer de fond</span><span class="keys"><kbd>B</kbd><i>ou</i><kbd>Double clic</kbd></span></div>
+        <div class="menu-row"><span>Quitter le plein écran</span><kbd>Échap</kbd></div>
+      </div>
+    </details>
+</nav>
+
+<div class="app">
+<noscript><p class="noscript">Ce minuteur a besoin de JavaScript pour fonctionner. Activez-le dans votre navigateur.</p></noscript>
+<main class="stage" id="stage" data-state="idle">
+  <section class="clock">
+    <div class="dial" id="dial">
+      <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+        <g class="s s-ring" transform="rotate(-90 100 100)">
+          <circle class="bg" cx="100" cy="100" r="92"></circle>
+          <circle class="fg" id="ringFg" cx="100" cy="100" r="92"></circle>
+        </g>
+        <g class="s s-ticks" id="ticksG"></g>
+        <g class="s s-clock">
+          <circle class="face" cx="100" cy="100" r="97"></circle>
+          <g id="clockTicks"></g>
+          <line class="end-tick" id="endTick" x1="100" y1="24" x2="100" y2="4" stroke-width="4.5"></line>
+          <line class="hand h" id="hHand" x1="100" y1="100" x2="100" y2="58" stroke-width="6"></line>
+          <line class="hand m" id="mHand" x1="100" y1="100" x2="100" y2="30" stroke-width="4"></line>
+          <line class="hand sec" id="sHand" x1="100" y1="112" x2="100" y2="22" stroke-width="1.8"></line>
+          <circle class="cap" cx="100" cy="100" r="5"></circle>
+        </g>
+      </svg>
+      <div class="digits" id="digits" role="timer" aria-label="Temps restant">05:00</div>
+      <input class="title-input" id="titleEl" type="text" maxlength="40" placeholder="Ajouter un titre" aria-label="Titre du minuteur (facultatif)" autocomplete="off" spellcheck="false">
+    </div>
+  </section>
+  <div class="endrow">
+    <p class="endtime" id="endTimeEl"></p>
+    <label class="opt-line" id="fsEndLine" title="Afficher l'heure de fin en plein écran"><input type="checkbox" id="fsEnd" checked><span>Afficher en plein écran</span></label>
+  </div>
+
+  <section class="setup" aria-label="Réglage de la durée">
+    <div class="field-row">
+      <input id="dur" type="text" inputmode="decimal" autocomplete="off" value="5" aria-label="Durée en minutes" aria-describedby="tip" title="Utiliser une virgule ou un point pour les secondes">
+      <span class="unit">min</span>
+      <input type="time" id="endPick" aria-label="Heure de fin" hidden>
+      <button class="chip end-switch" id="endBtn" type="button">Utiliser une heure de fin</button>
+    </div>
+    <p class="tip" id="tip"></p>
+    <div class="presets" id="presets">
+      <button class="chip" type="button" data-min="5" aria-pressed="true">5 minutes</button>
+      <button class="chip" type="button" data-min="10" aria-pressed="false">10 minutes</button>
+      <button class="chip" type="button" data-min="30" aria-pressed="false">30 minutes</button>
+      <button class="chip" type="button" data-min="60" aria-pressed="false">1 heure</button>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="btn primary" id="startBtn" type="button">Démarrer</button>
+    <button class="btn" id="resetBtn" type="button">Réinitialiser</button>
+  </div>
+</main>
+</div>
+
+<button class="exit-btn" id="exitBtn" type="button">Quitter le plein écran <kbd>Échap</kbd></button>
+
+
+<section class="info" id="contenu">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="/">Minuteur</a> › Minuteur concentration</nav>
+    <h1>Minuteur de concentration pour travailler</h1>
+    <p>Pour travailler sans se disperser, il suffit souvent d'un minuteur et d'une tâche à la fois. Fixez une durée, mettez le téléphone de côté et travaillez jusqu'à la sonnerie : c'est le principe des sessions de concentration.</p>
+
+    <h2>Quelle durée choisir ?</h2>
+    <ul>
+      <li><strong>25 minutes</strong>, puis 5 minutes de pause : la méthode <a href="/minuteur-pomodoro/">Pomodoro</a>, idéale pour démarrer.</li>
+      <li><strong>50 minutes</strong>, puis 10 minutes de pause : pour les tâches qui demandent de rester longtemps dans le sujet.</li>
+      <li><strong>52 minutes</strong>, puis 17 minutes de pause : un rythme souvent cité par les adeptes de la productivité.</li>
+      <li><strong>90 minutes</strong> de travail profond, puis une vraie pause.</li>
+    </ul>
+
+    <h2>Ce qui aide à rester concentré</h2>
+    <ol>
+      <li>Notez vos tâches dans la <a href="/minuteur-to-do-list/">to-do list</a>, le petit post-it sur le côté.</li>
+      <li>Lancez le minuteur et ne travaillez que sur la première tâche.</li>
+      <li>Utilisez « Poser mon téléphone » dans le menu pour ne pas être tenté de le reprendre.</li>
+      <li>Retrouvez votre <a href="/suivi/">temps de travail</a> du jour, de la semaine et du mois dans le suivi.</li>
+    </ol>
+
+    <h2>Travailler à plusieurs</h2>
+    <p>En couple, entre amis ou à distance, le <a href="/minuteur-partage/">minuteur partagé</a> permet de travailler ensemble sur le même temps, chacun de son côté.</p>
+    <h2>Questions fréquentes</h2>
+    <h3>Quel minuteur utiliser pour se concentrer ?</h3>
+    <p>Un minuteur de sessions : 25 minutes avec 5 minutes de pause (Pomodoro), ou 50 minutes avec 10 minutes de pause pour les tâches longues.</p>
+    <h3>Comment ne pas se laisser distraire en travaillant ?</h3>
+    <p>Notez la tâche, lancez le minuteur, posez le téléphone et ne changez pas d'activité avant la sonnerie. Les pensées parasites se notent sur papier pour plus tard.</p>
+    <h3>Puis-je suivre mon temps de travail ?</h3>
+    <p>Oui : chaque session terminée s'ajoute à votre suivi, avec un objectif par jour, enregistré sur votre appareil.</p>
+    <h3>Est-ce gratuit ?</h3>
+    <p>Oui, gratuit et sans inscription.</p>
+
+    <h2>Autres durées</h2>
+    <p class="durees">
+      <a href="/minuteurs/10-secondes/">10 secondes</a>
+      <a href="/minuteurs/15-secondes/">15 secondes</a>
+      <a href="/minuteurs/20-secondes/">20 secondes</a>
+      <a href="/minuteurs/30-secondes/">30 secondes</a>
+      <a href="/minuteurs/45-secondes/">45 secondes</a>
+      <a href="/minuteurs/90-secondes/">90 secondes</a>
+      <a href="/minuteurs/1-minute/">1 minute</a>
+      <a href="/minuteurs/2-minutes/">2 minutes</a>
+      <a href="/minuteurs/3-minutes/">3 minutes</a>
+      <a href="/minuteurs/4-minutes/">4 minutes</a>
+      <a href="/minuteurs/5-minutes/">5 minutes</a>
+      <a href="/minuteurs/6-minutes/">6 minutes</a>
+      <a href="/minuteurs/7-minutes/">7 minutes</a>
+      <a href="/minuteurs/8-minutes/">8 minutes</a>
+      <a href="/minuteurs/10-minutes/">10 minutes</a>
+      <a href="/minuteurs/12-minutes/">12 minutes</a>
+      <a href="/minuteurs/15-minutes/">15 minutes</a>
+      <a href="/minuteurs/20-minutes/">20 minutes</a>
+      <a href="/minuteurs/25-minutes/">25 minutes</a>
+      <a href="/minuteurs/30-minutes/">30 minutes</a>
+      <a href="/minuteurs/40-minutes/">40 minutes</a>
+      <a href="/minuteurs/45-minutes/">45 minutes</a>
+      <a href="/minuteurs/50-minutes/">50 minutes</a>
+      <a href="/minuteurs/1-heure/">1 heure</a>
+      <a href="/minuteurs/90-minutes/">90 minutes</a>
+      <a href="/minuteurs/9-minutes/">9 minutes</a>
+      <a href="/minuteurs/35-minutes/">35 minutes</a>
+      <a href="/minuteurs/3-heures/">3 heures</a>
+      <a href="/minuteurs/2-heures/">2 heures</a>
+    </p>
+    <p>Une autre durée ? Tapez-la dans le champ du minuteur, en minutes (avec une virgule pour les secondes), puis appuyez sur Entrée.</p>
+
+    <h2>Minuteurs pour chaque usage</h2>
+    <p class="durees">
+      <a href="/chronometre/">Chronomètre en ligne</a>
+      <a href="/minuteur-pomodoro/">Minuteur Pomodoro</a>
+      <a href="/minuteur-revision/">Minuteur révisions</a>
+      <a href="/minuteur-cuisine/">Minuteur cuisine</a>
+      <a href="/minuteur-oeuf/">Minuteur œuf</a>
+      <a href="/minuteur-the/">Minuteur thé</a>
+      <a href="/minuteur-brossage-dents/">Minuteur brossage de dents</a>
+      <a href="/minuteur-examen/">Minuteur examen</a>
+      <a href="/minuteur-partage/">Minuteur partagé en direct</a>
+      <a href="/minuteur-jeux/">Minuteur jeux</a>
+      <a href="/minuteur-reunion/">Minuteur réunion</a>
+      <a href="/minuteur-pates/">Minuteur pâtes</a>
+      <a href="/minuteur-classe/">Minuteur classe</a>
+      <a href="/minuteur-enfant/">Minuteur enfants</a>
+      <a href="/minuteur-sport/">Minuteur sport</a>
+      <a href="/minuteur-meditation/">Minuteur méditation</a>
+      <a href="/minuteur-sieste/">Minuteur sieste</a>
+      <a href="/minuteur-aesthetic/">Minuteur esthétique</a>
+      <a href="/horloge-plein-ecran/">Horloge plein écran</a>
+      <a href="/chronometre-plein-ecran/">Chronomètre plein écran</a>
+      <a href="/temps-ecoule/">Temps écoulé</a>
+      <a href="/minuteur-to-do-list/">Minuteur avec to-do list</a>
+      <a href="/minuteur-plein-ecran/">Minuteur plein écran</a>
+      <a href="/minuteur-visuel/">Minuteur visuel</a>
+      <a href="/minuteur-sans-inscription/">Minuteur sans inscription</a>
+      <a href="/timer-en-ligne/">Timer en ligne</a>
+    </p>
+
+    <h2>Comptes à rebours jusqu'à une date</h2>
+    <p class="durees">
+      <a href="/compte-a-rebours/">Compte à rebours</a>
+      <a href="/compte-a-rebours-noel/">Compte à rebours Noël</a>
+      <a href="/compte-a-rebours-nouvel-an/">Compte à rebours Nouvel An</a>
+      <a href="/compte-a-rebours-saint-valentin/">Compte à rebours Saint-Valentin</a>
+      <a href="/compte-a-rebours-paques/">Compte à rebours Pâques</a>
+      <a href="/compte-a-rebours-fete-des-meres/">Compte à rebours fête des mères</a>
+      <a href="/compte-a-rebours-halloween/">Compte à rebours Halloween</a>
+      <a href="/compte-a-rebours-black-friday/">Compte à rebours Black Friday</a>
+      <a href="/compte-a-rebours-14-juillet/">Compte à rebours 14 juillet</a>
+      <a href="/compte-a-rebours-fete-de-la-musique/">Compte à rebours fête de la musique</a>
+      <a href="/compte-a-rebours-vacances-ete/">Compte à rebours vacances d&#x27;été</a>
+      <a href="/compte-a-rebours-vacances-noel/">Compte à rebours vacances de Noël</a>
+      <a href="/compte-a-rebours-vacances-toussaint/">Compte à rebours vacances de la Toussaint</a>
+      <a href="/compte-a-rebours-rentree/">Compte à rebours rentrée scolaire</a>
+      <a href="/compte-a-rebours-anniversaire/">Compte à rebours anniversaire</a>
+      <a href="/compte-a-rebours-mariage/">Compte à rebours mariage</a>
+      <a href="/compte-a-rebours-vacances/">Compte à rebours vacances</a>
+      <a href="/compte-a-rebours-fete-des-peres/">Compte à rebours fête des pères</a>
+      <a href="/compte-a-rebours-bac/">Compte à rebours bac</a>
+      <a href="/compte-a-rebours-examen/">Compte à rebours examen</a>
+      <a href="/compte-a-rebours-voyage/">Compte à rebours voyage</a>
+    </p>
+
+    <h2>Recherches associées</h2>
+    <ul class="tags">
+      <li>minuteur concentration</li>
+      <li>minuteur focus</li>
+      <li>minuteur pour travailler</li>
+      <li>minuteur productivité</li>
+      <li>minuteur 50 10</li>
+      <li>minuteur 52 17</li>
+      <li>timer de concentration</li>
+      <li>minuteur de travail en ligne</li>
+      <li>minuteur mode sombre</li>
+      <li>minuteur sobre, simple et classique</li>
+    </ul>
+  </div>
+</section>
+<footer class="foot">
+  <div class="foot-in">
+    <nav class="foot-tools" aria-label="Outils">
+      <a href="/">Minuteur</a>
+      <a href="/chronometre/">Chronomètre</a>
+      <a href="/compte-a-rebours/">Compte à rebours</a>
+      <a href="/horloge/">Horloge</a>
+      <a href="/minuteur-pomodoro/">Pomodoro</a>
+      <a href="/minuteurs/">Tous les minuteurs</a>
+      <a href="/integrer/">Intégrer</a>
+    </nav>
+    <nav aria-label="Informations sur le site">
+      <a href="/a-propos/">À propos</a>
+      <a href="/confidentialite/">Confidentialité</a>
+      <a href="/mentions-legales/">Mentions légales</a>
+      <a href="/contact/">Contact</a>
+    </nav>
+    <p>© 2026 Minuteur</p>
+  </div>
+</footer>
+</body>
+</html>
