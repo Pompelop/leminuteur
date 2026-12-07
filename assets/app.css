@@ -793,3 +793,7 @@ body.fs .todo-tab { z-index: 60; } body.fs .todo-panel { z-index: 61; }
 @media (max-width: 760px) { .todo-panel { left: auto; right: 12px; width: min(236px, calc(100vw - 24px)); } }
 .todo-panel { right: 40px; color-scheme: light; }
 @media (max-width: 760px) { .todo-panel { right: 12px; } }
+.todo-btns { display: flex; align-items: center; gap: 2px; }
+.todo-plus { background: #34321f; color: #d6d1b4; border: 0; width: 20px; height: 20px; border-radius: 5px; font-size: 15px; line-height: 1; padding: 0; cursor: pointer; }
+.todo-plus:hover { background: #1f1e12; }
+.todo-plus[hidden], .todo-form[hidden] { display: none; }
