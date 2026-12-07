@@ -1186,3 +1186,35 @@ USAGES += [
          tags=["temps écoulé depuis une date", "depuis combien de temps", "combien de temps depuis", "calculer durée depuis une date", "compteur arrêt du tabac", "âge exact bébé en mois", "depuis combien de temps en couple", "jours écoulés depuis"],
          blurb="depuis combien de temps, en direct.", attrs='data-start="cdate" data-event="date" data-dir="up"', app=False, cd=False, hub=False),
 ]
+
+USAGES += [
+    dict(slug="minuteur-to-do-list", short="Minuteur avec to-do list",
+         title="Minuteur avec to-do list en ligne : travailler par tâche, gratuit",
+         desc="Minuteur en ligne avec une to-do list intégrée : notez vos tâches, lancez le minuteur, cochez au fur et à mesure. Gratuit, sans inscription, suivi du temps de travail.",
+         h1="Minuteur avec to-do list",
+         content="""    <p>Une liste de tâches à côté d'un minuteur : c'est la façon la plus simple de rester concentré. Notez ce que vous avez à faire, lancez le minuteur, et cochez chaque tâche une fois terminée. Tout reste dans votre navigateur, sans compte.</p>
+
+    <h2>Comment l'utiliser</h2>
+    <ol>
+      <li>Cliquez sur le petit post-it « To do » sur le côté de l'écran (en haut sur téléphone).</li>
+      <li>Écrivez vos tâches : une ligne par chose à faire, puis validez avec Entrée.</li>
+      <li>Lancez le minuteur (25 minutes pour un Pomodoro, par exemple) et travaillez sur la première tâche.</li>
+      <li>Cochez la tâche quand elle est faite, puis recommencez avec la suivante.</li>
+    </ol>
+
+    <h2>Pourquoi associer minuteur et to-do list ?</h2>
+    <ul>
+      <li>Vous savez quoi faire quand le minuteur démarre : plus de temps perdu à hésiter.</li>
+      <li>Une seule tâche à la fois, avec une durée précise : c'est le principe de la méthode <a href="/minuteur-pomodoro/">Pomodoro</a>.</li>
+      <li>Voir les tâches cochées motive, et le <a href="/suivi/">suivi du temps de travail</a> garde la trace des heures passées.</li>
+    </ul>
+
+    <h2>À savoir</h2>
+    <p>La to-do list est disponible avec le minuteur, le chronomètre et l'horloge. Elle est enregistrée sur votre appareil et reste là d'une visite à l'autre. Vous pouvez effacer les tâches terminées d'un clic.</p>""",
+         faq=[("Y a-t-il une to-do list avec le minuteur ?", "Oui : le petit post-it « To do » sur le côté de la page ouvre une liste de tâches que l'on coche au fil du travail."),
+              ("Ma liste de tâches est-elle enregistrée ?", "Oui, uniquement dans votre navigateur, sur votre appareil. Rien n'est envoyé, il n'y a pas de compte."),
+              ("Puis-je utiliser la to-do list avec le chronomètre ?", "Oui, elle apparaît aussi avec le chronomètre et l'horloge."),
+              ("Combien de tâches puis-je noter ?", "Jusqu'à 60 tâches, de 80 caractères chacune.")],
+         tags=["minuteur avec to do list", "minuteur et liste de tâches", "to do list en ligne", "timer avec to do list", "liste de tâches pomodoro", "minuteur travail", "minuteur productivité"],
+         blurb="une liste de tâches à côté du minuteur.", attrs="", app=True, cd=False, hub=False),
+]

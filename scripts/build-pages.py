@@ -89,6 +89,7 @@ def head(title, desc, path, depth, ld):
 {json.dumps(ld, ensure_ascii=False, indent=2)}
 </script>
 <script src="{pre}assets/app.js" defer></script>
+<script src="{pre}assets/todo.js" defer></script>
 </head>
 """
 
