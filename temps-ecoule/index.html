@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temps écoulé depuis une date : combien de temps, en ligne – Minuteur</title>
+<meta name="description" content="Depuis combien de temps ? Entrez une date de départ et voyez le temps écoulé en direct : mois, jours, heures, secondes. Arrêt du tabac, âge d'un enfant, couple. Gratuit.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://leminuteur.fr/temps-ecoule/">
+<meta name="theme-color" content="#0e1013">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Minuteur">
+<meta property="og:title" content="Temps écoulé depuis une date : combien de temps, en ligne – Minuteur">
+<meta property="og:description" content="Depuis combien de temps ? Entrez une date de départ et voyez le temps écoulé en direct : mois, jours, heures, secondes. Arrêt du tabac, âge d'un enfant, couple. Gratuit.">
+<meta property="og:url" content="https://leminuteur.fr/temps-ecoule/">
+<meta property="og:image" content="https://leminuteur.fr/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Minuteur en ligne : un cadran sombre et sobre">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/icon-96.png">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/menu.css">
+<script src="../assets/theme.js"></script>
+<script src="../assets/ecoule.js" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Minuteur", "item": "https://leminuteur.fr/"}, {"@type": "ListItem", "position": 2, "name": "Temps écoulé", "item": "https://leminuteur.fr/temps-ecoule/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Comment calculer le temps écoulé depuis une date ?", "acceptedAnswer": {"@type": "Answer", "text": "Entrez la date de départ (et l'heure si vous voulez être précis) : le calcul se fait tout seul et se met à jour chaque seconde, en années, mois, jours, heures, minutes et secondes."}}, {"@type": "Question", "name": "Comment savoir depuis combien de temps j'ai arrêté de fumer ?", "acceptedAnswer": {"@type": "Answer", "text": "Choisissez la date et l'heure de votre dernière cigarette : vous voyez le temps écoulé en direct, et le nombre total de jours et d'heures sans fumer."}}, {"@type": "Question", "name": "Comment connaître l'âge exact de mon enfant ?", "acceptedAnswer": {"@type": "Answer", "text": "Mettez sa date et son heure de naissance : l'âge s'affiche en mois, jours et heures, utile pour un bébé, et le nombre total de semaines et de jours."}}, {"@type": "Question", "name": "Depuis combien de temps sommes-nous en couple ?", "acceptedAnswer": {"@type": "Answer", "text": "Entrez le jour où vous vous êtes mis en couple : vous obtenez la durée exacte, et le nombre de jours passés ensemble."}}, {"@type": "Question", "name": "Mes dates sont-elles enregistrées ?", "acceptedAnswer": {"@type": "Answer", "text": "Uniquement dans votre navigateur, sur votre appareil : pas de compte, rien n'est envoyé. Le lien copié contient la date pour que vous puissiez le retrouver ou le partager."}}]}]}</script>
+</head>
+<body class="page">
+<a class="burger back" id="backTool" href="/" aria-label="Retour à l'outil"><span class="bars" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span><span id="backName">Minuteur</span></a>
+<header class="top wide"></header>
+<main class="doc wide">
+<h1>Temps écoulé depuis une date</h1>
+<p class="lead">Un compte à rebours dans l'autre sens : choisissez une date de départ et voyez, en direct, le temps qui s'est écoulé jusqu'à maintenant.</p>
+
+<form class="ec-form" id="ecForm" aria-label="Date de départ">
+  <label>Depuis le <input type="date" id="ecDate" required></label>
+  <label>à <input type="time" id="ecTime" value="00:00"></label>
+  <label class="ec-name">Pour <input type="text" id="ecName" maxlength="40" placeholder="Mon arrêt du tabac, ma fille…" autocomplete="off"></label>
+</form>
+<div class="ec-ex" id="ecEx" role="group" aria-label="Exemples"></div>
+
+<section class="ec-res" id="ecRes" aria-live="off" hidden>
+  <p class="ec-name-out" id="ecNameOut"></p>
+  <div class="big" id="ecMain"></div>
+  <div class="big-l" id="ecSub"></div>
+  <div class="cards" id="ecCards"></div>
+  <p class="ec-since" id="ecSince"></p>
+  <div class="actions"><button class="act" id="ecCopy" type="button">Copier le lien</button> <button class="act" id="ecFs" type="button">Plein écran</button></div>
+  <p class="msg" id="ecMsg" role="status"></p>
+</section>
+<p class="msg" id="ecErr" role="alert"></p>
+
+<section class="about-suivi" aria-labelledby="eTitle">
+<h2 id="eTitle">Calculer le temps écoulé : arrêt du tabac, âge, couple</h2>
+<p>Voir à quel point le temps a passé aide à rester motivé ou simplement à se rendre compte. Avec cet outil, vous entrez une <strong>date de départ</strong> et il calcule le <strong>temps écoulé</strong> jusqu'à aujourd'hui, à la seconde près, sans compte ni téléchargement.</p>
+<ul>
+<li><strong>Arrêt du tabac</strong>, de l'alcool ou du sucre : combien de jours, d'heures, de semaines sans.</li>
+<li><strong>Âge exact d'un enfant ou d'un bébé</strong> : en mois, en semaines et en jours.</li>
+<li><strong>Depuis combien de temps en couple</strong>, mariés, amis, ou dans une entreprise.</li>
+<li>Un anniversaire, un déménagement, un événement : « il s'est écoulé 8 mois depuis le 12 septembre 2025 ».</li>
+</ul>
+<p>Pour le sens inverse, jusqu'à une date à venir, utilisez le <a href="/compte-a-rebours/">compte à rebours</a>.</p>
+<h2>Questions fréquentes</h2>
+<h3>Comment calculer le temps écoulé depuis une date ?</h3>
+<p>Entrez la date de départ (et l'heure si vous voulez être précis) : le calcul se fait tout seul et se met à jour chaque seconde, en années, mois, jours, heures, minutes et secondes.</p>
+<h3>Comment savoir depuis combien de temps j'ai arrêté de fumer ?</h3>
+<p>Choisissez la date et l'heure de votre dernière cigarette : vous voyez le temps écoulé en direct, et le nombre total de jours et d'heures sans fumer.</p>
+<h3>Comment connaître l'âge exact de mon enfant ?</h3>
+<p>Mettez sa date et son heure de naissance : l'âge s'affiche en mois, jours et heures, utile pour un bébé, et le nombre total de semaines et de jours.</p>
+<h3>Depuis combien de temps sommes-nous en couple ?</h3>
+<p>Entrez le jour où vous vous êtes mis en couple : vous obtenez la durée exacte, et le nombre de jours passés ensemble.</p>
+<h3>Mes dates sont-elles enregistrées ?</h3>
+<p>Uniquement dans votre navigateur, sur votre appareil : pas de compte, rien n'est envoyé. Le lien copié contient la date pour que vous puissiez le retrouver ou le partager.</p>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <nav class="foot-tools" aria-label="Outils">
+      <a href="/">Minuteur</a>
+      <a href="/chronometre/">Chronomètre</a>
+      <a href="/compte-a-rebours/">Compte à rebours</a>
+      <a href="/horloge/">Horloge</a>
+      <a href="/minuteur-pomodoro/">Pomodoro</a>
+      <a href="/minuteurs/">Tous les minuteurs</a>
+      <a href="/integrer/">Intégrer</a>
+    </nav>
+    <nav aria-label="Informations sur le site">
+      <a href="/a-propos/">À propos</a>
+      <a href="/confidentialite/">Confidentialité</a>
+      <a href="/mentions-legales/">Mentions légales</a>
+      <a href="/contact/">Contact</a>
+    </nav>
+    <p>© 2026 Minuteur</p>
+  </div>
+</footer>
+</body>
+</html>

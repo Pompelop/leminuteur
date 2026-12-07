@@ -623,7 +623,7 @@ body.hr .only-set, body.cd .only-set { display: none; }
 
 /* Styles proposés selon l'outil : Minuteur, Chronomètre et Compte à rebours partagent Anneau, Traits, Chiffres et Flip ;
    « Horloge » (cadran à aiguilles) n'existe que pour le minuteur et l'horloge, « Mots » seulement pour l'horloge. */
-body.sw .style-opt[data-id="clock"] { display: none; }
+
 
 /* Chronomètre : les centièmes rallongent le texte, les chiffres restent bien à l'intérieur de l'anneau, des traits ou du cadre */
 body.sw[data-style="ring"] .digits { font-size: calc(var(--d) * 0.2); }
@@ -727,3 +727,18 @@ body.fs.cd[data-style="enlum"] .digits { font-size: calc(var(--d) * 0.36); }
 .fc { box-shadow: none; background: #17181b; }
 .fh.t, .fh.ft, .fh.bt, .fh.fb { background: #17181b; }
 .fc::after { background: #0c0d0f; height: max(2px, 0.02em); }
+
+/* Chronomètre de travail : bouton d'ajout au suivi, style Horloge (vraie heure + petit chrono) */
+.swlog { margin-top: 4px; }
+.swbig-btn, .swlog { display: none; }
+body.sw .swlog:not([hidden]) { display: inline-flex; }
+body.sw[data-style="clock"] .swbig-btn { display: inline-flex; }
+body.sw.swbig[data-style="clock"] .ring { visibility: hidden; }
+body.sw.swbig[data-style="clock"] .digits { align-items: center; padding-bottom: 0; font-size: calc(var(--d) * 0.2); }
+body.sw.swbig[data-style="clock"] .digits.long { font-size: calc(var(--d) * 0.15); }
+/* Style Horloge du chronomètre : le chrono est écrit sous le cadran, sans toucher les aiguilles */
+body.sw[data-style="clock"]:not(.swbig) .dial { margin-bottom: calc(var(--d) * 0.16); }
+body.sw[data-style="clock"]:not(.swbig) .digits { inset: auto 0 calc(var(--d) * -0.16) 0; height: calc(var(--d) * 0.13); align-items: center; padding-bottom: 0; font-size: calc(var(--d) * 0.1); }
+body.sw[data-style="clock"]:not(.swbig) .digits.long { font-size: calc(var(--d) * 0.085); }
+.swbig-btn, .swlog { align-items: center; justify-content: center; }
+.swlog { height: 44px; padding: 0 18px; }

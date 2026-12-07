@@ -248,14 +248,37 @@
   var lapsEl = document.createElement("ol");
   lapsEl.className = "laps"; lapsEl.hidden = true; lapsEl.setAttribute("aria-label", "Tours");
   stage.appendChild(lapsEl);
+  var swLogBtn = document.createElement("button");   // à l'arrêt : ajoute la session de travail au suivi
+  swLogBtn.type = "button"; swLogBtn.className = "btn swlog"; swLogBtn.id = "swLog"; swLogBtn.hidden = true;
+  stage.appendChild(swLogBtn);
+  var swBigBtn = document.createElement("button");   // style Horloge : chrono en grand ou en petit
+  swBigBtn.type = "button"; swBigBtn.className = "chip swbig-btn"; swBigBtn.id = "swBig"; swBigBtn.setAttribute("aria-pressed", "false"); swBigBtn.textContent = "Chrono en grand";
+  stage.appendChild(swBigBtn);
+  swBigBtn.addEventListener("click", function () {
+    var on = !document.body.classList.contains("swbig");
+    document.body.classList.toggle("swbig", on); swBigBtn.setAttribute("aria-pressed", String(on));
+    swBigBtn.textContent = on ? "Revoir l'horloge" : "Chrono en grand";
+    store("minuteur-chrono-grand", on ? "1" : "0");
+  });
+  if (load("minuteur-chrono-grand") === "1") { document.body.classList.add("swbig"); swBigBtn.setAttribute("aria-pressed", "true"); swBigBtn.textContent = "Revoir l'horloge"; }
+  swLogBtn.addEventListener("click", function () {
+    var sec = swElapsed() / 1000;
+    logSession(sec, titleEl.value, true);
+    swReset();
+  });
+  function swLogUi() {
+    var show = sw.on && swOpt.work && !live.viewer && sw.state === "paused" && swElapsed() >= 10000;
+    swLogBtn.hidden = !show;
+    if (show) swLogBtn.textContent = "Ajouter " + fmtWork(swElapsed() / 1000) + " à mon suivi";
+  }
   function swElapsed() { return sw.acc + (sw.state === "running" ? Date.now() - sw.t0 : 0); }
   function swParts(ms) {
     var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
     return { main: (h > 0 ? h + ":" + pad(m) : pad(m)) + ":" + pad(r), cs: pad(Math.floor(ms / 10) % 100) };
   }
   function swText(ms) { var p = swParts(ms); return p.main + "." + p.cs; }
-  var swOpt = { sig: 0, cs: true };   // signal sonore régulier (minutes, 0 = aucun) ; centièmes affichés
-  try { var so = JSON.parse(localStorage.getItem("minuteur-chrono") || "{}"); if ([0, 1, 5, 10, 15, 30].indexOf(so.sig) >= 0) swOpt.sig = so.sig; if (so.cs === false) swOpt.cs = false; } catch (e) {}
+  var swOpt = { sig: 0, cs: true, work: false };   // signal sonore régulier (minutes, 0 = aucun) ; centièmes affichés
+  try { var so = JSON.parse(localStorage.getItem("minuteur-chrono") || "{}"); if ([0, 1, 5, 10, 15, 30].indexOf(so.sig) >= 0) swOpt.sig = so.sig; if (so.cs === false) swOpt.cs = false; if (so.work === true) swOpt.work = true; } catch (e) {}
   var swLastSig = 0;
   var swTurn = 1;   // durée d'un tour complet du rond, en minutes
   try { var tt = parseInt(localStorage.getItem("minuteur-tour"), 10); if ([1, 5, 10, 15, 30, 60].indexOf(tt) >= 0) swTurn = tt; } catch (e) {}
@@ -274,11 +297,11 @@
     if (sum) sum.textContent = "Durée de l'anneau : " + (swTurn === 60 ? "1 heure" : swTurn + " min");
   }
   /* Style horloge : les aiguilles partent de 0 (midi) et mesurent le temps écoulé : secondes, minutes, heures */
-  function swClockHands(ms) {
-    var sec = ms / 1000;
-    rot(sHand, (sec % 60) * 6); applyHand();
-    rot(mHand, ((sec / 60) % 60) * 6);
-    rot(hHand, ((sec / 3600) % 12) * 30);
+  function swClockHands() {   // chronomètre en style Horloge : les aiguilles donnent la vraie heure, le chrono tourne en petit dessous
+    var n = new Date(), s2 = n.getSeconds() + n.getMilliseconds() / 1000, m2 = n.getMinutes(), h2 = n.getHours() % 12;
+    rot(sHand, s2 * 6); applyHand();
+    rot(mHand, (m2 + s2 / 60) * 6);
+    rot(hHand, (h2 + m2 / 60) * 30);
   }
   function swRender() {
     var ms = swElapsed(), p = swParts(ms), turn = swTurn * 60000, ratio = (ms % turn) / turn;
@@ -303,6 +326,7 @@
     startBtn.disabled = false;
     lapBtn.disabled = sw.state !== "running";
     resetBtn.disabled = ms === 0 && sw.state === "idle";
+    swLogUi();
     pipSync();
     focusSync();    liveSync();
   }
@@ -355,7 +379,6 @@
       document.body.classList.remove("adv"); document.body.classList.add("sw");
       stepLabelEl.hidden = true;
       digits.textContent = ""; digits.appendChild(swWrap);
-      if (look === "clock") setLook("ring", false);
       swReset();
     } else {
       sw.on = false;
@@ -2679,6 +2702,7 @@
       '<h3>Durée de l\'anneau</h3><p class="adv-hint">Temps que met l\'anneau à faire un tour complet.</p><div class="turns" id="turns"></div>' +
       '<h3>Signal sonore régulier</h3><div class="adv-line"><label>Un signal <select id="swSig">' + opts([[0, "Aucun"], [1, "toutes les minutes"], [5, "toutes les 5 min"], [10, "toutes les 10 min"], [15, "toutes les 15 min"], [30, "toutes les 30 min"]], 0) + '</select></label></div>' +
       '<h3>Affichage</h3><label class="adv-check"><input type="checkbox" id="swCs"> Afficher les centièmes de seconde</label>' +
+      '<h3>Travail</h3><label class="adv-check"><input type="checkbox" id="swWork"> Chronomètre de travail : proposer d\'ajouter la session à mon suivi quand je l\'arrête</label>' +
       '</div>' +
       // --- Son (partagé : placé sous les réglages du minuteur ou du chronomètre) ---
       '<div class="adv-body adv-sound" id="advSound"><h3>Son</h3>' +
@@ -2942,6 +2966,8 @@
     g("swSig").value = String(swOpt.sig); g("swCs").checked = swOpt.cs;
     g("swSig").addEventListener("change", function () { swOpt.sig = +this.value; swLastSig = Math.floor(swElapsed() / (Math.max(swOpt.sig, 1) * 60000)); swSave(); });
     g("swCs").addEventListener("change", function () { swOpt.cs = this.checked; swSave(); swRender(); });
+    g("swWork").checked = swOpt.work;
+    g("swWork").addEventListener("change", function () { swOpt.work = this.checked; swSave(); if (sw.on) swRender(); });
     swTurnUi();
 
     /* Barre sous les boutons : avancer, reculer, passer */
