@@ -20,7 +20,18 @@
   form.appendChild(inp); form.appendChild(add);
   var list = el("ul", "todo-list"), foot = el("div", "todo-foot"), clr = el("button", "todo-clr", "Effacer les terminées"); clr.type = "button"; foot.appendChild(clr);
   panel.appendChild(head); panel.appendChild(form); panel.appendChild(list); panel.appendChild(foot);
-  document.body.appendChild(tab); document.body.appendChild(panel);
+  var wrap = el("div", "todo-wrap"), hide = el("button", "todo-hide", "×"); hide.type = "button"; hide.setAttribute("aria-label", "Masquer la to-do list"); hide.title = "Masquer la to-do list";
+  wrap.appendChild(hide); wrap.appendChild(tab);
+  document.body.appendChild(wrap); document.body.appendChild(panel);
+  // Masquer : le choix est gardé ; un bouton du menu permet de la réafficher
+  var rest = el("button", "side-btn todo-rest", "Afficher la to-do list"); rest.type = "button";
+  var anchor = document.getElementById("suiviLink");
+  if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(rest, anchor.nextSibling);
+  function off(on) { document.body.classList.toggle("todo-off", on); rest.hidden = !on; try { localStorage.setItem("minuteur-todo-cache", on ? "1" : "0"); } catch (e) {} }
+  var wasOff = false; try { wasOff = localStorage.getItem("minuteur-todo-cache") === "1"; } catch (e) {}
+  off(wasOff);
+  hide.addEventListener("click", function () { if (!panel.hidden) setOpen(false); off(true); });
+  rest.addEventListener("click", function () { off(false); });
 
   var adding = false;   // avec des tâches déjà notées, la zone de texte reste cachée tant qu'on n'appuie pas sur « + »
   function draw() {
@@ -57,4 +68,23 @@
   clr.addEventListener("click", function () { items = items.filter(function (x) { return !x.d; }); save(); draw(); });
   window.addEventListener("storage", function (e) { if (e.key === KEY) { try { items = JSON.parse(e.newValue || "[]") || []; } catch (x) { items = []; } draw(); } });
   draw();
+})();
+
+/* Raccourcis clavier : un bouton en bas de page ouvre la liste */
+(function () {
+  var b = document.getElementById("shortcutsBtn"); if (!b) return;
+  var rows = [["Lancer / pause", "<kbd>Espace</kbd> ou <kbd>Clic</kbd>"], ["Appliquer la durée", "<kbd>Entrée</kbd>"], ["Réinitialiser", "<kbd>R</kbd>"], ["Étape suivante (étapes)", "<kbd>N</kbd>"], ["Tour (chronomètre)", "<kbd>L</kbd>"], ["Plein écran", "<kbd>F</kbd>"], ["Changer de fond", "<kbd>B</kbd> ou <kbd>Double clic</kbd>"], ["Quitter le plein écran", "<kbd>Échap</kbd>"]];
+  var dlg = null;
+  b.addEventListener("click", function () {
+    if (!dlg) {
+      dlg = document.createElement("dialog"); dlg.className = "focus-dlg"; dlg.setAttribute("aria-labelledby", "scTitle");
+      var h = '<h2 id="scTitle">Raccourcis clavier</h2><div class="sc-rows">';
+      rows.forEach(function (r) { h += '<div class="menu-row"><span>' + r[0] + '</span><span class="keys">' + r[1] + '</span></div>'; });
+      dlg.innerHTML = h + '</div><div class="f-actions"><button type="button" class="btn f-close">Fermer</button></div>';   // texte fixe, aucune donnée utilisateur
+      document.body.appendChild(dlg);
+      dlg.querySelector(".f-close").addEventListener("click", function () { dlg.close(); });
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+    }
+    try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); }
+  });
 })();

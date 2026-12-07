@@ -226,3 +226,5 @@ a.burger.back { text-decoration: none; }
 .durees-more { font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 2px 0; margin: 2px 0 10px; cursor: pointer; }
 .durees-more:hover { color: var(--fg); }
 
+.foot .foot-btn { color: var(--muted); padding: 4px 0; font: inherit; }
+.foot .foot-btn:hover { color: var(--fg); }
