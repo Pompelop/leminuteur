@@ -1,11 +1,11 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var HKEY = "minuteur-regard", LKEY = "minuteur-suivi", PKEY = "minuteur-regard-prefs";
+  var HKEY = "minuteur-regard", PKEY = "minuteur-regard-prefs";
   var LADDER = [1, 2, 3, 5, 8, 10, 15, 20, 30, 45, 60];
-  var hist = [], prefs = { min: 0, scene: "noir", log: true };
+  var hist = [], prefs = { min: 0, scene: "noir" };
   try { var h = JSON.parse(localStorage.getItem(HKEY) || "[]"); if (Array.isArray(h)) hist = h.filter(function (x) { return x && x.p > 0; }).slice(-300); } catch (e) {}
-  try { var pf = JSON.parse(localStorage.getItem(PKEY) || "{}"); if (pf && typeof pf === "object") { prefs.min = +pf.min || 0; if (pf.scene) prefs.scene = String(pf.scene); if (pf.log === false) prefs.log = false; } } catch (e) {}
+  try { var pf = JSON.parse(localStorage.getItem(PKEY) || "{}"); if (pf && typeof pf === "object") { prefs.min = +pf.min || 0; if (pf.scene) prefs.scene = String(pf.scene); } } catch (e) {}
   function savePrefs() { try { localStorage.setItem(PKEY, JSON.stringify(prefs)); } catch (e) {} }
   function saveHist() { try { localStorage.setItem(HKEY, JSON.stringify(hist.slice(-300))); } catch (e) {} }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -89,7 +89,7 @@
 
   /* ---------- écran de réglage ---------- */
   var chosen = 0, scene = prefs.scene in SCENES ? prefs.scene : "noir";
-  var durRow = $("rgDur"), scRow = $("rgScenes"), logCb = $("rgLog"), startBtn = $("rgStart"), custom = $("rgCustom"), advice = $("rgAdvice");
+  var durRow = $("rgDur"), scRow = $("rgScenes"), startBtn = $("rgStart"), custom = $("rgCustom"), advice = $("rgAdvice");
   var DURS = [1, 3, 5, 10, 15, 20, 30];
   function markDur() { Array.prototype.forEach.call(durRow.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(+b.dataset.m === chosen)); }); startBtn.textContent = "Commencer " + chosen + " min"; }
   function pick(m) { chosen = Math.max(1, Math.min(120, Math.round(m) || 1)); prefs.min = chosen; savePrefs(); markDur(); custom.value = DURS.indexOf(chosen) < 0 ? chosen : ""; }
@@ -101,7 +101,6 @@
     b.addEventListener("click", function () { scene = id; prefs.scene = id; savePrefs(); Array.prototype.forEach.call(scRow.children, function (c) { c.setAttribute("aria-pressed", String(c.dataset.s === id)); }); });
     scRow.appendChild(b);
   });
-  logCb.checked = prefs.log; logCb.addEventListener("change", function () { prefs.log = logCb.checked; savePrefs(); });
   var sug = suggested();
   advice.textContent = hist.length ? "Durée conseillée : " + sug + " min (selon vos dernières sessions)." : "Pour une première fois, 3 minutes suffisent.";
   pick(prefs.min || sug);
@@ -197,9 +196,6 @@
     if (held >= 10) {
       rec = { t: Date.now(), p: total, h: Math.round(held), x: ex, d: done ? 1 : 0, s: scene };
       hist.push(rec); saveHist();
-      if (prefs.log && (done || held >= 60)) {
-        try { var a = JSON.parse(localStorage.getItem(LKEY) || "[]"); if (!Array.isArray(a)) a = []; a.push([Date.now(), Math.round(held), "Pause de concentration", done ? 1 : 0]); if (a.length > 5000) a = a.slice(-5000); localStorage.setItem(LKEY, JSON.stringify(a)); } catch (e) {}
-      }
     }
     ov.textContent = ""; ov.classList.add("show", "end");
     var card = el("div", "rg-end");
@@ -208,7 +204,6 @@
     card.appendChild(el("p", "", ex ? "Vous avez quitté la page " + plur(ex, "fois") + " pendant la session." : "Vous n'avez pas quitté la page : bravo."));
     var cap = capacity(), next = suggested();
     if (done && rec) card.appendChild(el("p", "", cap ? "Niveau actuel : " + cap + " min. Prochaine durée conseillée : " + next + " min." : "Encore une ou deux sessions réussies pour fixer votre niveau."));
-    if (rec && prefs.log && (done || held >= 60)) card.appendChild(el("p", "rg-muted", "Ajoutée à votre suivi du temps de travail."));
     var again = el("button", "rg-btn", "Fermer"); again.type = "button"; card.appendChild(again); ov.appendChild(card);
     again.focus({ preventScroll: true });
     again.addEventListener("click", function () { ov.remove(); document.body.classList.remove("rg-on"); st = null; var s2 = suggested(); advice.textContent = "Durée conseillée : " + s2 + " min (selon vos dernières sessions)."; renderStats(); startBtn.focus(); });
