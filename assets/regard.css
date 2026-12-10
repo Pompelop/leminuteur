@@ -1,0 +1,42 @@
+/* Pause de concentration */
+.rg-card-box { background: var(--bg-2, #14161a); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 0 0 18px; }
+.rg-card-box h2 { margin: 0 0 10px; font-size: 18px; }
+.rg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.rg-chip, .rg-scene { font: inherit; font-size: 14px; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.rg-chip[aria-pressed="true"], .rg-scene[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.rg-scene { display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; padding: 6px 12px 6px 6px; }
+.rg-sw { width: 34px; height: 24px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.18); display: inline-block; }
+#rgCustom { width: 74px; font: inherit; font-size: 14px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; }
+.rg-lab { color: var(--muted); font-size: 14px; }
+.rg-start { font: inherit; font-weight: 600; color: #0e1218; background: var(--accent); border: 0; border-radius: 12px; padding: 12px 26px; cursor: pointer; margin-top: 4px; }
+.rg-opt { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; margin: 4px 0 12px; }
+.rg-muted { color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+.rg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.rg-card { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.rg-card b { font-size: 24px; font-weight: 600; } .rg-card span { color: var(--muted); font-size: 13px; }
+.rg-trend { margin: 0 0 12px; }
+.rg-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin: 10px 0 0; }
+.rg-bcol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.rg-bar { width: 100%; max-width: 28px; background: var(--accent); border-radius: 5px 5px 0 0; opacity: 0.85; } .rg-bar.stop { background: var(--muted); opacity: 0.5; }
+.rg-x { height: 14px; font-size: 10px; line-height: 14px; color: var(--muted); letter-spacing: 1px; }
+.rg-reset { font: inherit; font-size: 13px; color: var(--muted); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; margin-top: 10px; }
+/* session plein écran */
+.rg-ov { position: fixed; inset: 0; z-index: 1000; background: #000; color: #fff; cursor: none; overflow: hidden; }
+.rg-ov.show { cursor: default; }
+.rg-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rg-hud { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.35); opacity: 0; transition: opacity 0.6s; }
+.rg-ov.show .rg-hud { opacity: 1; }
+.rg-t { font: 500 15px/1 var(--font); font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.85); }
+.rg-stop { font: inherit; font-size: 13px; color: rgba(255, 255, 255, 0.85); background: transparent; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.rg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.rg-ov.end { background: rgba(0, 0, 0, 0.92); display: flex; align-items: center; justify-content: center; }
+.rg-ov.end .rg-svg { display: none; }
+.rg-end { max-width: 420px; padding: 28px; text-align: center; }
+.rg-end h2 { margin: 0 0 6px; font-size: 22px; } .rg-end p { margin: 8px 0; color: rgba(255, 255, 255, 0.82); } .rg-end .rg-big { font-size: 34px; color: #fff; margin: 6px 0 12px; }
+.rg-btn { font: inherit; font-weight: 600; color: #0e1218; background: #fff; border: 0; border-radius: 12px; padding: 10px 24px; cursor: pointer; margin-top: 12px; }
+body.rg-on { overflow: hidden; }
+.rg-drift { animation: rgd 60s ease-in-out infinite alternate; } .rg-drift2 { animation: rgd 85s ease-in-out infinite alternate-reverse; }
+.rg-twinkle { animation: rgt 9s ease-in-out infinite alternate; }
+@keyframes rgd { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+@keyframes rgt { from { opacity: 0.7; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rg-drift, .rg-drift2, .rg-twinkle { animation: none; } .rg-hud { transition: none; } }

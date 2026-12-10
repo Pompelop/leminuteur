@@ -340,7 +340,7 @@ def build_embed():
 build_embed()
 
 # ---------- sitemap ----------
-static = [("/", "2026-12-04"), ("/horloge/", "2026-12-04"), ("/minuteurs/", TODAY), ("/suivi/", TODAY), ("/a-propos/", "2026-11-25"),
+static = [("/", "2026-12-04"), ("/horloge/", "2026-12-04"), ("/minuteurs/", TODAY), ("/suivi/", TODAY), ("/pause-concentration/", TODAY), ("/a-propos/", "2026-11-25"),
           ("/confidentialite/", "2026-11-25"), ("/mentions-legales/", "2026-11-25"), ("/contact/", "2026-11-25"), ("/integrer/", TODAY)]
 urls = static + [(usage_path(u), TODAY) for u in ALL_USAGES] + [(dur_path(d), TODAY) for d in DURATIONS]
 sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
